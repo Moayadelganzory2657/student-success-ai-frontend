@@ -72,7 +72,12 @@ export function DashboardPage({
   const bestMetrics = activeScenario?.metrics?.[bestModelName];
   const kpis = sample?.summary_kpis;
 
-  const customCohortCount = cohortStudents.filter((s) => s.source_origin !== "sample").length;
+  const customCohort = cohortStudents
+    .filter((s) => s.source_origin !== "sample")
+    .slice()
+    .sort((a, b) => b.risk_probability - a.risk_probability);
+  const customCohortCount = customCohort.length;
+  const tableStudents = customCohortCount > 0 ? customCohort : sample?.students ?? [];
 
   return (
     <div className="space-y-6">
@@ -335,7 +340,9 @@ export function DashboardPage({
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-base font-bold text-zinc-900">
-                  أعلى الحالات أولوية للتدخل من العينة المرجعية
+                  {customCohortCount > 0
+                    ? `طلاب Google Sheets بعد المعالجة (${customCohortCount}) — مرتبين بالأعلى خطورة`
+                    : "أعلى الحالات أولوية للتدخل من العينة المرجعية"}
                 </h3>
                 <p className="text-xs text-slate-500">
                   اضغط على «فتح خطة التحسين» لاستعراض دورة الذكاء الاصطناعي الوكيلي وخطة الـ 3 أسابيع المؤصلة.
@@ -357,7 +364,7 @@ export function DashboardPage({
                   </tr>
                 </thead>
                 <tbody>
-                  {(sample?.students ?? []).map((st) => (
+                  {tableStudents.map((st) => (
                     <tr key={`${st.student_id}-${st.subject}`} className="border-b border-slate-100 hover:bg-slate-50">
                       <td className="px-3 py-2.5 font-bold text-zinc-900 ltr-num">{st.student_id}</td>
                       <td className="px-3 py-2.5">{st.subject}</td>
@@ -378,7 +385,8 @@ export function DashboardPage({
                           onClick={() =>
                             onInspectStudent({
                               ...st,
-                              source_origin: "sample",
+                              source_origin:
+                                customCohortCount > 0 ? st.source_origin : "sample",
                             })
                           }
                           className="rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-900 transition"
