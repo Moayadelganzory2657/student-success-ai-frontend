@@ -386,7 +386,7 @@ export function DashboardPage({
                             onInspectStudent({
                               ...st,
                               source_origin:
-                                customCohortCount > 0 ? st.source_origin : "sample",
+                                customCohortCount > 0 ? (st as CohortStudentItem).source_origin : "sample",
                             })
                           }
                           className="rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-900 transition"
