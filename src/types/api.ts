@@ -417,7 +417,7 @@ export interface CourseAlignmentResponse {
 export interface SheetsStatusResponse {
   gspread_installed: boolean;
   credentials_configured: boolean;
-  mode: "credentialed" | "local_fallback";
+  mode: "credentialed" | "local_fallback" | "apps_script";
   message_ar: string;
   message_en: string;
 }
@@ -431,7 +431,7 @@ export interface SheetsImportRequest {
 }
 
 export interface SheetsImportResponse {
-  mode: "credentialed" | "local_fallback";
+  mode: "credentialed" | "local_fallback" | "apps_script";
   source_format: string;
   rows_imported: number;
   validation: Record<string, unknown>;
@@ -450,7 +450,7 @@ export interface SheetsExportRequest {
 }
 
 export interface SheetsExportResponse {
-  mode: "credentialed" | "local_fallback";
+  mode: "credentialed" | "local_fallback" | "apps_script";
   rows_synced: number;
   worksheet_name: string;
   csv_fallback_base64: string | null;
