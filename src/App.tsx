@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import {
   BookMarked,
   ClipboardList,
@@ -13,12 +13,24 @@ import {
   X,
 } from "lucide-react";
 import { API_BASE_URL, apiClient } from "./api/client";
-import { AlignmentSourcesPage } from "./pages/AlignmentSourcesPage";
-import { DashboardPage } from "./pages/DashboardPage";
-import { GoogleSheetsPage } from "./pages/GoogleSheetsPage";
-import { ImprovementPlanPage } from "./pages/ImprovementPlanPage";
-import { ReportsPage } from "./pages/ReportsPage";
-import { StudentEntryPage } from "./pages/StudentEntryPage";
+const AlignmentSourcesPage = lazy(() =>
+  import("./pages/AlignmentSourcesPage").then((m) => ({ default: m.AlignmentSourcesPage }))
+);
+const DashboardPage = lazy(() =>
+  import("./pages/DashboardPage").then((m) => ({ default: m.DashboardPage }))
+);
+const GoogleSheetsPage = lazy(() =>
+  import("./pages/GoogleSheetsPage").then((m) => ({ default: m.GoogleSheetsPage }))
+);
+const ImprovementPlanPage = lazy(() =>
+  import("./pages/ImprovementPlanPage").then((m) => ({ default: m.ImprovementPlanPage }))
+);
+const ReportsPage = lazy(() =>
+  import("./pages/ReportsPage").then((m) => ({ default: m.ReportsPage }))
+);
+const StudentEntryPage = lazy(() =>
+  import("./pages/StudentEntryPage").then((m) => ({ default: m.StudentEntryPage }))
+);
 import type {
   BatchPredictionResponse,
   CohortStudentItem,
@@ -389,57 +401,65 @@ export default function App() {
 
           {/* Main Workspace */}
           <main id="main-content" className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-8">
-            {activeTab === "dashboard" && (
-              <DashboardPage
-                activeHorizon={activeHorizon}
-                cohortStudents={cohortStudents}
-                onInspectStudent={handleInspectSampleStudent}
-                onNavigateTab={(tab) => setActiveTab(tab)}
-              />
-            )}
+            <Suspense
+              fallback={
+                <div className="editorial-card flex items-center justify-center p-12 text-sm font-medium text-zinc-500">
+                  جارٍ تحميل الصفحة...
+                </div>
+              }
+            >
+              {activeTab === "dashboard" && (
+                <DashboardPage
+                  activeHorizon={activeHorizon}
+                  cohortStudents={cohortStudents}
+                  onInspectStudent={handleInspectSampleStudent}
+                  onNavigateTab={(tab) => setActiveTab(tab)}
+                />
+              )}
 
-            {activeTab === "entry" && (
-              <StudentEntryPage
-                activeHorizon={activeHorizon}
-                onSinglePredicted={handleSinglePredicted}
-                onBatchPredicted={handleBatchPredicted}
-                onOpenPlan={(res, rawPayload) => {
-                  setActivePrediction(res);
-                  if (rawPayload) {
-                    setActiveRawPayload(rawPayload);
-                  }
-                  setActiveImprovementPlan(res.improvement_plan);
-                  setActiveTab("plan");
-                }}
-              />
-            )}
+              {activeTab === "entry" && (
+                <StudentEntryPage
+                  activeHorizon={activeHorizon}
+                  onSinglePredicted={handleSinglePredicted}
+                  onBatchPredicted={handleBatchPredicted}
+                  onOpenPlan={(res, rawPayload) => {
+                    setActivePrediction(res);
+                    if (rawPayload) {
+                      setActiveRawPayload(rawPayload);
+                    }
+                    setActiveImprovementPlan(res.improvement_plan);
+                    setActiveTab("plan");
+                  }}
+                />
+              )}
 
-            {activeTab === "plan" && (
-              <ImprovementPlanPage
-                activePrediction={activePrediction}
-                activePlan={activeImprovementPlan}
-                onNavigateEntry={() => setActiveTab("entry")}
-              />
-            )}
+              {activeTab === "plan" && (
+                <ImprovementPlanPage
+                  activePrediction={activePrediction}
+                  activePlan={activeImprovementPlan}
+                  onNavigateEntry={() => setActiveTab("entry")}
+                />
+              )}
 
-            {activeTab === "reports" && (
-              <ReportsPage
-                activeHorizon={activeHorizon}
-                activePrediction={activePrediction}
-                activeRawPayload={activeRawPayload}
-                cohortStudents={cohortStudents}
-              />
-            )}
+              {activeTab === "reports" && (
+                <ReportsPage
+                  activeHorizon={activeHorizon}
+                  activePrediction={activePrediction}
+                  activeRawPayload={activeRawPayload}
+                  cohortStudents={cohortStudents}
+                />
+              )}
 
-            {activeTab === "sheets" && (
-              <GoogleSheetsPage
-                activeHorizon={activeHorizon}
-                cohortStudents={cohortStudents}
-                onImportedAndScored={handleBatchPredicted}
-              />
-            )}
+              {activeTab === "sheets" && (
+                <GoogleSheetsPage
+                  activeHorizon={activeHorizon}
+                  cohortStudents={cohortStudents}
+                  onImportedAndScored={handleBatchPredicted}
+                />
+              )}
 
-            {activeTab === "alignment" && <AlignmentSourcesPage />}
+              {activeTab === "alignment" && <AlignmentSourcesPage />}
+            </Suspense>
           </main>
         </div>
       </div>
