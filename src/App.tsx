@@ -1,15 +1,16 @@
 import { useEffect, useState } from "react";
 import {
-  Activity,
   BookMarked,
   ClipboardList,
   FileText,
   LayoutDashboard,
+  Menu,
   Moon,
-  ShieldAlert,
+  ShieldCheck,
   Sheet,
   Sun,
   UserPlus,
+  X,
 } from "lucide-react";
 import { API_BASE_URL, apiClient } from "./api/client";
 import { AlignmentSourcesPage } from "./pages/AlignmentSourcesPage";
@@ -29,18 +30,34 @@ import type {
 
 type ActiveTab = "dashboard" | "entry" | "plan" | "reports" | "sheets" | "alignment";
 
-const TABS: { id: ActiveTab; label: string; shortLabel: string; icon: typeof LayoutDashboard }[] = [
-  { id: "dashboard", label: "لوحة المعلومات", shortLabel: "الرئيسية", icon: LayoutDashboard },
-  { id: "entry", label: "إدخال / رفع البيانات", shortLabel: "البيانات", icon: UserPlus },
-  { id: "plan", label: "خطة التحسين المباشرة", shortLabel: "الخطة", icon: ClipboardList },
-  { id: "reports", label: "تقارير الذكاء الاصطناعي", shortLabel: "التقارير", icon: FileText },
-  { id: "sheets", label: "مزامنة Google Sheets", shortLabel: "Sheets", icon: Sheet },
-  { id: "alignment", label: "المقرر والمصادر العلمية", shortLabel: "المصادر", icon: BookMarked },
+const NAV_GROUPS: {
+  heading: string;
+  items: { id: ActiveTab; label: string; subtitle: string; icon: typeof LayoutDashboard }[];
+}[] = [
+  {
+    heading: "التحليل والمتابعة",
+    items: [
+      { id: "dashboard", label: "نظرة عامة", subtitle: "المؤشرات والدفعة النشطة", icon: LayoutDashboard },
+      { id: "entry", label: "إدخال البيانات", subtitle: "طالب جديد أو رفع ملف", icon: UserPlus },
+      { id: "plan", label: "خطة التحسين", subtitle: "تدخل 3 أسابيع موجّه", icon: ClipboardList },
+    ],
+  },
+  {
+    heading: "التقارير والربط",
+    items: [
+      { id: "reports", label: "التقارير التنفيذية", subtitle: "توليد ومشاركة ذكية", icon: FileText },
+      { id: "sheets", label: "Google Sheets", subtitle: "مزامنة ثنائية آمنة", icon: Sheet },
+      { id: "alignment", label: "المصادر والمنهج", subtitle: "مراجع علمية ومواءمة", icon: BookMarked },
+    ],
+  },
 ];
+
+const ALL_TABS = NAV_GROUPS.flatMap((g) => g.items);
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>("dashboard");
   const [activeHorizon, setActiveHorizon] = useState<HorizonType>("early");
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [healthOffline, setHealthOffline] = useState(false);
   const [isDark, setIsDark] = useState<boolean>(() => {
@@ -50,17 +67,6 @@ export default function App() {
       return false;
     }
   });
-
-  const toggleTheme = () => {
-    const next = !isDark;
-    setIsDark(next);
-    document.documentElement.classList.toggle("dark", next);
-    try {
-      localStorage.setItem("rs_theme", next ? "dark" : "light");
-    } catch {
-      // ignore storage errors
-    }
-  };
 
   // Lifted shared workflow state across all 6 views
   const [activePrediction, setActivePrediction] = useState<SinglePredictionResponse | null>(null);
@@ -82,15 +88,22 @@ export default function App() {
       });
   }, []);
 
+  const toggleTheme = () => {
+    const next = !isDark;
+    setIsDark(next);
+    document.documentElement.classList.toggle("dark", next);
+    try {
+      localStorage.setItem("rs_theme", next ? "dark" : "light");
+    } catch {
+      // ignore storage errors
+    }
+  };
+
   const mergeIntoCohort = (incoming: CohortStudentItem[]) => {
     setCohortStudents((prev) => {
       const map = new Map<string, CohortStudentItem>();
-      for (const item of prev) {
-        map.set(`${item.student_id}-${item.subject}`, item);
-      }
-      for (const item of incoming) {
-        map.set(`${item.student_id}-${item.subject}`, item);
-      }
+      for (const item of prev) map.set(`${item.student_id}-${item.subject}`, item);
+      for (const item of incoming) map.set(`${item.student_id}-${item.subject}`, item);
       return Array.from(map.values());
     });
   };
@@ -139,9 +152,7 @@ export default function App() {
           : undefined,
     }));
     mergeIntoCohort(items);
-    if (res.priority_plans.length > 0) {
-      setActiveImprovementPlan(res.priority_plans[0]);
-    }
+    if (res.priority_plans.length > 0) setActiveImprovementPlan(res.priority_plans[0]);
   };
 
   const handleInspectSampleStudent = async (st: CohortStudentItem) => {
@@ -173,183 +184,264 @@ export default function App() {
     }
   };
 
+  const currentTabMeta = ALL_TABS.find((t) => t.id === activeTab) ?? ALL_TABS[0];
+
+  const selectTab = (id: ActiveTab) => {
+    setActiveTab(id);
+    setMobileNavOpen(false);
+  };
+
+  const SidebarContent = (
+    <div className="flex h-full flex-col justify-between p-4">
+      <div>
+        {/* Minimalist Brand Mark */}
+        <div className="mb-7 flex items-center gap-3 px-2 pt-1">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-zinc-900 text-sm font-bold text-white dark:bg-emerald-500 dark:text-zinc-950">
+            ر
+          </div>
+          <div className="min-w-0">
+            <p className="truncate text-sm font-bold tracking-tight text-zinc-900 dark:text-zinc-100">
+              منصة رعاية الطالب
+            </p>
+            <p className="truncate text-[11px] text-zinc-500 dark:text-zinc-400">
+              التدخل المبكر الذكي
+            </p>
+          </div>
+        </div>
+
+        {/* Grouped Editorial Navigation */}
+        <nav aria-label="التنقل الرئيسي" className="space-y-6">
+          {NAV_GROUPS.map((group) => (
+            <div key={group.heading}>
+              <p className="mb-2 px-2.5 text-[11px] font-semibold tracking-wide text-zinc-400 dark:text-zinc-500">
+                {group.heading}
+              </p>
+              <div className="space-y-0.5">
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = activeTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      aria-current={isActive ? "page" : undefined}
+                      onClick={() => selectTab(item.id)}
+                      className={`group flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-right transition ${
+                        isActive
+                          ? "bg-white text-zinc-950 shadow-sm ring-1 ring-stone-200/80 dark:bg-zinc-800/90 dark:text-white dark:ring-zinc-700"
+                          : "text-zinc-600 hover:bg-stone-200/50 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800/50 dark:hover:text-zinc-100"
+                      }`}
+                    >
+                      <Icon
+                        className={`h-4 w-4 shrink-0 transition ${
+                          isActive
+                            ? "text-emerald-800 dark:text-emerald-400"
+                            : "text-zinc-400 group-hover:text-zinc-700 dark:group-hover:text-zinc-200"
+                        }`}
+                      />
+                      <span className="truncate text-[13px] font-semibold">{item.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </nav>
+      </div>
+
+      {/* Subtle Bottom Status & Governance */}
+      <div className="space-y-3 border-t border-stone-200/80 pt-4 dark:border-zinc-800">
+        <div
+          role="status"
+          aria-live="polite"
+          title={`API: ${API_BASE_URL}`}
+          className="flex items-center gap-2 px-2 text-xs text-zinc-600 dark:text-zinc-400"
+        >
+          <span
+            className={`h-2 w-2 rounded-full ${
+              health
+                ? "bg-emerald-500"
+                : healthOffline
+                ? "bg-rose-500"
+                : "bg-amber-400"
+            }`}
+          />
+          <span className="truncate font-medium">
+            {health
+              ? `متصل · v${health.version}`
+              : healthOffline
+              ? "الخادم غير متصل"
+              : "جارٍ التحقق..."}
+          </span>
+        </div>
+
+        <div className="flex items-start gap-2 rounded-xl bg-white/70 px-2.5 py-2 text-[11px] leading-relaxed text-zinc-500 ring-1 ring-stone-200/70 dark:bg-zinc-900/60 dark:text-zinc-400 dark:ring-zinc-800">
+          <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-700 dark:text-emerald-400" />
+          <span>بيانات UCI لإثبات المفهوم فقط — القرار بيد المرشد (PDPL).</span>
+        </div>
+      </div>
+    </div>
+  );
+
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 transition-colors duration-200 dark:bg-slate-950 dark:text-slate-100">
+    <div className="min-h-screen bg-[var(--surface-canvas)] text-[var(--text-primary)] transition-colors duration-200">
       <a href="#main-content" className="skip-link">
         تخطي إلى المحتوى الرئيسي
       </a>
-      {/* Executive Top Header */}
-      <header className="no-print border-b border-navy-900/10 bg-navy-800 text-white shadow">
-        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-4 md:flex-row md:items-center md:justify-between">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-md bg-teal-600 px-2.5 py-0.5 text-xs font-extrabold">
-                مجموعة مدارس الرياض
-              </span>
-              <span className="text-xs text-teal-200">
-                MBA AI Strategy — إشراف د. شريف محمد توفيق
-              </span>
-            </div>
-            <h1 className="mt-1 text-lg font-extrabold md:text-xl">
-              نظام الذكاء الاصطناعي للتنبؤ بالتعثر الدراسي والتدخل المبكر
-            </h1>
-          </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            {/* Theme Toggle */}
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label={isDark ? "التبديل إلى الوضع النهاري" : "التبديل إلى الوضع الليلي"}
-              title={isDark ? "الوضع النهاري" : "الوضع الليلي"}
-              className="inline-flex items-center justify-center rounded-xl bg-navy-900 p-2 text-slate-200 transition hover:bg-navy-700 hover:text-white"
-            >
-              {isDark ? <Sun className="h-4 w-4 text-amber-300" /> : <Moon className="h-4 w-4 text-teal-300" />}
-            </button>
+      <div className="flex min-h-screen">
+        {/* Desktop Sticky Right-Hand RTL Sidebar */}
+        <aside className="no-print hidden w-64 shrink-0 border-l border-stone-200/90 bg-[var(--surface-sidebar)] lg:sticky lg:top-0 lg:block lg:h-screen dark:border-zinc-800">
+          {SidebarContent}
+        </aside>
 
-            {/* Early / Late Horizon Toggle */}
-            <div className="flex rounded-xl bg-navy-900 p-1 text-xs font-bold" role="group" aria-label="أفق التنبؤ">
-              <button
-                type="button"
-                aria-pressed={activeHorizon === "early"}
-                onClick={() => setActiveHorizon("early")}
-                className={`rounded-lg px-3 py-1.5 transition ${
-                  activeHorizon === "early"
-                    ? "bg-teal-600 text-white"
-                    : "text-slate-300 hover:text-white"
-                }`}
-              >
-                التنبؤ المبكر (G1)
-              </button>
-              <button
-                type="button"
-                aria-pressed={activeHorizon === "late"}
-                onClick={() => setActiveHorizon("late")}
-                className={`rounded-lg px-3 py-1.5 transition ${
-                  activeHorizon === "late"
-                    ? "bg-teal-600 text-white"
-                    : "text-slate-300 hover:text-white"
-                }`}
-              >
-                التنبؤ المتأخر (G1+G2)
-              </button>
-            </div>
-
-            {/* Backend Health Pill */}
+        {/* Mobile Slide-Over Drawer */}
+        {mobileNavOpen && (
+          <div className="fixed inset-0 z-50 flex lg:hidden">
             <div
-              role="status"
-              aria-live="polite"
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold ${
-                health
-                  ? "bg-emerald-500/20 text-emerald-200"
-                  : healthOffline
-                  ? "bg-rose-500/20 text-rose-200"
-                  : "bg-white/10 text-slate-200"
-              }`}
-              title={`API: ${API_BASE_URL}`}
-            >
-              <Activity className="h-3.5 w-3.5" />
-              {health
-                ? `متصل بالخادم v${health.version}`
-                : healthOffline
-                ? "الخادم غير متصل"
-                : "جارٍ الفحص..."}
-            </div>
+              className="fixed inset-0 bg-zinc-950/30 backdrop-blur-[1px]"
+              onClick={() => setMobileNavOpen(false)}
+            />
+            <aside className="relative z-10 h-full w-64 border-l border-stone-200 bg-[var(--surface-sidebar)] shadow-xl dark:border-zinc-800">
+              <button
+                type="button"
+                aria-label="إغلاق القائمة"
+                onClick={() => setMobileNavOpen(false)}
+                className="absolute left-3 top-3 rounded-lg p-1.5 text-zinc-500 hover:bg-stone-200/70 dark:hover:bg-zinc-800"
+              >
+                <X className="h-4 w-4" />
+              </button>
+              {SidebarContent}
+            </aside>
           </div>
-        </div>
+        )}
 
-        {/* Navigation Tabs — Responsive compact labels prevent clipping at 862x722 */}
-        <nav aria-label="التنقل الرئيسي" className="border-t border-white/10 bg-navy-900/60">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-1 px-3 py-2 md:flex-nowrap md:justify-between lg:justify-start">
-            {TABS.map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-              return (
+        {/* Right Main Column */}
+        <div className="flex min-w-0 flex-1 flex-col">
+          {/* Calm Frosted Top Utility Bar */}
+          <header className="no-print sticky top-0 z-30 border-b border-stone-200/80 bg-[var(--surface-canvas)]/85 backdrop-blur-md dark:border-zinc-800">
+            <div className="flex h-16 items-center justify-between gap-4 px-4 sm:px-8">
+              <div className="flex min-w-0 items-center gap-3">
                 <button
-                  key={tab.id}
                   type="button"
-                  aria-current={isActive ? "page" : undefined}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-bold transition lg:gap-2 lg:px-4 ${
-                    isActive
-                      ? "bg-teal-600 text-white shadow"
-                      : "text-slate-200 hover:bg-white/10"
-                  }`}
+                  aria-label="فتح القائمة"
+                  onClick={() => setMobileNavOpen(true)}
+                  className="inline-flex rounded-lg border border-stone-200 p-2 text-zinc-600 hover:bg-white lg:hidden dark:border-zinc-800 dark:text-zinc-300"
                 >
-                  <Icon className="h-4 w-4 shrink-0" />
-                  <span className="hidden xl:inline">{tab.label}</span>
-                  <span className="xl:hidden">{tab.shortLabel}</span>
+                  <Menu className="h-4 w-4" />
                 </button>
-              );
-            })}
-          </div>
-        </nav>
-      </header>
+                <div className="min-w-0">
+                  <h1 className="truncate text-base font-bold tracking-tight text-zinc-900 dark:text-zinc-100">
+                    {currentTabMeta.label}
+                  </h1>
+                  <p className="hidden truncate text-xs text-zinc-500 sm:block dark:text-zinc-400">
+                    {currentTabMeta.subtitle}
+                  </p>
+                </div>
+              </div>
 
-      {/* PDPL & PoC Governance Strip */}
-      <div className="no-print border-b border-amber-200 bg-amber-50/90 dark:border-amber-900/50 dark:bg-amber-950/40">
-        <div className="mx-auto flex max-w-7xl items-center gap-2 px-4 py-2 text-xs text-amber-900 dark:text-amber-200">
-          <ShieldAlert className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" />
-          <span>
-            <strong>تنبيه الحوكمة وPDPL:</strong> بيانات الأساس المرجعية مأخوذة من مجموعة UCI العالمية (n=1,044) لإثبات المفهوم فقط وليست بيانات طلبة مدارس الرياض، وجميع التنبؤات مؤشرات مساندة خاضعة للمراجعة البشرية للمرشد والأخصائي.
-          </span>
+              <div className="flex items-center gap-2.5">
+                {/* Clean Editorial Segmented Control */}
+                <div
+                  role="group"
+                  aria-label="أفق التنبؤ"
+                  className="inline-flex rounded-xl border border-stone-200 bg-stone-100/80 p-0.5 text-xs font-semibold dark:border-zinc-800 dark:bg-zinc-900"
+                >
+                  <button
+                    type="button"
+                    aria-pressed={activeHorizon === "early"}
+                    onClick={() => setActiveHorizon("early")}
+                    className={`rounded-lg px-3 py-1.5 transition ${
+                      activeHorizon === "early"
+                        ? "bg-white text-zinc-900 shadow-sm dark:bg-zinc-800 dark:text-white"
+                        : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
+                    }`}
+                  >
+                    مبكر <span className="ltr-num text-[11px] opacity-75">G1</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={activeHorizon === "late"}
+                    onClick={() => setActiveHorizon("late")}
+                    className={`rounded-lg px-3 py-1.5 transition ${
+                      activeHorizon === "late"
+                        ? "bg-white text-zinc-900 shadow-sm dark:bg-zinc-800 dark:text-white"
+                        : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
+                    }`}
+                  >
+                    متأخر <span className="ltr-num text-[11px] opacity-75">G1+G2</span>
+                  </button>
+                </div>
+
+                {/* Minimal Theme Toggle */}
+                <button
+                  type="button"
+                  onClick={toggleTheme}
+                  aria-label={isDark ? "الوضع النهاري" : "الوضع الليلي"}
+                  title={isDark ? "الوضع النهاري" : "الوضع الليلي"}
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-stone-200 bg-white text-zinc-600 transition hover:text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:text-white"
+                >
+                  {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
+          </header>
+
+          {/* Main Workspace */}
+          <main id="main-content" className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-8">
+            {activeTab === "dashboard" && (
+              <DashboardPage
+                horizon={activeHorizon}
+                cohortStudents={cohortStudents}
+                onSelectStudent={handleInspectSampleStudent}
+                onNavigateToEntry={() => setActiveTab("entry")}
+                onNavigateToPlan={() => setActiveTab("plan")}
+              />
+            )}
+
+            {activeTab === "entry" && (
+              <StudentEntryPage
+                horizon={activeHorizon}
+                onSinglePredicted={handleSinglePredicted}
+                onBatchPredicted={handleBatchPredicted}
+                onOpenPlan={() => setActiveTab("plan")}
+              />
+            )}
+
+            {activeTab === "plan" && (
+              <ImprovementPlanPage
+                horizon={activeHorizon}
+                prediction={activePrediction}
+                plan={activeImprovementPlan}
+                rawPayload={activeRawPayload}
+                onOpenReports={() => setActiveTab("reports")}
+                onOpenEntry={() => setActiveTab("entry")}
+                onUpdatePlan={(updated) => setActiveImprovementPlan(updated)}
+              />
+            )}
+
+            {activeTab === "reports" && (
+              <ReportsPage
+                horizon={activeHorizon}
+                activePrediction={activePrediction}
+                activeRawPayload={activeRawPayload}
+                activePlan={activeImprovementPlan}
+                cohortStudents={cohortStudents}
+              />
+            )}
+
+            {activeTab === "sheets" && (
+              <GoogleSheetsPage
+                horizon={activeHorizon}
+                cohortStudents={cohortStudents}
+                onBatchPredicted={handleBatchPredicted}
+              />
+            )}
+
+            {activeTab === "alignment" && <AlignmentSourcesPage />}
+          </main>
         </div>
       </div>
-
-      {/* Main Content */}
-      <main id="main-content" className="mx-auto max-w-7xl px-4 py-6">
-        {activeTab === "dashboard" && (
-          <DashboardPage
-            activeHorizon={activeHorizon}
-            cohortStudents={cohortStudents}
-            onInspectStudent={handleInspectSampleStudent}
-            onNavigateTab={(tab) => setActiveTab(tab)}
-          />
-        )}
-
-        {activeTab === "entry" && (
-          <StudentEntryPage
-            activeHorizon={activeHorizon}
-            onSinglePredicted={handleSinglePredicted}
-            onBatchPredicted={handleBatchPredicted}
-            onOpenPlan={(res, rawPayload) => {
-              setActivePrediction(res);
-              if (rawPayload) {
-                setActiveRawPayload(rawPayload);
-              }
-              setActiveImprovementPlan(res.improvement_plan);
-              setActiveTab("plan");
-            }}
-          />
-        )}
-
-        {activeTab === "plan" && (
-          <ImprovementPlanPage
-            activePrediction={activePrediction}
-            activePlan={activeImprovementPlan}
-            onNavigateEntry={() => setActiveTab("entry")}
-          />
-        )}
-
-        {activeTab === "reports" && (
-          <ReportsPage
-            activeHorizon={activeHorizon}
-            activePrediction={activePrediction}
-            activeRawPayload={activeRawPayload}
-            cohortStudents={cohortStudents}
-          />
-        )}
-
-        {activeTab === "sheets" && (
-          <GoogleSheetsPage
-            activeHorizon={activeHorizon}
-            cohortStudents={cohortStudents}
-            onImportedAndScored={handleBatchPredicted}
-          />
-        )}
-
-        {activeTab === "alignment" && <AlignmentSourcesPage />}
-      </main>
     </div>
   );
 }
