@@ -98,6 +98,53 @@ export default function App() {
         setHealth(null);
         setHealthOffline(true);
       });
+
+    // Auto-sync: pull students entered in Google Sheets, score them so they
+    // appear across the site, then write processed results back to the sheet.
+    const sheetId =
+      (import.meta.env.VITE_SHEET_ID as string | undefined) ||
+      "1YaiJkLeg4pSjKQZGRoCslhky-aAjHqybU38O2kSeFL8";
+    (async () => {
+      try {
+        const imported = await apiClient.importFromSheets({
+          sheet_id: sheetId,
+          worksheet_name: "Students",
+          credentials_json: null,
+          horizon: "early",
+          allow_fallback: false,
+        });
+        if (imported.records.length === 0) return;
+        const scored = await apiClient.predictBatch("early", imported.records);
+        const items: CohortStudentItem[] = scored.results.map((r) => ({
+          ...r,
+          source_origin: "google_sheets" as const,
+          raw_payload:
+            r.features && Object.keys(r.features).length > 0
+              ? { student_id: r.student_id, ...r.features }
+              : undefined,
+        }));
+        setCohortStudents((prev) => {
+          const map = new Map<string, CohortStudentItem>();
+          for (const item of prev) map.set(`${item.student_id}-${item.subject}`, item);
+          for (const item of items) map.set(`${item.student_id}-${item.subject}`, item);
+          return Array.from(map.values());
+        });
+        if (scored.priority_plans.length > 0) {
+          setActiveImprovementPlan(scored.priority_plans[0]);
+        }
+        await apiClient.exportToSheets({
+          horizon: "early",
+          students: imported.records,
+          sheet_id: sheetId,
+          worksheet_name: "AI_Intervention_Sync",
+          credentials_json: null,
+          format: "both",
+          allow_fallback: false,
+        });
+      } catch {
+        // Sheet auto-sync is best-effort; manual sync remains on the Sheets page.
+      }
+    })();
   }, []);
 
   const toggleTheme = () => {

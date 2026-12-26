@@ -35,7 +35,7 @@ export function GoogleSheetsPage({
 }: GoogleSheetsPageProps) {
   const customCohort = cohortStudents.filter((s) => s.source_origin !== "sample");
 
-  const [sheetId, setSheetId] = useState("");
+  const [sheetId, setSheetId] = useState("1YaiJkLeg4pSjKQZGRoCslhky-aAjHqybU38O2kSeFL8");
   const [importWorksheet, setImportWorksheet] = useState("Students");
   const [exportWorksheet, setExportWorksheet] = useState("AI_Intervention_Sync");
   // Kept strictly in memory — never saved to disk or localStorage
