@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import {
   Bot,
   Download,
@@ -122,7 +122,7 @@ export function ReportsPage({
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-xl font-extrabold text-navy-800">
+            <h2 className="text-xl font-extrabold text-zinc-900">
               استوديو التقارير الإدارية والتخصصية بالذكاء الاصطناعي
             </h2>
             <p className="mt-1 text-xs text-slate-600">
@@ -141,7 +141,7 @@ export function ReportsPage({
             <select
               value={audience}
               onChange={(e) => setAudience(e.target.value as AudienceType)}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-emerald-800 focus:outline-none"
             >
               <option value="management">تقرير إداري تنفيذي لإدارة المدارس</option>
               <option value="specialist">تقرير تخصصي للمرشد والأخصائي الاجتماعي/النفسي</option>
@@ -154,7 +154,7 @@ export function ReportsPage({
             <select
               value={language}
               onChange={(e) => setLanguage(e.target.value as LanguageType)}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-emerald-800 focus:outline-none"
             >
               <option value="ar">العربية التنفيذية (RTL)</option>
               <option value="bilingual">ثنائي اللغة (عربي + إنجليزي)</option>
@@ -170,7 +170,7 @@ export function ReportsPage({
                   e.target.value as "auto" | "active_student" | "lifted_cohort" | "sample"
                 )
               }
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-emerald-800 focus:outline-none"
             >
               <option value="auto">
                 تلقائي (الحالي:{" "}
@@ -198,8 +198,8 @@ export function ReportsPage({
 
         {/* AI Provider Controls */}
         <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
-          <div className="mb-3 flex items-center gap-2 text-xs font-bold text-navy-800">
-            <KeyRound className="h-4 w-4 text-teal-600" />
+          <div className="mb-3 flex items-center gap-2 text-xs font-bold text-zinc-900">
+            <KeyRound className="h-4 w-4 text-emerald-800" />
             إعداد مزوّد الذكاء الاصطناعي (اختياري)
           </div>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
@@ -208,7 +208,7 @@ export function ReportsPage({
               <select
                 value={provider}
                 onChange={(e) => setProvider(e.target.value as AIProviderType)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs focus:border-teal-600 focus:outline-none"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs focus:border-emerald-800 focus:outline-none"
               >
                 <option value="local_fallback">التشغيل المحلي الذكي (بدون مفتاح API)</option>
                 <option value="openai">OpenAI (GPT)</option>
@@ -228,7 +228,7 @@ export function ReportsPage({
                 onChange={(e) => setApiKey(e.target.value)}
                 disabled={provider === "local_fallback"}
                 placeholder={provider === "local_fallback" ? "غير مطلوب محلياً" : "sk-... / AIza..."}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs ltr-num disabled:bg-slate-100 focus:border-teal-600 focus:outline-none"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs ltr-num disabled:bg-slate-100 focus:border-emerald-800 focus:outline-none"
               />
             </div>
 
@@ -241,7 +241,7 @@ export function ReportsPage({
                 value={modelName}
                 onChange={(e) => setModelName(e.target.value)}
                 placeholder={DEFAULT_MODELS[provider]}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs ltr-num focus:border-teal-600 focus:outline-none"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs ltr-num focus:border-emerald-800 focus:outline-none"
               />
             </div>
 
@@ -255,7 +255,7 @@ export function ReportsPage({
                 onChange={(e) => setBaseUrl(e.target.value)}
                 disabled={provider !== "openai_compatible"}
                 placeholder="https://api.openai.com/v1"
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs ltr-num disabled:bg-slate-100 focus:border-teal-600 focus:outline-none"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs ltr-num disabled:bg-slate-100 focus:border-emerald-800 focus:outline-none"
               />
             </div>
           </div>
@@ -265,7 +265,7 @@ export function ReportsPage({
               type="checkbox"
               checked={allowFallback}
               onChange={(e) => setAllowFallback(e.target.checked)}
-              className="rounded border-slate-300 text-teal-600"
+              className="rounded border-slate-300 text-emerald-800"
             />
             التحويل التلقائي للبديل المحلي الذكي عند تعذر الاتصال أو خلو المفتاح
           </label>
@@ -282,7 +282,7 @@ export function ReportsPage({
             type="button"
             disabled={loading}
             onClick={() => handleGenerate(false)}
-            className="inline-flex items-center gap-2 rounded-xl bg-teal-600 px-5 py-2.5 text-sm font-bold text-white shadow hover:bg-teal-700 disabled:opacity-60 transition"
+            className="inline-flex items-center gap-2 rounded-xl bg-emerald-800 px-5 py-2.5 text-sm font-bold text-white shadow hover:bg-emerald-900 disabled:opacity-60 transition"
           >
             <Sparkles className="h-4 w-4" />
             {loading ? "جارٍ إعداد التقرير..." : "توليد التقرير الآن"}
@@ -292,7 +292,7 @@ export function ReportsPage({
             type="button"
             disabled={loading}
             onClick={() => handleGenerate(true)}
-            className="inline-flex items-center gap-2 rounded-xl border border-navy-800 bg-white px-4 py-2.5 text-sm font-bold text-navy-800 hover:bg-navy-50 disabled:opacity-60 transition"
+            className="inline-flex items-center gap-2 rounded-xl border border-zinc-900 bg-white px-4 py-2.5 text-sm font-bold text-zinc-900 hover:bg-stone-50 disabled:opacity-60 transition"
           >
             <Bot className="h-4 w-4" />
             توليد فوري بالبديل المحلي (بدون API)
@@ -305,9 +305,9 @@ export function ReportsPage({
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
             <div className="flex flex-wrap items-center gap-2">
-              <FileText className="h-5 w-5 text-navy-800" />
-              <span className="text-base font-extrabold text-navy-800">معاينة التقرير المُنشأ</span>
-              <span className="rounded-full bg-teal-50 px-2.5 py-0.5 text-xs font-bold text-teal-800 ltr-num">
+              <FileText className="h-5 w-5 text-zinc-900" />
+              <span className="text-base font-extrabold text-zinc-900">معاينة التقرير المُنشأ</span>
+              <span className="rounded-full bg-emerald-50/70 px-2.5 py-0.5 text-xs font-bold text-emerald-900 ltr-num">
                 {report.generation_mode} | {report.provider_used} ({report.model_used})
               </span>
               {report.pdpl_sanitized && (
@@ -326,7 +326,7 @@ export function ReportsPage({
                   `riyadh_schools_${audience}_${activeHorizon}.md`
                 )
               }
-              className="inline-flex items-center gap-1.5 rounded-xl bg-navy-800 px-4 py-2 text-xs font-bold text-white hover:bg-teal-700"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-900"
             >
               <Download className="h-4 w-4" />
               تنزيل التقرير (.md)

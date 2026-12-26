@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import {
   Activity,
   AlertTriangle,
@@ -80,7 +80,7 @@ export function DashboardPage({
       <div className="rounded-2xl bg-gradient-to-l from-navy-800 via-navy-700 to-teal-700 p-6 text-white shadow-md">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-teal-100">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-emerald-100">
               <ShieldCheck className="h-3.5 w-3.5" />
               الوضع النشط:{" "}
               {activeHorizon === "early"
@@ -102,7 +102,7 @@ export function DashboardPage({
             <button
               type="button"
               onClick={() => onNavigateTab("entry")}
-              className="rounded-xl bg-teal-500 px-4 py-2.5 text-sm font-bold text-white shadow hover:bg-teal-600 transition"
+              className="rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white shadow hover:bg-emerald-800 transition"
             >
               إدخال / رفع بيانات طالب
             </button>
@@ -136,14 +136,14 @@ export function DashboardPage({
             <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
               <div className="flex items-center justify-between text-slate-500">
                 <span className="text-xs font-semibold">إجمالي سجلات المرجع (PoC)</span>
-                <Users className="h-5 w-5 text-navy-700" />
+                <Users className="h-5 w-5 text-zinc-800" />
               </div>
-              <div className="mt-2 text-3xl font-extrabold text-navy-800 ltr-num">
+              <div className="mt-2 text-3xl font-extrabold text-zinc-900 ltr-num">
                 {kpis?.total_students ?? metrics?.data_summary.total_rows ?? 1044}
               </div>
               <div className="mt-1 text-xs text-slate-500">
                 دفعة الجلسة المضافة:{" "}
-                <span className="font-bold text-teal-700 ltr-num">{customCohortCount}</span> طالب
+                <span className="font-bold text-emerald-800 ltr-num">{customCohortCount}</span> طالب
               </div>
             </div>
 
@@ -200,8 +200,8 @@ export function DashboardPage({
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
               <div className="mb-4 flex items-center gap-2">
-                <BarChart3 className="h-5 w-5 text-teal-600" />
-                <h3 className="text-base font-bold text-navy-800">
+                <BarChart3 className="h-5 w-5 text-emerald-800" />
+                <h3 className="text-base font-bold text-zinc-900">
                   توزيع مستويات الخطورة ({activeHorizon === "early" ? "المبكر" : "المتأخر"})
                 </h3>
               </div>
@@ -263,8 +263,8 @@ export function DashboardPage({
 
             <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
               <div className="mb-4 flex items-center gap-2">
-                <ClipboardCheck className="h-5 w-5 text-navy-700" />
-                <h3 className="text-base font-bold text-navy-800">
+                <ClipboardCheck className="h-5 w-5 text-zinc-800" />
+                <h3 className="text-base font-bold text-zinc-900">
                   مقارنة خوارزميات التعلم الآلي (مجموعة الاختبار المحجوزة n=209)
                 </h3>
               </div>
@@ -288,7 +288,7 @@ export function DashboardPage({
                           <tr
                             key={name}
                             className={`border-b border-slate-100 ${
-                              isWinner ? "bg-teal-50/70 font-bold text-navy-900" : "text-slate-700"
+                              isWinner ? "bg-emerald-50/70/70 font-bold text-zinc-950" : "text-slate-700"
                             }`}
                           >
                             <td className="px-3 py-2">
@@ -315,7 +315,7 @@ export function DashboardPage({
               )}
 
               {metrics?.student_overlap_sensitivity && (
-                <div className="mt-4 rounded-lg border border-teal-200 bg-teal-50/60 p-3 text-xs text-teal-900">
+                <div className="mt-4 rounded-lg border border-emerald-200/80 bg-emerald-50/70/60 p-3 text-xs text-teal-900">
                   <strong>فحص استقرار تداخل الطلبة (GroupKFold-5 عبر 662 مجموعة):</strong>{" "}
                   AUC المبكر ={" "}
                   <span className="font-bold ltr-num">
@@ -334,7 +334,7 @@ export function DashboardPage({
           <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 className="text-base font-bold text-navy-800">
+                <h3 className="text-base font-bold text-zinc-900">
                   أعلى الحالات أولوية للتدخل من العينة المرجعية
                 </h3>
                 <p className="text-xs text-slate-500">
@@ -359,7 +359,7 @@ export function DashboardPage({
                 <tbody>
                   {(sample?.students ?? []).map((st) => (
                     <tr key={`${st.student_id}-${st.subject}`} className="border-b border-slate-100 hover:bg-slate-50">
-                      <td className="px-3 py-2.5 font-bold text-navy-800 ltr-num">{st.student_id}</td>
+                      <td className="px-3 py-2.5 font-bold text-zinc-900 ltr-num">{st.student_id}</td>
                       <td className="px-3 py-2.5">{st.subject}</td>
                       <td className="px-3 py-2.5 ltr-num">{st.G1 ?? "—"}</td>
                       {activeHorizon === "late" && (
@@ -381,7 +381,7 @@ export function DashboardPage({
                               source_origin: "sample",
                             })
                           }
-                          className="rounded-lg bg-navy-800 px-3 py-1.5 text-xs font-bold text-white hover:bg-teal-700 transition"
+                          className="rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-900 transition"
                         >
                           فتح خطة التحسين
                         </button>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+﻿import { useEffect, useMemo, useState } from "react";
 import {
   FileSpreadsheet,
   PlusCircle,
@@ -225,7 +225,7 @@ export function StudentEntryPage({
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-xl font-extrabold text-navy-800">
+            <h2 className="text-xl font-extrabold text-zinc-900">
               الإدخال السلس لبيانات الطالب والرفع الجماعي (CSV / Excel)
             </h2>
             <p className="mt-1 text-xs text-slate-600">
@@ -237,7 +237,7 @@ export function StudentEntryPage({
             <button
               type="button"
               onClick={() => setShowFullForm((v) => !v)}
-              className="rounded-xl border border-navy-700 px-3 py-2 text-xs font-bold text-navy-800 hover:bg-navy-50 transition"
+              className="rounded-xl border border-zinc-800 px-3 py-2 text-xs font-bold text-zinc-900 hover:bg-stone-50 transition"
             >
               {showFullForm
                 ? "الوضع السريع (أهم المؤشرات)"
@@ -250,7 +250,7 @@ export function StudentEntryPage({
         {presetsData && (
           <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl bg-slate-50 p-3">
             <span className="flex items-center gap-1 text-xs font-bold text-slate-700">
-              <Wand2 className="h-4 w-4 text-teal-600" />
+              <Wand2 className="h-4 w-4 text-emerald-800" />
               تعبئة تجريبية سريعة:
             </span>
             {Object.values(presetsData.presets).map((preset) => (
@@ -258,7 +258,7 @@ export function StudentEntryPage({
                 key={preset.preset_id}
                 type="button"
                 onClick={() => applyPreset(preset.preset_id)}
-                className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:border-teal-600 hover:text-teal-700 transition"
+                className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:border-emerald-800 hover:text-emerald-800 transition"
                 title={preset.description_ar}
               >
                 {preset.label_ar}
@@ -287,7 +287,7 @@ export function StudentEntryPage({
                   setFormValues((prev) => ({ ...prev, student_id: e.target.value }))
                 }
                 placeholder="MAN-1001"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm ltr-num focus:border-teal-600 focus:outline-none"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm ltr-num focus:border-emerald-800 focus:outline-none"
               />
             </div>
 
@@ -302,7 +302,7 @@ export function StudentEntryPage({
                     <select
                       value={String(val)}
                       onChange={(e) => handleFieldChange(meta, e.target.value)}
-                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-emerald-800 focus:outline-none"
                     >
                       {(meta.allowed_values ?? []).map((opt) => (
                         <option key={opt} value={opt}>
@@ -317,7 +317,7 @@ export function StudentEntryPage({
                       max={meta.max}
                       value={val === "" ? "" : Number(val)}
                       onChange={(e) => handleFieldChange(meta, e.target.value)}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm ltr-num focus:border-teal-600 focus:outline-none"
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm ltr-num focus:border-emerald-800 focus:outline-none"
                     />
                   )}
                   {meta.help_ar && (
@@ -332,7 +332,7 @@ export function StudentEntryPage({
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex items-center gap-2 rounded-xl bg-teal-600 px-5 py-2.5 text-sm font-bold text-white shadow hover:bg-teal-700 disabled:opacity-60 transition"
+              className="inline-flex items-center gap-2 rounded-xl bg-emerald-800 px-5 py-2.5 text-sm font-bold text-white shadow hover:bg-emerald-900 disabled:opacity-60 transition"
             >
               <Sparkles className="h-4 w-4" />
               {submitting ? "جارٍ التقييم وبناء الخطة..." : "تحليل الطالب وبناء خطة التحسين"}
@@ -343,14 +343,14 @@ export function StudentEntryPage({
 
       {/* Instant Single Student Result */}
       {singleResult && (
-        <div className="space-y-4 rounded-2xl border-2 border-teal-200 bg-white p-6 shadow-sm">
+        <div className="space-y-4 rounded-2xl border-2 border-emerald-200/80 bg-white p-6 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
-                <UserPlus className="h-5 w-5 text-teal-700" />
-                <h3 className="text-lg font-extrabold text-navy-800">
+                <UserPlus className="h-5 w-5 text-emerald-800" />
+                <h3 className="text-lg font-extrabold text-zinc-900">
                   نتيجة التقييم الفوري للطالب{" "}
-                  <span className="ltr-num text-teal-700">{singleResult.student_id}</span>
+                  <span className="ltr-num text-emerald-800">{singleResult.student_id}</span>
                 </h3>
               </div>
               <p className="mt-1 text-xs text-slate-600">
@@ -364,7 +364,7 @@ export function StudentEntryPage({
               <button
                 type="button"
                 onClick={() => onOpenPlan(singleResult)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-navy-800 px-4 py-2 text-xs font-bold text-white hover:bg-teal-700 transition"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-900 transition"
               >
                 <PlusCircle className="h-4 w-4" />
                 فتح خطة التحسين المباشرة الكاملة
@@ -383,8 +383,8 @@ export function StudentEntryPage({
       {/* Batch CSV / Excel Upload */}
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <div className="flex items-center gap-2">
-          <FileSpreadsheet className="h-5 w-5 text-navy-700" />
-          <h3 className="text-base font-extrabold text-navy-800">
+          <FileSpreadsheet className="h-5 w-5 text-zinc-800" />
+          <h3 className="text-base font-extrabold text-zinc-900">
             الرفع الجماعي لملفات الطلبة (CSV / Excel)
           </h3>
         </div>
@@ -397,13 +397,13 @@ export function StudentEntryPage({
             type="file"
             accept=".csv,.xlsx"
             onChange={(e) => setUploadFile(e.target.files?.[0] ?? null)}
-            className="rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-xs file:ml-3 file:rounded-md file:border-0 file:bg-navy-800 file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-white"
+            className="rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-xs file:ml-3 file:rounded-md file:border-0 file:bg-zinc-900 file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-white"
           />
           <button
             type="button"
             onClick={handleBatchUpload}
             disabled={uploading || !uploadFile}
-            className="inline-flex items-center gap-2 rounded-xl bg-navy-800 px-4 py-2 text-xs font-bold text-white hover:bg-navy-900 disabled:opacity-50 transition"
+            className="inline-flex items-center gap-2 rounded-xl bg-zinc-900 px-4 py-2 text-xs font-bold text-white hover:bg-zinc-950 disabled:opacity-50 transition"
           >
             <Upload className="h-4 w-4" />
             {uploading ? "جارٍ تحليل الدفعة..." : "رفع وتحليل الملف"}
@@ -415,7 +415,7 @@ export function StudentEntryPage({
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <div className="rounded-lg bg-slate-50 p-3 text-xs">
                 <div className="text-slate-500">إجمالي الصفوف</div>
-                <div className="text-lg font-extrabold text-navy-800 ltr-num">
+                <div className="text-lg font-extrabold text-zinc-900 ltr-num">
                   {batchResult.summary_kpis.total_students}
                 </div>
               </div>
@@ -465,7 +465,7 @@ export function StudentEntryPage({
                         <button
                           type="button"
                           onClick={() => openBatchStudentPlan(r)}
-                          className="rounded-lg bg-teal-600 px-2.5 py-1 text-xs font-bold text-white hover:bg-teal-700"
+                          className="rounded-lg bg-emerald-800 px-2.5 py-1 text-xs font-bold text-white hover:bg-emerald-900"
                         >
                           عرض الخطة
                         </button>

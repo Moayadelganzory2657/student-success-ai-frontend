@@ -1,4 +1,4 @@
-import { ArrowDownRight, ArrowUpRight } from "lucide-react";
+﻿import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import type { DriverAttribution } from "../types/api";
 
 interface DriverAttributionBarsProps {
@@ -22,7 +22,7 @@ export function DriverAttributionBars({
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-bold text-navy-800">{title}</h3>
+        <h3 className="text-sm font-bold text-zinc-900">{title}</h3>
         <span className="text-[11px] text-slate-500">
           {drivers[0]?.attribution_method} ({drivers[0]?.attribution_unit})
         </span>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import {
   CheckCircle2,
   CloudUpload,
@@ -152,7 +152,7 @@ export function GoogleSheetsPage({
           <div>
             <div className="flex items-center gap-2">
               <Sheet className="h-6 w-6 text-emerald-700" />
-              <h2 className="text-xl font-extrabold text-navy-800">
+              <h2 className="text-xl font-extrabold text-zinc-900">
                 التكامل والمزامنة مع Google Sheets (مع بديل CSV / Excel المحلي)
               </h2>
             </div>
@@ -160,7 +160,7 @@ export function GoogleSheetsPage({
               يُجرى التصدير والاستيراد بمعرّفات مجهّلة الهوية (<code className="ltr-num">STU-XXXX</code>) بعد حذف أي أعمدة PII وفق نظام PDPL. في حال عدم توفر اعتماد Service Account على الخادم، يعمل النظام تلقائياً ببديل CSV/Excel المتوافق مع Google Sheets.
             </p>
           </div>
-          <span className="inline-flex items-center gap-1 rounded-full bg-teal-50 px-3 py-1 text-xs font-bold text-teal-800">
+          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50/70 px-3 py-1 text-xs font-bold text-emerald-900">
             <ShieldCheck className="h-3.5 w-3.5" />
             الدفعة النشطة الجاهزة للمزامنة:{" "}
             <span className="ltr-num">
@@ -180,7 +180,7 @@ export function GoogleSheetsPage({
               value={sheetId}
               onChange={(e) => setSheetId(e.target.value)}
               placeholder="1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs ltr-num focus:border-teal-600 focus:outline-none"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs ltr-num focus:border-emerald-800 focus:outline-none"
             />
           </div>
           <div>
@@ -191,7 +191,7 @@ export function GoogleSheetsPage({
               type="text"
               value={importWorksheet}
               onChange={(e) => setImportWorksheet(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs ltr-num focus:border-teal-600 focus:outline-none"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs ltr-num focus:border-emerald-800 focus:outline-none"
             />
           </div>
           <div>
@@ -202,7 +202,7 @@ export function GoogleSheetsPage({
               type="text"
               value={exportWorksheet}
               onChange={(e) => setExportWorksheet(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs ltr-num focus:border-teal-600 focus:outline-none"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs ltr-num focus:border-emerald-800 focus:outline-none"
             />
           </div>
         </div>
@@ -210,7 +210,7 @@ export function GoogleSheetsPage({
         {/* Optional In-Memory Service Account JSON */}
         <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <label className="text-xs font-bold text-navy-800">
+            <label className="text-xs font-bold text-zinc-900">
               بيانات اعتماد Service Account JSON (اختياري — في الذاكرة فقط)
             </label>
             <input
@@ -225,7 +225,7 @@ export function GoogleSheetsPage({
             value={credentialsJsonText}
             onChange={(e) => setCredentialsJsonText(e.target.value)}
             placeholder='{"type": "service_account", "client_email": "...", "private_key": "..."}'
-            className="mt-2 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-xs ltr-num focus:border-teal-600 focus:outline-none"
+            className="mt-2 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-xs ltr-num focus:border-emerald-800 focus:outline-none"
           />
         </div>
 
@@ -241,7 +241,7 @@ export function GoogleSheetsPage({
             type="button"
             disabled={busy}
             onClick={checkStatus}
-            className="inline-flex items-center gap-2 rounded-xl border border-navy-800 bg-white px-4 py-2 text-xs font-bold text-navy-800 hover:bg-navy-50 disabled:opacity-60"
+            className="inline-flex items-center gap-2 rounded-xl border border-zinc-900 bg-white px-4 py-2 text-xs font-bold text-zinc-900 hover:bg-stone-50 disabled:opacity-60"
           >
             <RefreshCw className="h-4 w-4" />
             فحص حالة الربط
@@ -251,7 +251,7 @@ export function GoogleSheetsPage({
             type="button"
             disabled={busy}
             onClick={() => runImport(false)}
-            className="inline-flex items-center gap-2 rounded-xl bg-navy-800 px-4 py-2 text-xs font-bold text-white hover:bg-navy-900 disabled:opacity-60"
+            className="inline-flex items-center gap-2 rounded-xl bg-zinc-900 px-4 py-2 text-xs font-bold text-white hover:bg-zinc-950 disabled:opacity-60"
           >
             <FileSpreadsheet className="h-4 w-4" />
             استيراد وتقييم الطلبة (Sheets / Fallback)
@@ -261,7 +261,7 @@ export function GoogleSheetsPage({
             type="button"
             disabled={busy}
             onClick={runExport}
-            className="inline-flex items-center gap-2 rounded-xl bg-teal-600 px-4 py-2 text-xs font-bold text-white hover:bg-teal-700 disabled:opacity-60"
+            className="inline-flex items-center gap-2 rounded-xl bg-emerald-800 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-900 disabled:opacity-60"
           >
             <CloudUpload className="h-4 w-4" />
             تصدير النتائج وخطط التحسين
@@ -270,8 +270,8 @@ export function GoogleSheetsPage({
 
         {status && (
           <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs">
-            <div className="flex flex-wrap items-center gap-2 font-bold text-navy-800">
-              <CheckCircle2 className="h-4 w-4 text-teal-600" />
+            <div className="flex flex-wrap items-center gap-2 font-bold text-zinc-900">
+              <CheckCircle2 className="h-4 w-4 text-emerald-800" />
               <span>الوضع المكتشف: {status.mode === "credentialed" ? "ربط حي (Credentialed)" : "الوضع المحلي البديل (Local Fallback)"}</span>
               <span className="rounded bg-slate-200 px-2 py-0.5 ltr-num">
                 gspread={String(status.gspread_installed)} | creds={String(status.credentials_configured)}
@@ -284,7 +284,7 @@ export function GoogleSheetsPage({
 
       {/* Local CSV/Excel Fallback Upload */}
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h3 className="text-base font-extrabold text-navy-800">
+        <h3 className="text-base font-extrabold text-zinc-900">
           استيراد ملف مُصدّر من Google Sheets (CSV / Excel Fallback)
         </h3>
         <p className="mt-1 text-xs text-slate-600">
@@ -301,7 +301,7 @@ export function GoogleSheetsPage({
             type="button"
             disabled={busy || !fallbackFile}
             onClick={() => runImport(true)}
-            className="rounded-xl bg-teal-600 px-4 py-2 text-xs font-bold text-white hover:bg-teal-700 disabled:opacity-50"
+            className="rounded-xl bg-emerald-800 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-900 disabled:opacity-50"
           >
             استيراد الملف المحلي وتقييمه
           </button>
@@ -318,8 +318,8 @@ export function GoogleSheetsPage({
 
       {/* Export Result & Instant CSV/XLSX Downloads */}
       {exportRes && (
-        <div className="rounded-2xl border border-teal-200 bg-white p-6 shadow-sm">
-          <h3 className="text-base font-extrabold text-navy-800">ملخص المزامنة والتصدير</h3>
+        <div className="rounded-2xl border border-emerald-200/80 bg-white p-6 shadow-sm">
+          <h3 className="text-base font-extrabold text-zinc-900">ملخص المزامنة والتصدير</h3>
           <p className="mt-1 text-xs text-slate-700">{exportRes.message_ar}</p>
           <div className="mt-2 text-xs text-slate-600 ltr-num">
             Rows Synced: {exportRes.rows_synced} | Worksheet: {exportRes.worksheet_name} | Mode:{" "}
@@ -337,7 +337,7 @@ export function GoogleSheetsPage({
                     "text/csv;charset=utf-8"
                   )
                 }
-                className="inline-flex items-center gap-2 rounded-xl bg-navy-800 px-4 py-2 text-xs font-bold text-white hover:bg-navy-900"
+                className="inline-flex items-center gap-2 rounded-xl bg-zinc-900 px-4 py-2 text-xs font-bold text-white hover:bg-zinc-950"
               >
                 <Download className="h-4 w-4" />
                 تنزيل CSV الجاهز لـ Google Sheets

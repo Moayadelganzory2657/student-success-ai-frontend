@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import {
   BookMarked,
   CheckCircle2,
@@ -50,36 +50,36 @@ export function AlignmentSourcesPage() {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
-                <GraduationCap className="h-6 w-6 text-navy-800" />
-                <h2 className="text-xl font-extrabold text-navy-800">
+                <GraduationCap className="h-6 w-6 text-zinc-900" />
+                <h2 className="text-xl font-extrabold text-zinc-900">
                   مصفوفة الربط بمحتوى المقرر — {alignment.course_name}
                 </h2>
               </div>
               <p className="mt-1 text-xs text-slate-600">
                 أستاذ المقرر: <strong>{alignment.instructor}</strong> | {alignment.institution}
               </p>
-              <p className="mt-1 text-xs font-semibold text-teal-800">
+              <p className="mt-1 text-xs font-semibold text-emerald-900">
                 ملف الباحثة: {alignment.researcher_profile.undergraduate_degree} —{" "}
                 {alignment.researcher_profile.domain_synthesis}
               </p>
             </div>
-            <span className="rounded-full bg-navy-50 px-3 py-1 text-xs font-bold text-navy-800 ltr-num">
+            <span className="rounded-full bg-stone-50 px-3 py-1 text-xs font-bold text-zinc-900 ltr-num">
               {alignment.sources.length} ملفات مقررة موثقة
             </span>
           </div>
 
           {/* 4-Stage Learning Agentic AI */}
-          <div className="rounded-xl border border-teal-200 bg-teal-50/50 p-4">
-            <div className="mb-3 flex items-center gap-2 text-sm font-extrabold text-navy-800">
-              <Layers className="h-4 w-4 text-teal-700" />
+          <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/70/50 p-4">
+            <div className="mb-3 flex items-center gap-2 text-sm font-extrabold text-zinc-900">
+              <Layers className="h-4 w-4 text-emerald-800" />
               دورة الذكاء الاصطناعي الوكيلي التعلّمي (4 مراحل تطبيقية)
             </div>
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               {alignment.learning_agentic_ai_4stage_workflow.map((st) => (
-                <div key={st.stage_id} className="rounded-lg border border-teal-100 bg-white p-3 text-xs">
-                  <div className="font-bold text-navy-900">{st.stage_ar}</div>
+                <div key={st.stage_id} className="rounded-lg border border-emerald-100 bg-white p-3 text-xs">
+                  <div className="font-bold text-zinc-950">{st.stage_ar}</div>
                   <p className="mt-1 text-slate-700">{st.project_implementation}</p>
-                  <div className="mt-1.5 text-[11px] text-teal-700">
+                  <div className="mt-1.5 text-[11px] text-emerald-800">
                     {st.course_refs.join(" • ")}
                   </div>
                 </div>
@@ -95,10 +95,10 @@ export function AlignmentSourcesPage() {
                 className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="font-extrabold text-navy-900">
+                  <div className="font-extrabold text-zinc-950">
                     {item.title_ar}
                   </div>
-                  <code className="rounded bg-navy-800 px-2 py-0.5 text-[11px] font-bold text-white ltr-num">
+                  <code className="rounded bg-zinc-900 px-2 py-0.5 text-[11px] font-bold text-white ltr-num">
                     {item.course_file}
                   </code>
                 </div>
@@ -107,7 +107,7 @@ export function AlignmentSourcesPage() {
                   {item.concepts.map((c) => (
                     <span
                       key={c}
-                      className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-teal-800 border border-teal-200"
+                      className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-emerald-900 border border-emerald-200/80"
                     >
                       {c}
                     </span>
@@ -128,8 +128,8 @@ export function AlignmentSourcesPage() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
-                <BookMarked className="h-6 w-6 text-teal-700" />
-                <h2 className="text-xl font-extrabold text-navy-800">
+                <BookMarked className="h-6 w-6 text-emerald-800" />
+                <h2 className="text-xl font-extrabold text-zinc-900">
                   كتالوج المراجع العلمية المحققة في الخدمة الاجتماعية وعلم النفس السلوكي
                 </h2>
               </div>
@@ -155,7 +155,7 @@ export function AlignmentSourcesPage() {
                   onClick={() => setDomainFilter(key)}
                   className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
                     domainFilter === key
-                      ? "bg-navy-800 text-white"
+                      ? "bg-zinc-900 text-white"
                       : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                   }`}
                 >
@@ -173,20 +173,20 @@ export function AlignmentSourcesPage() {
               >
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="rounded bg-navy-800 px-2 py-0.5 font-bold text-white ltr-num">
+                    <span className="rounded bg-zinc-900 px-2 py-0.5 font-bold text-white ltr-num">
                       {src.source_id}
                     </span>
                     <span
                       className={`rounded-full px-2.5 py-0.5 font-bold ${
                         src.domain === "social_work"
                           ? "bg-indigo-100 text-indigo-800"
-                          : "bg-teal-100 text-teal-800"
+                          : "bg-emerald-50 text-emerald-900"
                       }`}
                     >
                       {src.domain === "social_work" ? "الخدمة الاجتماعية" : "علم النفس السلوكي"}
                     </span>
                   </div>
-                  <h3 className="mt-2 text-sm font-extrabold text-navy-900">{src.title_ar}</h3>
+                  <h3 className="mt-2 text-sm font-extrabold text-zinc-950">{src.title_ar}</h3>
                   <p className="text-[11px] font-semibold text-slate-600 ltr-num">{src.title}</p>
                   <p className="mt-1.5 text-slate-700">
                     المؤلفون: {src.authors.join("، ")} ({src.year}) — {src.publisher}
@@ -194,7 +194,7 @@ export function AlignmentSourcesPage() {
 
                   {src.frameworks.map((fw) => (
                     <div key={fw.framework_id} className="mt-2 rounded-lg bg-white p-2.5 border border-slate-200">
-                      <div className="font-bold text-teal-800">{fw.name_ar}</div>
+                      <div className="font-bold text-emerald-900">{fw.name_ar}</div>
                       <ul className="mt-1 list-disc pr-4 text-[11px] text-slate-600">
                         {fw.key_principles.map((p, i) => (
                           <li key={i}>{p}</li>
@@ -214,7 +214,7 @@ export function AlignmentSourcesPage() {
                       href={src.source_url}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1 font-bold text-teal-700 hover:underline"
+                      className="inline-flex items-center gap-1 font-bold text-emerald-800 hover:underline"
                     >
                       الرابط الأصلي
                       <ExternalLink className="h-3 w-3" />
