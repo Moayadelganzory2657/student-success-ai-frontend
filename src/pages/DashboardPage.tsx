@@ -82,7 +82,7 @@ export function DashboardPage({
   return (
     <div className="space-y-6">
       {/* Header Banner */}
-      <div className="rounded-2xl bg-gradient-to-l from-navy-800 via-navy-700 to-teal-700 p-6 text-white shadow-md">
+      <div className="rounded-card bg-gradient-to-l from-navy-900 via-navy-800 to-teal-600 p-6 text-white shadow-lift">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-emerald-100">
@@ -107,7 +107,7 @@ export function DashboardPage({
             <button
               type="button"
               onClick={() => onNavigateTab("entry")}
-              className="rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white shadow hover:bg-emerald-800 transition"
+              className="btn-primary px-4 py-2.5 text-sm font-bold"
             >
               إدخال / رفع بيانات طالب
             </button>
@@ -222,7 +222,7 @@ export function DashboardPage({
                     </div>
                     <div className="h-3 overflow-hidden rounded-full bg-slate-100">
                       <div
-                        className="h-full rounded-full bg-rose-500"
+                        className="risk-bar-fill h-full rounded-full bg-rose-500"
                         style={{ width: `${kpis.high_risk_pct}%` }}
                       />
                     </div>
@@ -237,7 +237,7 @@ export function DashboardPage({
                     </div>
                     <div className="h-3 overflow-hidden rounded-full bg-slate-100">
                       <div
-                        className="h-full rounded-full bg-amber-500"
+                        className="risk-bar-fill h-full rounded-full bg-amber-500"
                         style={{ width: `${kpis.medium_risk_pct}%` }}
                       />
                     </div>
@@ -252,7 +252,7 @@ export function DashboardPage({
                     </div>
                     <div className="h-3 overflow-hidden rounded-full bg-slate-100">
                       <div
-                        className="h-full rounded-full bg-emerald-500"
+                        className="risk-bar-fill h-full rounded-full bg-emerald-500"
                         style={{ width: `${kpis.low_risk_pct}%` }}
                       />
                     </div>

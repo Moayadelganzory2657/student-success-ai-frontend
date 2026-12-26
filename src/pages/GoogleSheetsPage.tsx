@@ -5,8 +5,12 @@ import {
   Download,
   FileSpreadsheet,
   RefreshCw,
+  CalendarPlus,
+  Mail,
   Sheet,
   ShieldCheck,
+  Sparkles,
+  Users,
 } from "lucide-react";
 import {
   APIClientError,
@@ -19,6 +23,7 @@ import type {
   HorizonType,
   SheetsExportResponse,
   SheetsImportResponse,
+  ClassSummaryResponse,
   SheetsStatusResponse,
   StudentPdfBatchResponse,
 } from "../types/api";
@@ -47,6 +52,12 @@ export function GoogleSheetsPage({
   const [importRes, setImportRes] = useState<SheetsImportResponse | null>(null);
   const [exportRes, setExportRes] = useState<SheetsExportResponse | null>(null);
   const [pdfRes, setPdfRes] = useState<StudentPdfBatchResponse | null>(null);
+  const [testMode, setTestMode] = useState(true);
+  const [testEmails, setTestEmails] = useState(
+    "moayadelganzory@gmail.com, moayadelganzory2@gmail.com, moayadelganzory100@gmail.com"
+  );
+  const [opsMessage, setOpsMessage] = useState<string | null>(null);
+  const [summary, setSummary] = useState<ClassSummaryResponse | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -160,9 +171,48 @@ export function GoogleSheetsPage({
     }
   };
 
+  const runOps = async (label: string, fn: () => Promise<string>) => {
+    setBusy(true);
+    setError(null);
+    setOpsMessage(null);
+    try {
+      setOpsMessage(`${label}: ${await fn()}`);
+    } catch (err) {
+      setError(err instanceof APIClientError ? err.messageAr : `تعذر تنفيذ: ${label}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const runSyncAccess = () =>
+    runOps("مزامنة صلاحيات جهات الاتصال", async () => {
+      const res = await apiClient.syncContactsAccess();
+      return `تم منح ${res.granted} صلاحية${res.skipped.length ? ` — تخطي: ${res.skipped.join("؛ ")}` : ""}`;
+    });
+
+  const runSendEmails = () =>
+    runOps(testMode ? "إرسال تجريبي" : "إرسال تقارير الشهر", async () => {
+      const emails = testEmails.split(",").map((e) => e.trim()).filter(Boolean);
+      const res = await apiClient.sendMonthlyEmails(testMode, emails);
+      return `أُرسل ${res.sent} إيميل لشهر ${res.month}${res.skipped.length ? ` — تخطي: ${res.skipped.join("؛ ")}` : ""}`;
+    });
+
+  const runClassSummary = () =>
+    runOps("ملخص الفصل بالذكاء الاصطناعي", async () => {
+      const res = await apiClient.classSummary(activeHorizon);
+      setSummary(res);
+      return res.ai_used ? "تم إنشاء الملخص بـ Gemini" : "تم إنشاء ملخص قالب احتياطي";
+    });
+
+  const runFollowups = () =>
+    runOps("أحداث متابعة التقويم", async () => {
+      const res = await apiClient.createFollowupEvents(activeHorizon);
+      return res.message_ar ?? `أُنشئ ${res.created} حدث متابعة (تخطي مكرر: ${res.skipped})`;
+    });
+
   return (
     <div className="space-y-6">
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+      <div className="editorial-card p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
@@ -291,7 +341,89 @@ export function GoogleSheetsPage({
             <FileSpreadsheet className="h-4 w-4" />
             توليد تقارير PDF الشهرية
           </button>
+
+          <button
+            type="button"
+            disabled={busy}
+            onClick={runSyncAccess}
+            className="btn-primary inline-flex items-center gap-2 px-4 py-2 text-xs font-bold disabled:opacity-60"
+          >
+            <Users className="h-4 w-4" />
+            مزامنة صلاحيات جهات الاتصال
+          </button>
+
+          <button
+            type="button"
+            disabled={busy}
+            onClick={runSendEmails}
+            className="btn-ai inline-flex items-center gap-2 px-4 py-2 text-xs font-bold disabled:opacity-60"
+          >
+            <Mail className="h-4 w-4" />
+            إرسال تقارير الشهر بالإيميل
+          </button>
+
+          <button
+            type="button"
+            disabled={busy}
+            onClick={runClassSummary}
+            className="inline-flex items-center gap-2 rounded-btn border border-ai-500 bg-white px-4 py-2 text-xs font-bold text-ai-600 shadow-card hover:shadow-lift disabled:opacity-60"
+          >
+            <Sparkles className="h-4 w-4" />
+            ملخص تنفيذي بالذكاء الاصطناعي
+          </button>
+
+          <button
+            type="button"
+            disabled={busy}
+            onClick={runFollowups}
+            className="inline-flex items-center gap-2 rounded-btn border border-teal-600 bg-white px-4 py-2 text-xs font-bold text-teal-700 shadow-card hover:shadow-lift disabled:opacity-60"
+          >
+            <CalendarPlus className="h-4 w-4" />
+            أحداث متابعة في التقويم
+          </button>
         </div>
+
+        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-card border border-[#e5eaf1] bg-[#f5f7fb] p-4">
+          <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-zinc-800">
+            <input
+              type="checkbox"
+              checked={testMode}
+              onChange={(e) => setTestMode(e.target.checked)}
+              className="h-4 w-4 accent-teal-600"
+            />
+            وضع التجربة (الإرسال للإيميلات التجريبية فقط)
+          </label>
+          <input
+            type="text"
+            value={testEmails}
+            onChange={(e) => setTestEmails(e.target.value)}
+            disabled={!testMode}
+            placeholder="test@example.com, ..."
+            className="min-w-[320px] flex-1 rounded-btn border border-slate-300 bg-white px-3 py-2 text-xs ltr-num disabled:opacity-50"
+          />
+          <span className="text-[11px] text-slate-500">
+            الصلاحيات والإرسال يعتمدان على ورقة «جهات_الاتصال» في الشيت.
+          </span>
+        </div>
+
+        {opsMessage && (
+          <div className="mt-4 rounded-card border border-teal-200 bg-teal-50 p-4 text-xs font-semibold text-teal-950">
+            {opsMessage}
+          </div>
+        )}
+
+        {summary && (
+          <div className="editorial-card mt-4 p-5">
+            <h3 className="mb-2 flex items-center gap-2 text-sm font-extrabold text-navy-800">
+              <Sparkles className="h-4 w-4 text-ai-500" />
+              الملخص التنفيذي لشهر {summary.month}
+              {summary.ai_used ? " (Gemini)" : " (قالب احتياطي)"}
+            </h3>
+            <div className="whitespace-pre-wrap text-sm leading-8 text-zinc-800">
+              {summary.summary_ar}
+            </div>
+          </div>
+        )}
 
         {pdfRes && (
           <div className="mt-4 rounded-xl border border-teal-200 bg-teal-50 p-4 text-xs text-teal-950">
@@ -334,7 +466,7 @@ export function GoogleSheetsPage({
       </div>
 
       {/* Local CSV/Excel Fallback Upload */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+      <div className="editorial-card p-6">
         <h3 className="text-base font-extrabold text-zinc-900">
           استيراد ملف مُصدّر من Google Sheets (CSV / Excel Fallback)
         </h3>

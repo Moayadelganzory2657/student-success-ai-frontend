@@ -460,6 +460,7 @@ export interface SheetsExportResponse {
 }
 
 export interface StudentPdfReport {
+  report_number?: string;
   student_id: string;
   month: string;
   pdf_url: string;
@@ -474,4 +475,30 @@ export interface StudentPdfBatchResponse {
   generated: number;
   reports: StudentPdfReport[];
   errors: { student_id: string; error: string }[];
+}
+
+export interface SyncAccessResponse {
+  granted: number;
+  skipped: string[];
+}
+
+export interface SendMonthlyEmailsResponse {
+  month: string;
+  test_mode: boolean;
+  sent: number;
+  skipped: string[];
+  remaining_quota?: number;
+}
+
+export interface ClassSummaryResponse {
+  month: string;
+  stats: Record<string, number | string>;
+  summary_ar: string;
+  ai_used: boolean;
+}
+
+export interface FollowupEventsResponse {
+  created: number;
+  skipped: number;
+  message_ar?: string;
 }

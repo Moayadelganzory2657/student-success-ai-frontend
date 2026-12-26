@@ -255,7 +255,7 @@ export default function App() {
       <div>
         {/* Minimalist Brand Mark */}
         <div className="mb-7 flex items-center gap-3 px-2 pt-1">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-zinc-900 text-sm font-bold text-white dark:bg-emerald-500 dark:text-zinc-950">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-navy-900 to-teal-600 text-sm font-bold text-white shadow-lift dark:from-navy-700 dark:to-teal-500 dark:text-zinc-950">
             ر
           </div>
           <div className="min-w-0">
@@ -287,14 +287,14 @@ export default function App() {
                       onClick={() => selectTab(item.id)}
                       className={`group flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-right transition ${
                         isActive
-                          ? "bg-white text-zinc-950 shadow-sm ring-1 ring-stone-200/80 dark:bg-zinc-800/90 dark:text-white dark:ring-zinc-700"
+                          ? "bg-gradient-to-l from-navy-800 to-teal-600 text-white shadow-lift dark:from-navy-700 dark:to-teal-600"
                           : "text-zinc-600 hover:bg-stone-200/50 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800/50 dark:hover:text-zinc-100"
                       }`}
                     >
                       <Icon
                         className={`h-4 w-4 shrink-0 transition ${
                           isActive
-                            ? "text-emerald-800 dark:text-emerald-400"
+                            ? "text-teal-100"
                             : "text-zinc-400 group-hover:text-zinc-700 dark:group-hover:text-zinc-200"
                         }`}
                       />

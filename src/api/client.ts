@@ -17,13 +17,28 @@ import type {
   SheetsStatusResponse,
   SinglePredictionResponse,
   SourcesManifestResponse,
+  ClassSummaryResponse,
+  FollowupEventsResponse,
+  SendMonthlyEmailsResponse,
   StudentPdfBatchResponse,
+  SyncAccessResponse,
 } from "../types/api";
 
 const RAW_BASE_URL =
   (import.meta.env.VITE_API_BASE_URL as string | undefined) || "http://localhost:8000";
 
 export const API_BASE_URL = RAW_BASE_URL.replace(/\/+$/, "");
+
+// Optional API key gate (backend APP_API_KEY). Visible in the bundle by
+// design — a friction barrier only; see SECURITY_AUDIT.md.
+const API_KEY = (import.meta.env.VITE_API_KEY as string | undefined) || "";
+
+function withApiKey(init?: RequestInit): RequestInit {
+  if (!API_KEY) return init ?? {};
+  const headers = new Headers(init?.headers);
+  headers.set("X-API-Key", API_KEY);
+  return { ...init, headers };
+}
 
 export class APIClientError extends Error {
   status: number;
@@ -42,7 +57,7 @@ export class APIClientError extends Error {
 async function requestJSON<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`${API_BASE_URL}${path}`, init);
+    response = await fetch(`${API_BASE_URL}${path}`, withApiKey(init));
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Network error";
     throw new APIClientError(
@@ -194,6 +209,46 @@ export const apiClient = {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
+    });
+  },
+
+  syncContactsAccess(): Promise<SyncAccessResponse> {
+    return requestJSON<SyncAccessResponse>("/api/v1/contacts/sync-access", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({}),
+    });
+  },
+
+  sendMonthlyEmails(
+    testMode: boolean,
+    testEmails: string[],
+    month?: string
+  ): Promise<SendMonthlyEmailsResponse> {
+    return requestJSON<SendMonthlyEmailsResponse>("/api/v1/reports/send-monthly-emails", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        month: month ?? null,
+        test_mode: testMode,
+        test_emails: testEmails,
+      }),
+    });
+  },
+
+  classSummary(horizon: HorizonType, className?: string): Promise<ClassSummaryResponse> {
+    return requestJSON<ClassSummaryResponse>("/api/v1/reports/class-summary", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ horizon, class_name: className ?? null, month: null }),
+    });
+  },
+
+  createFollowupEvents(horizon: HorizonType): Promise<FollowupEventsResponse> {
+    return requestJSON<FollowupEventsResponse>("/api/v1/reports/followup-events", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ horizon, limit: 25 }),
     });
   },
 

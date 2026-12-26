@@ -12,9 +12,9 @@ const LABELS: Record<RiskLevel, string> = {
 };
 
 const STYLES: Record<RiskLevel, string> = {
-  High: "bg-rose-50 text-rose-800 border-rose-200",
-  Medium: "bg-amber-50 text-amber-800 border-amber-200",
-  Low: "bg-emerald-50 text-emerald-800 border-emerald-200",
+  High: "pill-danger border",
+  Medium: "pill-warning border",
+  Low: "pill-success border",
 };
 
 export function RiskBadge({ level, percent }: RiskBadgeProps) {
