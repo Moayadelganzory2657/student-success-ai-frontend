@@ -1,5 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  darkMode: "class",
   content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"],
   theme: {
     extend: {
@@ -21,7 +22,8 @@ export default {
         },
       },
       fontFamily: {
-        sans: ["Cairo", "Tajawal", "system-ui", "sans-serif"],
+        sans: ["IBM Plex Sans Arabic", "Cairo", "Tajawal", "system-ui", "sans-serif"],
+        mono: ["JetBrains Mono", "IBM Plex Sans Arabic", "monospace"],
       },
     },
   },

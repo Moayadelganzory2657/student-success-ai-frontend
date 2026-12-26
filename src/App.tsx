@@ -5,8 +5,10 @@ import {
   ClipboardList,
   FileText,
   LayoutDashboard,
+  Moon,
   ShieldAlert,
   Sheet,
+  Sun,
   UserPlus,
 } from "lucide-react";
 import { API_BASE_URL, apiClient } from "./api/client";
@@ -27,13 +29,13 @@ import type {
 
 type ActiveTab = "dashboard" | "entry" | "plan" | "reports" | "sheets" | "alignment";
 
-const TABS: { id: ActiveTab; label: string; icon: typeof LayoutDashboard }[] = [
-  { id: "dashboard", label: "لوحة المعلومات", icon: LayoutDashboard },
-  { id: "entry", label: "إدخال / رفع البيانات", icon: UserPlus },
-  { id: "plan", label: "خطة التحسين المباشرة", icon: ClipboardList },
-  { id: "reports", label: "تقارير الذكاء الاصطناعي", icon: FileText },
-  { id: "sheets", label: "مزامنة Google Sheets", icon: Sheet },
-  { id: "alignment", label: "المقرر والمصادر العلمية", icon: BookMarked },
+const TABS: { id: ActiveTab; label: string; shortLabel: string; icon: typeof LayoutDashboard }[] = [
+  { id: "dashboard", label: "لوحة المعلومات", shortLabel: "الرئيسية", icon: LayoutDashboard },
+  { id: "entry", label: "إدخال / رفع البيانات", shortLabel: "البيانات", icon: UserPlus },
+  { id: "plan", label: "خطة التحسين المباشرة", shortLabel: "الخطة", icon: ClipboardList },
+  { id: "reports", label: "تقارير الذكاء الاصطناعي", shortLabel: "التقارير", icon: FileText },
+  { id: "sheets", label: "مزامنة Google Sheets", shortLabel: "Sheets", icon: Sheet },
+  { id: "alignment", label: "المقرر والمصادر العلمية", shortLabel: "المصادر", icon: BookMarked },
 ];
 
 export default function App() {
@@ -41,6 +43,24 @@ export default function App() {
   const [activeHorizon, setActiveHorizon] = useState<HorizonType>("early");
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [healthOffline, setHealthOffline] = useState(false);
+  const [isDark, setIsDark] = useState<boolean>(() => {
+    try {
+      return document.documentElement.classList.contains("dark");
+    } catch {
+      return false;
+    }
+  });
+
+  const toggleTheme = () => {
+    const next = !isDark;
+    setIsDark(next);
+    document.documentElement.classList.toggle("dark", next);
+    try {
+      localStorage.setItem("rs_theme", next ? "dark" : "light");
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   // Lifted shared workflow state across all 6 views
   const [activePrediction, setActivePrediction] = useState<SinglePredictionResponse | null>(null);
@@ -154,7 +174,10 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
+    <div className="min-h-screen bg-slate-50 text-slate-900 transition-colors duration-200 dark:bg-slate-950 dark:text-slate-100">
+      <a href="#main-content" className="skip-link">
+        تخطي إلى المحتوى الرئيسي
+      </a>
       {/* Executive Top Header */}
       <header className="no-print border-b border-navy-900/10 bg-navy-800 text-white shadow">
         <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-4 md:flex-row md:items-center md:justify-between">
@@ -172,11 +195,23 @@ export default function App() {
             </h1>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            {/* Theme Toggle */}
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={isDark ? "التبديل إلى الوضع النهاري" : "التبديل إلى الوضع الليلي"}
+              title={isDark ? "الوضع النهاري" : "الوضع الليلي"}
+              className="inline-flex items-center justify-center rounded-xl bg-navy-900 p-2 text-slate-200 transition hover:bg-navy-700 hover:text-white"
+            >
+              {isDark ? <Sun className="h-4 w-4 text-amber-300" /> : <Moon className="h-4 w-4 text-teal-300" />}
+            </button>
+
             {/* Early / Late Horizon Toggle */}
-            <div className="flex rounded-xl bg-navy-900 p-1 text-xs font-bold">
+            <div className="flex rounded-xl bg-navy-900 p-1 text-xs font-bold" role="group" aria-label="أفق التنبؤ">
               <button
                 type="button"
+                aria-pressed={activeHorizon === "early"}
                 onClick={() => setActiveHorizon("early")}
                 className={`rounded-lg px-3 py-1.5 transition ${
                   activeHorizon === "early"
@@ -188,6 +223,7 @@ export default function App() {
               </button>
               <button
                 type="button"
+                aria-pressed={activeHorizon === "late"}
                 onClick={() => setActiveHorizon("late")}
                 className={`rounded-lg px-3 py-1.5 transition ${
                   activeHorizon === "late"
@@ -201,6 +237,8 @@ export default function App() {
 
             {/* Backend Health Pill */}
             <div
+              role="status"
+              aria-live="polite"
               className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold ${
                 health
                   ? "bg-emerald-500/20 text-emerald-200"
@@ -220,9 +258,9 @@ export default function App() {
           </div>
         </div>
 
-        {/* Navigation Tabs */}
-        <nav className="border-t border-white/10 bg-navy-900/60">
-          <div className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 py-2">
+        {/* Navigation Tabs — Responsive compact labels prevent clipping at 862x722 */}
+        <nav aria-label="التنقل الرئيسي" className="border-t border-white/10 bg-navy-900/60">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-1 px-3 py-2 md:flex-nowrap md:justify-between lg:justify-start">
             {TABS.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
@@ -230,15 +268,17 @@ export default function App() {
                 <button
                   key={tab.id}
                   type="button"
+                  aria-current={isActive ? "page" : undefined}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition ${
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-bold transition lg:gap-2 lg:px-4 ${
                     isActive
                       ? "bg-teal-600 text-white shadow"
                       : "text-slate-200 hover:bg-white/10"
                   }`}
                 >
-                  <Icon className="h-4 w-4" />
-                  <span>{tab.label}</span>
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span className="hidden xl:inline">{tab.label}</span>
+                  <span className="xl:hidden">{tab.shortLabel}</span>
                 </button>
               );
             })}
@@ -247,9 +287,9 @@ export default function App() {
       </header>
 
       {/* PDPL & PoC Governance Strip */}
-      <div className="no-print border-b border-amber-200 bg-amber-50/90">
-        <div className="mx-auto flex max-w-7xl items-center gap-2 px-4 py-2 text-xs text-amber-900">
-          <ShieldAlert className="h-4 w-4 shrink-0 text-amber-700" />
+      <div className="no-print border-b border-amber-200 bg-amber-50/90 dark:border-amber-900/50 dark:bg-amber-950/40">
+        <div className="mx-auto flex max-w-7xl items-center gap-2 px-4 py-2 text-xs text-amber-900 dark:text-amber-200">
+          <ShieldAlert className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" />
           <span>
             <strong>تنبيه الحوكمة وPDPL:</strong> بيانات الأساس المرجعية مأخوذة من مجموعة UCI العالمية (n=1,044) لإثبات المفهوم فقط وليست بيانات طلبة مدارس الرياض، وجميع التنبؤات مؤشرات مساندة خاضعة للمراجعة البشرية للمرشد والأخصائي.
           </span>
@@ -257,7 +297,7 @@ export default function App() {
       </div>
 
       {/* Main Content */}
-      <main className="mx-auto max-w-7xl px-4 py-6">
+      <main id="main-content" className="mx-auto max-w-7xl px-4 py-6">
         {activeTab === "dashboard" && (
           <DashboardPage
             activeHorizon={activeHorizon}
