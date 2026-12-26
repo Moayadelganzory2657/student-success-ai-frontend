@@ -391,50 +391,51 @@ export default function App() {
           <main id="main-content" className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-8">
             {activeTab === "dashboard" && (
               <DashboardPage
-                horizon={activeHorizon}
+                activeHorizon={activeHorizon}
                 cohortStudents={cohortStudents}
-                onSelectStudent={handleInspectSampleStudent}
-                onNavigateToEntry={() => setActiveTab("entry")}
-                onNavigateToPlan={() => setActiveTab("plan")}
+                onInspectStudent={handleInspectSampleStudent}
+                onNavigateTab={(tab) => setActiveTab(tab)}
               />
             )}
 
             {activeTab === "entry" && (
               <StudentEntryPage
-                horizon={activeHorizon}
+                activeHorizon={activeHorizon}
                 onSinglePredicted={handleSinglePredicted}
                 onBatchPredicted={handleBatchPredicted}
-                onOpenPlan={() => setActiveTab("plan")}
+                onOpenPlan={(res, rawPayload) => {
+                  setActivePrediction(res);
+                  if (rawPayload) {
+                    setActiveRawPayload(rawPayload);
+                  }
+                  setActiveImprovementPlan(res.improvement_plan);
+                  setActiveTab("plan");
+                }}
               />
             )}
 
             {activeTab === "plan" && (
               <ImprovementPlanPage
-                horizon={activeHorizon}
-                prediction={activePrediction}
-                plan={activeImprovementPlan}
-                rawPayload={activeRawPayload}
-                onOpenReports={() => setActiveTab("reports")}
-                onOpenEntry={() => setActiveTab("entry")}
-                onUpdatePlan={(updated) => setActiveImprovementPlan(updated)}
+                activePrediction={activePrediction}
+                activePlan={activeImprovementPlan}
+                onNavigateEntry={() => setActiveTab("entry")}
               />
             )}
 
             {activeTab === "reports" && (
               <ReportsPage
-                horizon={activeHorizon}
+                activeHorizon={activeHorizon}
                 activePrediction={activePrediction}
                 activeRawPayload={activeRawPayload}
-                activePlan={activeImprovementPlan}
                 cohortStudents={cohortStudents}
               />
             )}
 
             {activeTab === "sheets" && (
               <GoogleSheetsPage
-                horizon={activeHorizon}
+                activeHorizon={activeHorizon}
                 cohortStudents={cohortStudents}
-                onBatchPredicted={handleBatchPredicted}
+                onImportedAndScored={handleBatchPredicted}
               />
             )}
 
