@@ -2,20 +2,93 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --surface-canvas: #f8fafc;
+  --surface-card: #ffffff;
+  --surface-elevated: #f1f5f9;
+  --border-subtle: #e2e8f0;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --brand-navy: #0f2547;
+  --brand-teal: #0d9488;
+  --focus-ring: #0d9488;
+  --radius-card: 16px;
+}
+
+html.dark {
+  --surface-canvas: #020617;
+  --surface-card: #0f172a;
+  --surface-elevated: #1e293b;
+  --border-subtle: #1e293b;
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --brand-navy: #38bdf8;
+  --brand-teal: #14b8a6;
+  --focus-ring: #2dd4bf;
+}
+
 @layer base {
   html {
     direction: rtl;
-    font-family: "Cairo", "Tajawal", system-ui, -apple-system, sans-serif;
+    font-family: "IBM Plex Sans Arabic", "Cairo", system-ui, -apple-system, sans-serif;
+    scroll-behavior: smooth;
   }
 
   body {
-    @apply bg-slate-50 text-slate-900;
+    background-color: var(--surface-canvas);
+    color: var(--text-primary);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+    border-radius: 6px;
   }
 }
 
 .ltr-num {
   direction: ltr;
   unicode-bidi: isolate;
+  font-family: "JetBrains Mono", "IBM Plex Sans Arabic", monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.skip-link {
+  position: absolute;
+  top: -100%;
+  right: 1rem;
+  z-index: 100;
+  padding: 0.6rem 1rem;
+  border-radius: 0.5rem;
+  background: var(--brand-navy);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.skip-link:focus {
+  top: 0.75rem;
+}
+
+.exec-card {
+  background-color: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: 0 4px 16px rgba(15, 37, 71, 0.05);
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.exec-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 26px rgba(15, 37, 71, 0.09);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 @media print {
@@ -24,5 +97,6 @@
   }
   body {
     background: #ffffff !important;
+    color: #000000 !important;
   }
 }
