@@ -458,3 +458,20 @@ export interface SheetsExportResponse {
   synced_at: string;
   message_ar: string;
 }
+
+export interface StudentPdfReport {
+  student_id: string;
+  month: string;
+  pdf_url: string;
+  months_included: string[];
+  ai_used: boolean;
+  risk_level: string;
+  risk_percent: number;
+}
+
+export interface StudentPdfBatchResponse {
+  month: string;
+  generated: number;
+  reports: StudentPdfReport[];
+  errors: { student_id: string; error: string }[];
+}

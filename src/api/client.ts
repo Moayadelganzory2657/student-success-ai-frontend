@@ -17,6 +17,7 @@ import type {
   SheetsStatusResponse,
   SinglePredictionResponse,
   SourcesManifestResponse,
+  StudentPdfBatchResponse,
 } from "../types/api";
 
 const RAW_BASE_URL =
@@ -193,6 +194,17 @@ export const apiClient = {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
+    });
+  },
+
+  generateMonthlyPdfReports(
+    horizon: HorizonType,
+    month?: string
+  ): Promise<StudentPdfBatchResponse> {
+    return requestJSON<StudentPdfBatchResponse>("/api/v1/reports/student-pdf/batch", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ horizon, month: month ?? null, limit: 50 }),
     });
   },
 };

@@ -20,6 +20,7 @@ import type {
   SheetsExportResponse,
   SheetsImportResponse,
   SheetsStatusResponse,
+  StudentPdfBatchResponse,
 } from "../types/api";
 
 interface GoogleSheetsPageProps {
@@ -45,6 +46,7 @@ export function GoogleSheetsPage({
   const [status, setStatus] = useState<SheetsStatusResponse | null>(null);
   const [importRes, setImportRes] = useState<SheetsImportResponse | null>(null);
   const [exportRes, setExportRes] = useState<SheetsExportResponse | null>(null);
+  const [pdfRes, setPdfRes] = useState<StudentPdfBatchResponse | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -140,6 +142,19 @@ export function GoogleSheetsPage({
       setExportRes(res);
     } catch (err) {
       setError(err instanceof APIClientError ? err.messageAr : "تعذر تصدير النتائج.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const runMonthlyPdf = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await apiClient.generateMonthlyPdfReports(activeHorizon);
+      setPdfRes(res);
+    } catch (err) {
+      setError(err instanceof APIClientError ? err.messageAr : "تعذر توليد تقارير PDF الشهرية.");
     } finally {
       setBusy(false);
     }
@@ -266,7 +281,43 @@ export function GoogleSheetsPage({
             <CloudUpload className="h-4 w-4" />
             تصدير النتائج وخطط التحسين
           </button>
+
+          <button
+            type="button"
+            disabled={busy}
+            onClick={runMonthlyPdf}
+            className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-4 py-2 text-xs font-bold text-white hover:bg-teal-800 disabled:opacity-60"
+          >
+            <FileSpreadsheet className="h-4 w-4" />
+            توليد تقارير PDF الشهرية
+          </button>
         </div>
+
+        {pdfRes && (
+          <div className="mt-4 rounded-xl border border-teal-200 bg-teal-50 p-4 text-xs text-teal-950">
+            <p className="font-bold">
+              تم توليد {pdfRes.generated} تقرير PDF لشهر {pdfRes.month} — كل تقرير يُضاف صفحة
+              جديدة داخل ملف الطالب نفسه، والرابط ثابت في الشيت.
+            </p>
+            <ul className="mt-2 space-y-1">
+              {pdfRes.reports.map((r) => (
+                <li key={r.student_id}>
+                  <a href={r.pdf_url} target="_blank" rel="noreferrer"
+                     className="font-bold text-teal-800 underline ltr-num">
+                    {r.student_id}
+                  </a>{" "}
+                  — خطورة {r.risk_percent.toFixed(1)}% ({r.risk_level})
+                  {r.ai_used ? " — نص بالذكاء الاصطناعي" : " — نص قالب احتياطي"}
+                </li>
+              ))}
+            </ul>
+            {pdfRes.errors.length > 0 && (
+              <p className="mt-2 font-semibold text-rose-800">
+                أخطاء: {pdfRes.errors.map((e) => e.student_id).join("، ")}
+              </p>
+            )}
+          </div>
+        )}
 
         {status && (
           <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs">
