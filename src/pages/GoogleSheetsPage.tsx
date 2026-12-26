@@ -1,0 +1,368 @@
+import { useState } from "react";
+import {
+  CheckCircle2,
+  CloudUpload,
+  Download,
+  FileSpreadsheet,
+  RefreshCw,
+  Sheet,
+  ShieldCheck,
+} from "lucide-react";
+import {
+  APIClientError,
+  apiClient,
+  downloadBase64File,
+} from "../api/client";
+import type {
+  BatchPredictionResponse,
+  CohortStudentItem,
+  HorizonType,
+  SheetsExportResponse,
+  SheetsImportResponse,
+  SheetsStatusResponse,
+} from "../types/api";
+
+interface GoogleSheetsPageProps {
+  activeHorizon: HorizonType;
+  cohortStudents: CohortStudentItem[];
+  onImportedAndScored: (res: BatchPredictionResponse, origin: "google_sheets") => void;
+}
+
+export function GoogleSheetsPage({
+  activeHorizon,
+  cohortStudents,
+  onImportedAndScored,
+}: GoogleSheetsPageProps) {
+  const customCohort = cohortStudents.filter((s) => s.source_origin !== "sample");
+
+  const [sheetId, setSheetId] = useState("");
+  const [importWorksheet, setImportWorksheet] = useState("Students");
+  const [exportWorksheet, setExportWorksheet] = useState("AI_Intervention_Sync");
+  // Kept strictly in memory — never saved to disk or localStorage
+  const [credentialsJsonText, setCredentialsJsonText] = useState("");
+  const [fallbackFile, setFallbackFile] = useState<File | null>(null);
+
+  const [status, setStatus] = useState<SheetsStatusResponse | null>(null);
+  const [importRes, setImportRes] = useState<SheetsImportResponse | null>(null);
+  const [exportRes, setExportRes] = useState<SheetsExportResponse | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleLoadJsonFile = async (file: File | null) => {
+    if (!file) return;
+    try {
+      const text = await file.text();
+      setCredentialsJsonText(text);
+      setError(null);
+    } catch {
+      setError("تعذر قراءة ملف Service Account JSON.");
+    }
+  };
+
+  const checkStatus = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await apiClient.getSheetsStatus(sheetId);
+      setStatus(res);
+    } catch (err) {
+      setError(err instanceof APIClientError ? err.messageAr : "تعذر فحص حالة Google Sheets.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const runImport = async (useFallbackUpload = false) => {
+    setBusy(true);
+    setError(null);
+    try {
+      let res: SheetsImportResponse;
+      if (useFallbackUpload) {
+        if (!fallbackFile) {
+          setError("اختر ملف CSV أو Excel (.xlsx) أولاً للاستيراد المحلي.");
+          setBusy(false);
+          return;
+        }
+        res = await apiClient.importSheetsFallbackFile(
+          fallbackFile,
+          activeHorizon,
+          importWorksheet,
+          sheetId
+        );
+      } else {
+        res = await apiClient.importFromSheets({
+          sheet_id: sheetId.trim() || null,
+          worksheet_name: importWorksheet.trim() || "Students",
+          credentials_json: credentialsJsonText.trim() || null,
+          horizon: activeHorizon,
+          allow_fallback: true,
+        });
+      }
+      setImportRes(res);
+      if (res.records.length > 0) {
+        const batchScored = await apiClient.predictBatch(activeHorizon, res.records);
+        onImportedAndScored(batchScored, "google_sheets");
+      }
+    } catch (err) {
+      setError(err instanceof APIClientError ? err.messageAr : "فشل الاستيراد من Google Sheets.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const runExport = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const payloadStudents =
+        customCohort.length > 0
+          ? customCohort.map((st) => ({
+              ...(st.raw_payload ?? {}),
+              student_id: st.student_id,
+              subject: st.subject,
+              G1: st.G1 ?? 10,
+              ...(activeHorizon === "late" && st.G2 !== null ? { G2: st.G2 } : {}),
+              absences: st.absences ?? 4,
+              failures: st.failures ?? 0,
+              studytime: st.studytime ?? 2,
+            }))
+          : undefined;
+
+      const res = await apiClient.exportToSheets({
+        horizon: activeHorizon,
+        students: payloadStudents,
+        sheet_id: sheetId.trim() || null,
+        worksheet_name: exportWorksheet.trim() || "AI_Intervention_Sync",
+        credentials_json: credentialsJsonText.trim() || null,
+        format: "both",
+        allow_fallback: true,
+      });
+      setExportRes(res);
+    } catch (err) {
+      setError(err instanceof APIClientError ? err.messageAr : "تعذر تصدير النتائج.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <Sheet className="h-6 w-6 text-emerald-700" />
+              <h2 className="text-xl font-extrabold text-navy-800">
+                التكامل والمزامنة مع Google Sheets (مع بديل CSV / Excel المحلي)
+              </h2>
+            </div>
+            <p className="mt-1 text-xs text-slate-600">
+              يُجرى التصدير والاستيراد بمعرّفات مجهّلة الهوية (<code className="ltr-num">STU-XXXX</code>) بعد حذف أي أعمدة PII وفق نظام PDPL. في حال عدم توفر اعتماد Service Account على الخادم، يعمل النظام تلقائياً ببديل CSV/Excel المتوافق مع Google Sheets.
+            </p>
+          </div>
+          <span className="inline-flex items-center gap-1 rounded-full bg-teal-50 px-3 py-1 text-xs font-bold text-teal-800">
+            <ShieldCheck className="h-3.5 w-3.5" />
+            الدفعة النشطة الجاهزة للمزامنة:{" "}
+            <span className="ltr-num">
+              {customCohort.length > 0 ? `${customCohort.length} طالب` : "أعلى 25 من العينة"}
+            </span>
+          </span>
+        </div>
+
+        {/* Connection Config */}
+        <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
+          <div>
+            <label className="mb-1 block text-xs font-bold text-slate-700">
+              معرّف جدول البيانات (Spreadsheet ID)
+            </label>
+            <input
+              type="text"
+              value={sheetId}
+              onChange={(e) => setSheetId(e.target.value)}
+              placeholder="1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs ltr-num focus:border-teal-600 focus:outline-none"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-bold text-slate-700">
+              ورقة الاستيراد (Import Worksheet)
+            </label>
+            <input
+              type="text"
+              value={importWorksheet}
+              onChange={(e) => setImportWorksheet(e.target.value)}
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs ltr-num focus:border-teal-600 focus:outline-none"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-bold text-slate-700">
+              ورقة التصدير (Export Worksheet)
+            </label>
+            <input
+              type="text"
+              value={exportWorksheet}
+              onChange={(e) => setExportWorksheet(e.target.value)}
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs ltr-num focus:border-teal-600 focus:outline-none"
+            />
+          </div>
+        </div>
+
+        {/* Optional In-Memory Service Account JSON */}
+        <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label className="text-xs font-bold text-navy-800">
+              بيانات اعتماد Service Account JSON (اختياري — في الذاكرة فقط)
+            </label>
+            <input
+              type="file"
+              accept=".json"
+              onChange={(e) => handleLoadJsonFile(e.target.files?.[0] ?? null)}
+              className="text-xs"
+            />
+          </div>
+          <textarea
+            rows={3}
+            value={credentialsJsonText}
+            onChange={(e) => setCredentialsJsonText(e.target.value)}
+            placeholder='{"type": "service_account", "client_email": "...", "private_key": "..."}'
+            className="mt-2 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-xs ltr-num focus:border-teal-600 focus:outline-none"
+          />
+        </div>
+
+        {error && (
+          <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-800">
+            {error}
+          </div>
+        )}
+
+        {/* Action Buttons */}
+        <div className="mt-5 flex flex-wrap gap-3">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={checkStatus}
+            className="inline-flex items-center gap-2 rounded-xl border border-navy-800 bg-white px-4 py-2 text-xs font-bold text-navy-800 hover:bg-navy-50 disabled:opacity-60"
+          >
+            <RefreshCw className="h-4 w-4" />
+            فحص حالة الربط
+          </button>
+
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => runImport(false)}
+            className="inline-flex items-center gap-2 rounded-xl bg-navy-800 px-4 py-2 text-xs font-bold text-white hover:bg-navy-900 disabled:opacity-60"
+          >
+            <FileSpreadsheet className="h-4 w-4" />
+            استيراد وتقييم الطلبة (Sheets / Fallback)
+          </button>
+
+          <button
+            type="button"
+            disabled={busy}
+            onClick={runExport}
+            className="inline-flex items-center gap-2 rounded-xl bg-teal-600 px-4 py-2 text-xs font-bold text-white hover:bg-teal-700 disabled:opacity-60"
+          >
+            <CloudUpload className="h-4 w-4" />
+            تصدير النتائج وخطط التحسين
+          </button>
+        </div>
+
+        {status && (
+          <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs">
+            <div className="flex flex-wrap items-center gap-2 font-bold text-navy-800">
+              <CheckCircle2 className="h-4 w-4 text-teal-600" />
+              <span>الوضع المكتشف: {status.mode === "credentialed" ? "ربط حي (Credentialed)" : "الوضع المحلي البديل (Local Fallback)"}</span>
+              <span className="rounded bg-slate-200 px-2 py-0.5 ltr-num">
+                gspread={String(status.gspread_installed)} | creds={String(status.credentials_configured)}
+              </span>
+            </div>
+            <p className="mt-1 text-slate-700">{status.message_ar}</p>
+          </div>
+        )}
+      </div>
+
+      {/* Local CSV/Excel Fallback Upload */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <h3 className="text-base font-extrabold text-navy-800">
+          استيراد ملف مُصدّر من Google Sheets (CSV / Excel Fallback)
+        </h3>
+        <p className="mt-1 text-xs text-slate-600">
+          إذا قمت بتنزيل جدولك من Google Sheets بصيغة CSV أو XLSX، ارفعه هنا ليتم فحصه وتقييمه وإضافته فوراً إلى الدفعة النشطة.
+        </p>
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <input
+            type="file"
+            accept=".csv,.xlsx"
+            onChange={(e) => setFallbackFile(e.target.files?.[0] ?? null)}
+            className="rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-xs"
+          />
+          <button
+            type="button"
+            disabled={busy || !fallbackFile}
+            onClick={() => runImport(true)}
+            className="rounded-xl bg-teal-600 px-4 py-2 text-xs font-bold text-white hover:bg-teal-700 disabled:opacity-50"
+          >
+            استيراد الملف المحلي وتقييمه
+          </button>
+        </div>
+
+        {importRes && (
+          <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs text-emerald-900">
+            تم استيراد <strong className="ltr-num">{importRes.rows_imported}</strong> صف بنجاح (الوضع:{" "}
+            <code className="ltr-num">{importRes.mode}</code> — المصدر:{" "}
+            <code className="ltr-num">{importRes.source_format}</code>) وإضافتها إلى الدفعة النشطة.
+          </div>
+        )}
+      </div>
+
+      {/* Export Result & Instant CSV/XLSX Downloads */}
+      {exportRes && (
+        <div className="rounded-2xl border border-teal-200 bg-white p-6 shadow-sm">
+          <h3 className="text-base font-extrabold text-navy-800">ملخص المزامنة والتصدير</h3>
+          <p className="mt-1 text-xs text-slate-700">{exportRes.message_ar}</p>
+          <div className="mt-2 text-xs text-slate-600 ltr-num">
+            Rows Synced: {exportRes.rows_synced} | Worksheet: {exportRes.worksheet_name} | Mode:{" "}
+            {exportRes.mode}
+          </div>
+
+          <div className="mt-4 flex flex-wrap gap-3">
+            {exportRes.csv_fallback_base64 && (
+              <button
+                type="button"
+                onClick={() =>
+                  downloadBase64File(
+                    exportRes.csv_fallback_base64!,
+                    `riyadh_schools_sync_${activeHorizon}.csv`,
+                    "text/csv;charset=utf-8"
+                  )
+                }
+                className="inline-flex items-center gap-2 rounded-xl bg-navy-800 px-4 py-2 text-xs font-bold text-white hover:bg-navy-900"
+              >
+                <Download className="h-4 w-4" />
+                تنزيل CSV الجاهز لـ Google Sheets
+              </button>
+            )}
+
+            {exportRes.xlsx_fallback_base64 && (
+              <button
+                type="button"
+                onClick={() =>
+                  downloadBase64File(
+                    exportRes.xlsx_fallback_base64!,
+                    `riyadh_schools_sync_${activeHorizon}.xlsx`,
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                  )
+                }
+                className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-800"
+              >
+                <Download className="h-4 w-4" />
+                تنزيل Excel (.xlsx)
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
