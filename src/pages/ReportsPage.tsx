@@ -5,9 +5,12 @@ import {
   FileText,
   KeyRound,
   Lock,
+  Printer,
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { APIClientError, apiClient, downloadTextFile } from "../api/client";
 import type {
   AIProviderType,
@@ -339,10 +342,61 @@ export function ReportsPage({
             </div>
           )}
 
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-5">
-            <pre className="whitespace-pre-wrap font-sans text-sm leading-7 text-slate-800">
-              {report.report_markdown}
-            </pre>
+          <div className="editorial-card overflow-hidden p-6 sm:p-8">
+            <div className="no-print mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 pb-4">
+              <div>
+                <p className="text-xs font-semibold tracking-wide text-emerald-800">
+                  تقرير استشاري منسّق
+                </p>
+                <p className="text-xs text-zinc-500">
+                  جاهز للعرض التنفيذي أو الحفظ بصيغة PDF
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="inline-flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs font-semibold text-zinc-800 transition hover:bg-stone-50"
+              >
+                <Printer className="h-3.5 w-3.5" />
+                طباعة / حفظ كـ PDF
+              </button>
+            </div>
+            <article className="space-y-4 text-sm leading-8 text-zinc-800">
+              <ReactMarkdown
+                remarkPlugins={[remarkGfm]}
+                components={{
+                  h1: (props) => (
+                    <h1 className="border-b border-stone-200 pb-2 text-xl font-bold text-zinc-950" {...props} />
+                  ),
+                  h2: (props) => (
+                    <h2 className="mt-6 text-lg font-bold text-zinc-900" {...props} />
+                  ),
+                  h3: (props) => (
+                    <h3 className="mt-4 text-base font-bold text-emerald-900" {...props} />
+                  ),
+                  p: (props) => <p className="leading-8 text-zinc-700" {...props} />,
+                  ul: (props) => <ul className="list-disc space-y-1.5 pr-6 text-zinc-700" {...props} />,
+                  ol: (props) => <ol className="list-decimal space-y-1.5 pr-6 text-zinc-700" {...props} />,
+                  blockquote: (props) => (
+                    <blockquote
+                      className="rounded-r-lg border-r-4 border-emerald-700 bg-emerald-50/60 px-4 py-2 text-zinc-800"
+                      {...props}
+                    />
+                  ),
+                  table: (props) => (
+                    <div className="my-4 overflow-x-auto rounded-xl border border-stone-200">
+                      <table className="w-full border-collapse text-right text-xs" {...props} />
+                    </div>
+                  ),
+                  thead: (props) => <thead className="bg-stone-100 text-zinc-900" {...props} />,
+                  th: (props) => <th className="border-b border-stone-200 px-3 py-2 font-bold" {...props} />,
+                  td: (props) => <td className="border-b border-stone-100 px-3 py-2 text-zinc-700" {...props} />,
+                  strong: (props) => <strong className="font-bold text-zinc-950" {...props} />,
+                }}
+              >
+                {report.report_markdown}
+              </ReactMarkdown>
+            </article>
           </div>
         </div>
       )}
