@@ -502,3 +502,58 @@ export interface FollowupEventsResponse {
   skipped: number;
   message_ar?: string;
 }
+
+export interface AiStatusResponse {
+  gemini_key_configured: boolean;
+  configured_model: string;
+  fallback_models: string[];
+  last_success_at: string | null;
+  last_success_model?: string | null;
+  last_error_category: string | null;
+  last_error_model: string | null;
+  last_error_at: string | null;
+}
+
+export interface StructuredClassSummary {
+  risk_summary: string;
+  evidence: string[];
+  areas_of_concern: string[];
+  improvement_goals: string[];
+  recommended_actions: string[];
+  success_metrics: string[];
+  missing_data: string[];
+  confidence: string;
+}
+
+export interface EarlyDeclineItem {
+  student_id: string;
+  G1: number | null;
+  G2: number | null;
+  drop_points: number;
+  risk_percent: number;
+  risk_level: string;
+}
+
+export interface ClassSummaryStructuredResponse extends ClassSummaryResponse {
+  structured: StructuredClassSummary;
+  early_decline: EarlyDeclineItem[];
+}
+
+export interface DataQualityIssue {
+  student_id: string;
+  issue: string;
+  detail_ar: string;
+}
+
+export interface DataQualityResponse {
+  total_records: number;
+  checked_at: string;
+  counts: {
+    missing_fields: number;
+    duplicates: number;
+    conflicts: number;
+    invalid_values: number;
+  };
+  issues: DataQualityIssue[];
+  summary_ar: string;
+}

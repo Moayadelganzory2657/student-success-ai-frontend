@@ -1,6 +1,5 @@
 ﻿import { useEffect, useState } from "react";
 import {
-  Activity,
   AlertTriangle,
   BarChart3,
   CheckCircle2,
@@ -9,7 +8,11 @@ import {
   Users,
 } from "lucide-react";
 import { APIClientError, apiClient } from "../api/client";
-import { RiskBadge } from "../components/RiskBadge";
+import {
+  KpiCard,
+  StudentSuccessCenter,
+  StudentTable,
+} from "../components/widgets";
 import type {
   CohortStudentItem,
   HorizonType,
@@ -21,13 +24,17 @@ interface DashboardPageProps {
   activeHorizon: HorizonType;
   cohortStudents: CohortStudentItem[];
   onInspectStudent: (student: CohortStudentItem) => void;
-  onNavigateTab: (tab: "entry" | "plan" | "reports" | "sheets" | "alignment") => void;
+  onOpenProfile: (student: CohortStudentItem) => void;
+  onNavigateTab: (
+    tab: "entry" | "plan" | "reports" | "sheets" | "alignment" | "students"
+  ) => void;
 }
 
 export function DashboardPage({
   activeHorizon,
   cohortStudents,
   onInspectStudent,
+  onOpenProfile,
   onNavigateTab,
 }: DashboardPageProps) {
   const [metrics, setMetrics] = useState<MetricsSummaryResponse | null>(null);
@@ -78,6 +85,12 @@ export function DashboardPage({
     .sort((a, b) => b.risk_probability - a.risk_probability);
   const customCohortCount = customCohort.length;
   const tableStudents = customCohortCount > 0 ? customCohort : sample?.students ?? [];
+  const cohortHigh = customCohort.filter((s) => s.risk_level === "High").length;
+  const cohortMedium = customCohort.filter((s) => s.risk_level === "Medium").length;
+  const cohortLow = customCohort.filter((s) => s.risk_level === "Low").length;
+  const pct = (n: number) =>
+    customCohortCount > 0 ? Math.round((n / customCohortCount) * 100) : 0;
+  const plansDonePct = pct(cohortLow);
 
   return (
     <div className="space-y-6">
@@ -136,70 +149,64 @@ export function DashboardPage({
         </div>
       ) : (
         <>
-          {/* KPI Cards */}
+          {/* KPI Cards — literal ChatGPT widget, real cohort data */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-              <div className="flex items-center justify-between text-slate-500">
-                <span className="text-xs font-semibold">إجمالي سجلات المرجع (PoC)</span>
-                <Users className="h-5 w-5 text-zinc-800" />
-              </div>
-              <div className="mt-2 text-3xl font-extrabold text-zinc-900 ltr-num">
-                {kpis?.total_students ?? metrics?.data_summary.total_rows ?? 1044}
-              </div>
-              <div className="mt-1 text-xs text-slate-500">
-                دفعة الجلسة المضافة:{" "}
-                <span className="font-bold text-emerald-800 ltr-num">{customCohortCount}</span> طالب
-              </div>
-            </div>
-
-            <div className="rounded-xl border border-rose-200 bg-white p-5 shadow-sm">
-              <div className="flex items-center justify-between text-rose-700">
-                <span className="text-xs font-semibold">خطورة مرتفعة (≥ 65%)</span>
-                <AlertTriangle className="h-5 w-5 text-rose-600" />
-              </div>
-              <div className="mt-2 text-3xl font-extrabold text-rose-700 ltr-num">
-                {kpis?.high_risk_count ?? "—"}
-              </div>
-              <div className="mt-1 text-xs text-slate-600">
-                النسبة:{" "}
-                <span className="font-bold ltr-num">{kpis?.high_risk_pct ?? 0}%</span> — تدخل عاجل 48 ساعة
-              </div>
-            </div>
-
-            <div className="rounded-xl border border-amber-200 bg-white p-5 shadow-sm">
-              <div className="flex items-center justify-between text-amber-700">
-                <span className="text-xs font-semibold">خطورة متوسطة (35%–64.9%)</span>
-                <Activity className="h-5 w-5 text-amber-600" />
-              </div>
-              <div className="mt-2 text-3xl font-extrabold text-amber-700 ltr-num">
-                {kpis?.medium_risk_count ?? "—"}
-              </div>
-              <div className="mt-1 text-xs text-slate-600">
-                النسبة:{" "}
-                <span className="font-bold ltr-num">{kpis?.medium_risk_pct ?? 0}%</span> — متابعة موجهة Tier 2
-              </div>
-            </div>
-
-            <div className="rounded-xl border border-emerald-200 bg-white p-5 shadow-sm">
-              <div className="flex items-center justify-between text-emerald-700">
-                <span className="text-xs font-semibold">نموذج التحقق الفائز ({bestModelName})</span>
-                <CheckCircle2 className="h-5 w-5 text-emerald-600" />
-              </div>
-              <div className="mt-2 text-3xl font-extrabold text-emerald-700 ltr-num">
-                {bestMetrics ? `${(bestMetrics.test_roc_auc * 100).toFixed(2)}%` : "—"}
-              </div>
-              <div className="mt-1 text-xs text-slate-600">
-                Recall اختبار:{" "}
-                <span className="font-bold ltr-num">
-                  {bestMetrics ? `${(bestMetrics.test_recall * 100).toFixed(2)}%` : "—"}
-                </span>{" "}
-                | F1:{" "}
-                <span className="font-bold ltr-num">
-                  {bestMetrics ? `${(bestMetrics.test_f1 * 100).toFixed(2)}%` : "—"}
-                </span>
-              </div>
-            </div>
+            <KpiCard
+              label="إجمالي الطلاب"
+              value={String(customCohortCount > 0 ? customCohortCount : kpis?.total_students ?? 1044)}
+              badge={customCohortCount > 0 ? "من Google Sheets" : "عينة مرجعية"}
+              badgeTone="mint"
+              icon={<Users className="h-5 w-5" />}
+              progressPct={100}
+              barClass="bg-teal-600"
+              hint={`سجلات المرجع PoC: ${kpis?.total_students ?? metrics?.data_summary.total_rows ?? 1044}`}
+            />
+            <KpiCard
+              label="طلاب بخطورة عالية — يحتاجون متابعة"
+              value={String(customCohortCount > 0 ? cohortHigh : kpis?.high_risk_count ?? "—")}
+              badge="يحتاج متابعة"
+              badgeTone="amber"
+              icon={<AlertTriangle className="h-5 w-5" />}
+              progressPct={customCohortCount > 0 ? pct(cohortHigh) : kpis?.high_risk_pct ?? 0}
+              barClass="bg-amber-500"
+              hint="تدخل عاجل خلال 48 ساعة"
+            />
+            <KpiCard
+              label="خطط تحسين مكتملة / متابعة دورية"
+              value={`${plansDonePct}%`}
+              badge="جيد"
+              badgeTone="mint"
+              icon={<ClipboardCheck className="h-5 w-5" />}
+              progressPct={plansDonePct}
+              barClass="bg-emerald-500"
+              hint={`${cohortLow} طالبًا بخطورة منخفضة من ${customCohortCount}`}
+            />
+            <KpiCard
+              label={`دقة النموذج الفائز (${bestModelName})`}
+              value={bestMetrics ? `${(bestMetrics.test_roc_auc * 100).toFixed(1)}%` : "—"}
+              badge="AUC اختبار"
+              badgeTone="lavender"
+              icon={<CheckCircle2 className="h-5 w-5" />}
+              progressPct={bestMetrics ? bestMetrics.test_roc_auc * 100 : 0}
+              barClass="bg-ai-500"
+              hint={
+                bestMetrics
+                  ? `Recall ${(bestMetrics.test_recall * 100).toFixed(1)}% · F1 ${(bestMetrics.test_f1 * 100).toFixed(1)}%`
+                  : undefined
+              }
+            />
           </div>
+
+          <StudentSuccessCenter
+            data={{
+              newAlerts: cohortHigh,
+              followupsToday: cohortHigh + cohortMedium,
+              plansInProgress: cohortHigh + cohortMedium,
+              reportsReady: customCohortCount,
+              total: customCohortCount,
+            }}
+            onNavigate={(tab) => onNavigateTab(tab)}
+          />
 
           {/* Risk Breakdown + Model Comparison */}
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -335,70 +342,29 @@ export function DashboardPage({
             </div>
           </div>
 
-          {/* Top Priority Sample Students */}
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h3 className="text-base font-bold text-zinc-900">
-                  {customCohortCount > 0
-                    ? `طلاب Google Sheets بعد المعالجة (${customCohortCount}) — مرتبين بالأعلى خطورة`
-                    : "أعلى الحالات أولوية للتدخل من العينة المرجعية"}
-                </h3>
-                <p className="text-xs text-slate-500">
-                  اضغط على «فتح خطة التحسين» لاستعراض دورة الذكاء الاصطناعي الوكيلي وخطة الـ 3 أسابيع المؤصلة.
-                </p>
-              </div>
+          {/* Student table per proposal */}
+          <div>
+            <div className="mb-4">
+              <h3 className="text-base font-extrabold text-navy-900">
+                {customCohortCount > 0
+                  ? `طلاب Google Sheets بعد المعالجة (${customCohortCount}) — مرتبين بالأعلى خطورة`
+                  : "أعلى الحالات أولوية للتدخل من العينة المرجعية"}
+              </h3>
+              <p className="text-xs text-[#64748b]">
+                اضغط على الطالب لفتح ملفه الكامل، أو «الخطة» لخطة تحسين الـ3 أسابيع.
+              </p>
             </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-right text-xs">
-                <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50 text-slate-700">
-                    <th className="px-3 py-2.5">المعرّف</th>
-                    <th className="px-3 py-2.5">المادة</th>
-                    <th className="px-3 py-2.5">G1</th>
-                    {activeHorizon === "late" && <th className="px-3 py-2.5">G2</th>}
-                    <th className="px-3 py-2.5">الغياب</th>
-                    <th className="px-3 py-2.5">مستوى الخطورة</th>
-                    <th className="px-3 py-2.5">أبرز الدوافع</th>
-                    <th className="px-3 py-2.5">الإجراء</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {tableStudents.map((st) => (
-                    <tr key={`${st.student_id}-${st.subject}`} className="border-b border-slate-100 hover:bg-slate-50">
-                      <td className="px-3 py-2.5 font-bold text-zinc-900 ltr-num">{st.student_id}</td>
-                      <td className="px-3 py-2.5">{st.subject}</td>
-                      <td className="px-3 py-2.5 ltr-num">{st.G1 ?? "—"}</td>
-                      {activeHorizon === "late" && (
-                        <td className="px-3 py-2.5 ltr-num">{st.G2 ?? "—"}</td>
-                      )}
-                      <td className="px-3 py-2.5 ltr-num">{st.absences ?? "—"}</td>
-                      <td className="px-3 py-2.5">
-                        <RiskBadge level={st.risk_level} percent={st.risk_percent} />
-                      </td>
-                      <td className="px-3 py-2.5 max-w-xs truncate text-slate-600" title={st.top_risk_drivers}>
-                        {st.top_risk_drivers}
-                      </td>
-                      <td className="px-3 py-2.5">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onInspectStudent({
-                              ...st,
-                              source_origin:
-                                customCohortCount > 0 ? (st as CohortStudentItem).source_origin : "sample",
-                            })
-                          }
-                          className="rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-900 transition"
-                        >
-                          فتح خطة التحسين
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <StudentTable
+              students={tableStudents.map((st) => ({
+                ...(st as CohortStudentItem),
+                source_origin:
+                  customCohortCount > 0
+                    ? (st as CohortStudentItem).source_origin
+                    : ("sample" as const),
+              }))}
+              onOpenProfile={onOpenProfile}
+              onOpenPlan={onInspectStudent}
+            />
           </div>
         </>
       )}

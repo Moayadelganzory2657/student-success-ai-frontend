@@ -12,6 +12,7 @@ import {
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { APIClientError, apiClient, downloadTextFile } from "../api/client";
+import { ExecutiveTiles, StatusPill, averagePct } from "../components/widgets";
 import type {
   AIProviderType,
   AudienceType,
@@ -60,6 +61,8 @@ export function ReportsPage({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [report, setReport] = useState<ReportGenerationResponse | null>(null);
+  const [quality, setQuality] = useState<import("../types/api").DataQualityResponse | null>(null);
+  const [qualityLoading, setQualityLoading] = useState(false);
 
   const resolvedScope = (() => {
     if (targetScope !== "auto") return targetScope;
@@ -122,6 +125,80 @@ export function ReportsPage({
 
   return (
     <div className="space-y-6">
+      {/* Executive summary pastel tiles + data quality (ChatGPT widgets) */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <section className="editorial-card p-5">
+          <h3 className="mb-4 text-base font-extrabold text-navy-900">الملخص التنفيذي للدفعة</h3>
+          <ExecutiveTiles
+            tiles={[
+              {
+                value: customCohort.length
+                  ? `${Math.round(
+                      customCohort.reduce((a, s) => a + (averagePct(s) ?? 0), 0) /
+                        customCohort.length
+                    )}%`
+                  : "—",
+                label: "متوسط المعدل العام",
+                tone: "blue",
+              },
+              {
+                value: String(customCohort.filter((s) => s.risk_level === "Low").length),
+                label: "طلاب بخطورة منخفضة",
+                tone: "mint",
+              },
+              {
+                value: String(customCohort.filter((s) => s.risk_level === "High").length),
+                label: "طلاب بخطورة عالية",
+                tone: "cream",
+              },
+              {
+                value: String(customCohort.length),
+                label: "تقارير شهرية جاهزة للتوليد",
+                tone: "lavender",
+              },
+            ]}
+          />
+        </section>
+        <section className="editorial-card p-5">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-base font-extrabold text-navy-900">مراقب جودة البيانات</h3>
+            <button
+              type="button"
+              disabled={qualityLoading}
+              onClick={async () => {
+                setQualityLoading(true);
+                try {
+                  setQuality(await apiClient.dataQuality(activeHorizon));
+                } catch {
+                  setQuality(null);
+                } finally {
+                  setQualityLoading(false);
+                }
+              }}
+              className="rounded-btn border border-[#e5eaf1] bg-white px-3 py-1.5 text-xs font-bold text-navy-900 hover:border-teal-600 disabled:opacity-60"
+            >
+              {qualityLoading ? "جارٍ الفحص…" : "فحص سجلات الشيت"}
+            </button>
+          </div>
+          {quality ? (
+            <>
+              <div className="flex flex-wrap gap-2">
+                <StatusPill tone="amber">مفقود: {quality.counts.missing_fields}</StatusPill>
+                <StatusPill tone="lavender">تكرار: {quality.counts.duplicates}</StatusPill>
+                <StatusPill tone="rose">تعارض: {quality.counts.conflicts}</StatusPill>
+                <StatusPill tone="slate">غير صالح: {quality.counts.invalid_values}</StatusPill>
+              </div>
+              <p className="mt-3 text-sm leading-relaxed text-[#64748b]">{quality.summary_ar}</p>
+            </>
+          ) : (
+            <p className="text-sm leading-relaxed text-[#64748b]">
+              يفحص الدرجات المفقودة والتكرارات والتعارضات في سجلات Google Sheets ويطلب
+              المراجعة قبل تحليل الذكاء الاصطناعي.
+            </p>
+          )}
+        </section>
+      </div>
+
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>

@@ -1,15 +1,21 @@
 import { Suspense, lazy, useEffect, useState } from "react";
 import {
+  Bell,
   BookMarked,
+  Bot,
   ClipboardList,
   FileText,
+  GraduationCap,
   LayoutDashboard,
   Menu,
   Moon,
+  Search,
+  Settings,
   ShieldCheck,
   Sheet,
   Sun,
   UserPlus,
+  Users,
   X,
 } from "lucide-react";
 import { API_BASE_URL, apiClient } from "./api/client";
@@ -31,6 +37,18 @@ const ReportsPage = lazy(() =>
 const StudentEntryPage = lazy(() =>
   import("./pages/StudentEntryPage").then((m) => ({ default: m.StudentEntryPage }))
 );
+const StudentsPage = lazy(() =>
+  import("./pages/StudentsPage").then((m) => ({ default: m.StudentsPage }))
+);
+const StudentProfilePage = lazy(() =>
+  import("./pages/StudentProfilePage").then((m) => ({ default: m.StudentProfilePage }))
+);
+const AiResultsPage = lazy(() =>
+  import("./pages/AiResultsPage").then((m) => ({ default: m.AiResultsPage }))
+);
+const SettingsPage = lazy(() =>
+  import("./pages/SettingsPage").then((m) => ({ default: m.SettingsPage }))
+);
 import type {
   BatchPredictionResponse,
   CohortStudentItem,
@@ -40,8 +58,21 @@ import type {
   StudentImprovementPlan,
 } from "./types/api";
 
-type ActiveTab = "dashboard" | "entry" | "plan" | "reports" | "sheets" | "alignment";
+type ActiveTab =
+  | "dashboard"
+  | "students"
+  | "entry"
+  | "ai"
+  | "plan"
+  | "reports"
+  | "sheets"
+  | "alignment"
+  | "settings"
+  | "profile";
 
+/* Sidebar order/labels per ChatGPT proposal, mapped to existing routes:
+   Overview, Students, Data Entry, AI Results, Improvement Plans, Reports,
+   Sheets Sync, Sources, Settings. */
 const NAV_GROUPS: {
   heading: string;
   items: { id: ActiveTab; label: string; subtitle: string; icon: typeof LayoutDashboard }[];
@@ -49,17 +80,20 @@ const NAV_GROUPS: {
   {
     heading: "التحليل والمتابعة",
     items: [
-      { id: "dashboard", label: "نظرة عامة", subtitle: "المؤشرات والدفعة النشطة", icon: LayoutDashboard },
+      { id: "dashboard", label: "نظرة عامة", subtitle: "المؤشرات ومركز نجاح الطالب", icon: LayoutDashboard },
+      { id: "students", label: "الطلاب", subtitle: "جدول الطلاب وملفاتهم", icon: Users },
       { id: "entry", label: "إدخال البيانات", subtitle: "طالب جديد أو رفع ملف", icon: UserPlus },
-      { id: "plan", label: "خطة التحسين", subtitle: "تدخل 3 أسابيع موجّه", icon: ClipboardList },
+      { id: "ai", label: "نتائج الذكاء الاصطناعي", subtitle: "ملخص منظم وتراجع مبكر وجودة بيانات", icon: Bot },
     ],
   },
   {
     heading: "التقارير والربط",
     items: [
-      { id: "reports", label: "التقارير التنفيذية", subtitle: "توليد ومشاركة ذكية", icon: FileText },
-      { id: "sheets", label: "Google Sheets", subtitle: "مزامنة ثنائية آمنة", icon: Sheet },
-      { id: "alignment", label: "المصادر والمنهج", subtitle: "مراجع علمية ومواءمة", icon: BookMarked },
+      { id: "plan", label: "خطط التحسين", subtitle: "تدخل 3 أسابيع موجّه", icon: ClipboardList },
+      { id: "reports", label: "التقارير", subtitle: "توليد ومشاركة ذكية", icon: FileText },
+      { id: "sheets", label: "مزامنة Google Sheets", subtitle: "مزامنة ثنائية آمنة", icon: Sheet },
+      { id: "alignment", label: "المصادر", subtitle: "مراجع علمية ومواءمة", icon: BookMarked },
+      { id: "settings", label: "الإعدادات", subtitle: "حالة النظام والذكاء الاصطناعي", icon: Settings },
     ],
   },
 ];
@@ -86,6 +120,9 @@ export default function App() {
   const [activeImprovementPlan, setActiveImprovementPlan] =
     useState<StudentImprovementPlan | null>(null);
   const [cohortStudents, setCohortStudents] = useState<CohortStudentItem[]>([]);
+  const [selectedStudent, setSelectedStudent] = useState<CohortStudentItem | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [semester, setSemester] = useState("الفصل الدراسي الأول");
 
   useEffect(() => {
     apiClient
@@ -115,13 +152,17 @@ export default function App() {
         });
         if (imported.records.length === 0) return;
         const scored = await apiClient.predictBatch("early", imported.records);
+        const recordById = new Map(
+          imported.records.map((rec) => [String(rec.student_id ?? ""), rec])
+        );
         const items: CohortStudentItem[] = scored.results.map((r) => ({
           ...r,
           source_origin: "google_sheets" as const,
-          raw_payload:
-            r.features && Object.keys(r.features).length > 0
-              ? { student_id: r.student_id, ...r.features }
-              : undefined,
+          raw_payload: {
+            ...(recordById.get(r.student_id) ?? {}),
+            ...(r.features ?? {}),
+            student_id: r.student_id,
+          },
         }));
         setCohortStudents((prev) => {
           const map = new Map<string, CohortStudentItem>();
@@ -243,7 +284,40 @@ export default function App() {
     }
   };
 
-  const currentTabMeta = ALL_TABS.find((t) => t.id === activeTab) ?? ALL_TABS[0];
+  const openProfile = (student: CohortStudentItem) => {
+    setSelectedStudent(student);
+    setActiveTab("profile");
+    try {
+      window.location.hash = `/students/${student.student_id}`;
+    } catch {
+      // hash routing is best-effort
+    }
+  };
+
+  useEffect(() => {
+    const fromHash = () => {
+      const match = window.location.hash.match(/#\/students\/([A-Za-z0-9-]+)/);
+      if (match) {
+        const found = cohortStudents.find((s) => s.student_id === match[1]);
+        if (found) {
+          setSelectedStudent(found);
+          setActiveTab("profile");
+        }
+      }
+    };
+    fromHash();
+    window.addEventListener("hashchange", fromHash);
+    return () => window.removeEventListener("hashchange", fromHash);
+  }, [cohortStudents]);
+
+  const highRiskCount = cohortStudents.filter(
+    (s) => s.source_origin !== "sample" && s.risk_level === "High"
+  ).length;
+
+  const currentTabMeta =
+    activeTab === "profile"
+      ? { id: "profile" as ActiveTab, label: "ملف الطالب", subtitle: selectedStudent?.student_id ?? "", icon: Users }
+      : ALL_TABS.find((t) => t.id === activeTab) ?? ALL_TABS[0];
 
   const selectTab = (id: ActiveTab) => {
     setActiveTab(id);
@@ -256,14 +330,14 @@ export default function App() {
         {/* Minimalist Brand Mark */}
         <div className="mb-7 flex items-center gap-3 px-2 pt-1">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-navy-900 to-teal-600 text-sm font-bold text-white shadow-lift dark:from-navy-700 dark:to-teal-500 dark:text-zinc-950">
-            ر
+            <GraduationCap className="h-5 w-5" />
           </div>
           <div className="min-w-0">
             <p className="truncate text-sm font-bold tracking-tight text-zinc-900 dark:text-zinc-100">
-              منصة رعاية الطالب
+              مدارس الرياض
             </p>
             <p className="truncate text-[11px] text-zinc-500 dark:text-zinc-400">
-              التدخل المبكر الذكي
+              نظام نجاح الطلاب بالذكاء الاصطناعي
             </p>
           </div>
         </div>
@@ -400,6 +474,54 @@ export default function App() {
               </div>
 
               <div className="flex items-center gap-2.5">
+                {/* Topbar per proposal: school, semester, search, notifications, avatar */}
+                <span className="hidden items-center gap-2 rounded-btn bg-navy-900 px-3 py-2 text-xs font-bold text-white xl:inline-flex">
+                  <GraduationCap className="h-4 w-4 text-teal-500" /> مدارس الرياض
+                </span>
+                <select
+                  aria-label="الفصل الدراسي"
+                  value={semester}
+                  onChange={(e) => setSemester(e.target.value)}
+                  className="hidden rounded-btn border border-[#e5eaf1] bg-white px-2.5 py-2 text-xs font-bold text-navy-900 md:block"
+                >
+                  <option>الفصل الدراسي الأول</option>
+                  <option>الفصل الدراسي الثاني</option>
+                  <option>الفصل الدراسي الثالث</option>
+                </select>
+                <div className="relative hidden md:block">
+                  <Search className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748b]" />
+                  <input
+                    value={searchQuery}
+                    onChange={(e) => {
+                      setSearchQuery(e.target.value);
+                      if (e.target.value.trim()) setActiveTab("students");
+                    }}
+                    placeholder="ابحث عن طالب…"
+                    aria-label="بحث عن طالب"
+                    className="w-44 rounded-btn border border-[#e5eaf1] bg-white py-2 pl-2.5 pr-9 text-xs outline-none transition focus:w-56 focus:border-teal-600"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("students")}
+                  aria-label={`الإشعارات: ${highRiskCount} طالبًا بخطورة عالية`}
+                  title={`${highRiskCount} طالبًا بخطورة عالية يحتاج متابعة`}
+                  className="relative inline-flex h-9 w-9 items-center justify-center rounded-btn border border-[#e5eaf1] bg-white text-navy-900 hover:text-teal-700"
+                >
+                  <Bell className="h-4 w-4" />
+                  {highRiskCount > 0 && (
+                    <span className="absolute -left-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-extrabold text-white ltr-num">
+                      {highRiskCount}
+                    </span>
+                  )}
+                </button>
+                <span
+                  aria-label="حساب المرشد"
+                  title="المرشد الطلابي"
+                  className="flex h-9 w-9 items-center justify-center rounded-btn bg-gradient-to-br from-navy-900 to-teal-600 text-xs font-extrabold text-white"
+                >
+                  مر
+                </span>
                 {/* Clean Editorial Segmented Control */}
                 <div
                   role="group"
@@ -460,6 +582,7 @@ export default function App() {
                   activeHorizon={activeHorizon}
                   cohortStudents={cohortStudents}
                   onInspectStudent={handleInspectSampleStudent}
+                  onOpenProfile={openProfile}
                   onNavigateTab={(tab) => setActiveTab(tab)}
                 />
               )}
@@ -504,6 +627,34 @@ export default function App() {
                   onImportedAndScored={handleBatchPredicted}
                 />
               )}
+
+              {activeTab === "students" && (
+                <StudentsPage
+                  cohortStudents={cohortStudents}
+                  searchQuery={searchQuery}
+                  onOpenProfile={openProfile}
+                  onOpenPlan={handleInspectSampleStudent}
+                />
+              )}
+
+              {activeTab === "profile" && (
+                <StudentProfilePage
+                  student={selectedStudent}
+                  onBack={() => setActiveTab("students")}
+                  onOpenPlan={handleInspectSampleStudent}
+                  onOpenReports={() => setActiveTab("reports")}
+                />
+              )}
+
+              {activeTab === "ai" && (
+                <AiResultsPage
+                  activeHorizon={activeHorizon}
+                  cohortStudents={cohortStudents}
+                  onOpenProfile={openProfile}
+                />
+              )}
+
+              {activeTab === "settings" && <SettingsPage />}
 
               {activeTab === "alignment" && <AlignmentSourcesPage />}
             </Suspense>

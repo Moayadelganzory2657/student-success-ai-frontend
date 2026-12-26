@@ -22,6 +22,9 @@ import type {
   SendMonthlyEmailsResponse,
   StudentPdfBatchResponse,
   SyncAccessResponse,
+  AiStatusResponse,
+  ClassSummaryStructuredResponse,
+  DataQualityResponse,
 } from "../types/api";
 
 const RAW_BASE_URL =
@@ -249,6 +252,32 @@ export const apiClient = {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ horizon, limit: 25 }),
+    });
+  },
+
+  getAiStatus(): Promise<AiStatusResponse> {
+    return requestJSON<AiStatusResponse>("/api/v1/reports/ai-status");
+  },
+
+  classSummaryStructured(
+    horizon: HorizonType,
+    className?: string
+  ): Promise<ClassSummaryStructuredResponse> {
+    return requestJSON<ClassSummaryStructuredResponse>(
+      "/api/v1/reports/class-summary/structured",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ horizon, class_name: className ?? null, month: null }),
+      }
+    );
+  },
+
+  dataQuality(horizon: HorizonType): Promise<DataQualityResponse> {
+    return requestJSON<DataQualityResponse>("/api/v1/reports/data-quality", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ horizon }),
     });
   },
 
