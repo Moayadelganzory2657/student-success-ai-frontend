@@ -1,14 +1,15 @@
-/* Riyadh Schools Student Success — service worker.
+/* سند (SANAD) — service worker.
  * Caches ONLY the app shell and static assets.
  * API traffic (including auth) is always network-only and never cached,
  * so no student data or tokens ever land in Cache Storage. */
-const CACHE_NAME = "riyadh-student-success-shell-v1";
+const CACHE_NAME = "sanad-shell-v2";
 const APP_SHELL = [
   "/",
   "/index.html",
   "/manifest.webmanifest",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
+  "/logo.svg",
 ];
 
 self.addEventListener("install", (event) => {

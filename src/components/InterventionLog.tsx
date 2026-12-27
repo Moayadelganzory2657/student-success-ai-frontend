@@ -2,12 +2,10 @@ import { useCallback, useEffect, useState } from "react";
 import { ClipboardList, Plus } from "lucide-react";
 import { APIClientError, apiClient } from "../api/client";
 import type { InterventionRow } from "../types/api";
+import { formatDateAr } from "../lib/arabic";
 
 function formatDate(value?: string | null): string {
-  if (!value) return "";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleDateString("ar-SA", { year: "numeric", month: "short", day: "numeric" });
+  return value ? formatDateAr(value) : "";
 }
 
 /** Intervention log for one student: list + add form (hidden when read-only). */

@@ -5,7 +5,6 @@ import {
   ClipboardList,
   FileText,
   Download,
-  GraduationCap,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -21,8 +20,11 @@ import {
   X,
 } from "lucide-react";
 import { API_BASE_URL, apiClient } from "./api/client";
-import { ROLE_LABELS_AR, useAuth } from "./auth/AuthContext";
+import { useAuth } from "./auth/AuthContext";
+import { classLabelAr, roleLabelAr } from "./lib/arabic";
 import { NotificationsCenter } from "./components/NotificationsCenter";
+import { LogoLockup, LogoMark } from "./components/Logo";
+import { BRAND } from "./lib/brand";
 import { studentClass } from "./components/widgets";
 import { useInstallPrompt } from "./pwa";
 import type { UserRole } from "./types/api";
@@ -116,7 +118,7 @@ const NAV_GROUPS: { heading: string; items: NavItem[] }[] = [
     items: [
       { id: "plan", label: "خطط التحسين", subtitle: "تدخل 3 أسابيع موجّه", icon: ClipboardList, roles: STAFF },
       { id: "reports", label: "التقارير", subtitle: "توليد ومشاركة ذكية", icon: FileText, roles: STAFF },
-      { id: "sheets", label: "مزامنة Google Sheets", subtitle: "مزامنة ثنائية آمنة", icon: Sheet, roles: ["admin"] },
+      { id: "sheets", label: "مزامنة جداول بيانات جوجل", subtitle: "مزامنة ثنائية آمنة", icon: Sheet, roles: ["admin"] },
       { id: "alignment", label: "المصادر", subtitle: "مراجع علمية ومواءمة", icon: BookMarked, roles: STAFF },
       { id: "settings", label: "الإعدادات", subtitle: "حالة النظام والذكاء الاصطناعي", icon: Settings, roles: STAFF },
     ],
@@ -193,7 +195,7 @@ export default function App() {
       try {
         const imported = await apiClient.importFromSheets({
           sheet_id: sheetId,
-          worksheet_name: "Students",
+          worksheet_name: "الطلاب",
           credentials_json: null,
           horizon: "early",
           allow_fallback: false,
@@ -225,7 +227,7 @@ export default function App() {
           horizon: "early",
           students: imported.records,
           sheet_id: sheetId,
-          worksheet_name: "AI_Intervention_Sync",
+          worksheet_name: "نتائج_الذكاء_الاصطناعي",
           credentials_json: null,
           format: "both",
           allow_fallback: false,
@@ -242,7 +244,7 @@ export default function App() {
     setIsDark(next);
     document.documentElement.classList.toggle("dark", next);
     try {
-      localStorage.setItem("rs_theme", next ? "dark" : "light");
+      localStorage.setItem("sanad_theme", next ? "dark" : "light");
     } catch {
       // ignore storage errors
     }
@@ -389,6 +391,15 @@ export default function App() {
     }
   }, [user, activeTab, cohortStudents, selectedStudent]);
 
+  useEffect(() => {
+    document.title =
+      verifyNumber !== null
+        ? `التحقق من تقرير — ${BRAND.name}`
+        : !user
+          ? `تسجيل الدخول — ${BRAND.name}`
+          : `${ALL_TABS.find((tab) => tab.id === activeTab)?.label ?? "ملف الطالب"} — ${BRAND.name}`;
+  }, [activeTab, user, verifyNumber]);
+
   const currentTabMeta =
     activeTab === "profile"
       ? { id: "profile" as ActiveTab, label: "ملف الطالب", subtitle: selectedStudent?.student_id ?? "", icon: Users }
@@ -464,18 +475,11 @@ export default function App() {
     <div className="flex h-full flex-col justify-between p-4">
       <div>
         {/* Minimalist Brand Mark */}
-        <div className="mb-7 flex items-center gap-3 px-2 pt-1">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-navy-900 to-teal-600 text-sm font-bold text-white shadow-lift dark:from-navy-700 dark:to-teal-500 dark:text-zinc-950">
-            <GraduationCap className="h-5 w-5" />
-          </div>
-          <div className="min-w-0">
-            <p className="truncate text-sm font-bold tracking-tight text-zinc-900 dark:text-zinc-100">
-              مدارس الرياض
-            </p>
-            <p className="truncate text-[11px] text-zinc-500 dark:text-zinc-400">
-              نظام نجاح الطلاب بالذكاء الاصطناعي
-            </p>
-          </div>
+        <div className="mb-7 px-2 pt-1">
+          <LogoLockup markClassName="h-11 w-11" nameClassName="text-xl" />
+          <p className="mt-1 truncate text-[11px] text-zinc-500 dark:text-zinc-400">
+            نظام نجاح الطلاب والإنذار المبكر بالذكاء الاصطناعي
+          </p>
         </div>
 
         {/* Grouped Editorial Navigation */}
@@ -522,11 +526,11 @@ export default function App() {
       <div className="space-y-3 border-t border-stone-200/80 pt-4 dark:border-zinc-800">
         <div className="px-2 text-xs">
           <p className="truncate font-extrabold text-zinc-800 dark:text-zinc-100">
-            {user.name?.trim() || user.email || ROLE_LABELS_AR[user.role]}
+            {user.name?.trim() || user.email || roleLabelAr(user.role)}
           </p>
           <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-zinc-500 dark:text-zinc-400">
-            {ROLE_LABELS_AR[user.role]}
-            {user.class_name ? ` · فصل ${user.class_name}` : ""}
+            {roleLabelAr(user.role)}
+            {user.class_name ? ` · فصل ${classLabelAr(user.class_name)}` : ""}
             {isDemo && (
               <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-800 ring-1 ring-amber-200">
                 وضع تجريبي
@@ -537,7 +541,7 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          title={`API: ${API_BASE_URL}`}
+          title={`عنوان الخادم: ${API_BASE_URL}`}
           className="flex items-center gap-2 px-2 text-xs text-zinc-600 dark:text-zinc-400"
         >
           <span
@@ -551,7 +555,7 @@ export default function App() {
           />
           <span className="truncate font-medium">
             {health
-              ? `متصل · v${health.version}`
+              ? `متصل · الإصدار ${health.version}`
               : healthOffline
               ? "الخادم غير متصل"
               : "جارٍ التحقق..."}
@@ -560,7 +564,7 @@ export default function App() {
 
         <div className="flex items-start gap-2 rounded-xl bg-white/70 px-2.5 py-2 text-[11px] leading-relaxed text-zinc-500 ring-1 ring-stone-200/70 dark:bg-zinc-900/60 dark:text-zinc-400 dark:ring-zinc-800">
           <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-700 dark:text-emerald-400" />
-          <span>بيانات UCI لإثبات المفهوم فقط — القرار بيد المرشد (PDPL).</span>
+          <span>بيانات مرجعية لإثبات المفهوم فقط — القرار بيد المرشد، وفق نظام حماية البيانات الشخصية.</span>
         </div>
       </div>
     </div>
@@ -624,9 +628,9 @@ export default function App() {
               </div>
 
               <div className="flex items-center gap-2.5">
-                {/* Topbar per proposal: school, semester, search, notifications, avatar */}
+                {/* Topbar: brand, semester, search, notifications, avatar */}
                 <span className="hidden items-center gap-2 rounded-btn bg-navy-900 px-3 py-2 text-xs font-bold text-white xl:inline-flex">
-                  <GraduationCap className="h-4 w-4 text-teal-500" /> مدارس الرياض
+                  <LogoMark className="h-5 w-5" /> {BRAND.name}
                 </span>
                 <select
                   aria-label="الفصل الدراسي"
@@ -666,13 +670,13 @@ export default function App() {
                   </button>
                 )}
                 <span
-                  aria-label={`الحساب: ${ROLE_LABELS_AR[user.role]}`}
-                  title={`${user.name?.trim() || user.email} — ${ROLE_LABELS_AR[user.role]}${isDemo ? " (تجريبي)" : ""}`}
+                  aria-label={`الحساب: ${roleLabelAr(user.role)}`}
+                  title={`${user.name?.trim() || user.email} — ${roleLabelAr(user.role)}${isDemo ? " (تجريبي)" : ""}`}
                   className="flex h-9 items-center gap-2 rounded-btn bg-gradient-to-br from-navy-900 to-teal-600 px-2.5 text-xs font-extrabold text-white"
                 >
-                  {(user.name?.trim() || ROLE_LABELS_AR[user.role]).slice(0, 2)}
+                  {(user.name?.trim() || roleLabelAr(user.role)).slice(0, 2)}
                   <span className="hidden max-w-28 truncate xl:inline">
-                    {user.name?.trim() || ROLE_LABELS_AR[user.role]}
+                    {user.name?.trim() || roleLabelAr(user.role)}
                   </span>
                 </span>
                 <button
@@ -700,7 +704,7 @@ export default function App() {
                         : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
                     }`}
                   >
-                    مبكر <span className="ltr-num text-[11px] opacity-75">G1</span>
+                    التنبؤ المبكر
                   </button>
                   <button
                     type="button"
@@ -712,7 +716,7 @@ export default function App() {
                         : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
                     }`}
                   >
-                    متأخر <span className="ltr-num text-[11px] opacity-75">G1+G2</span>
+                    التنبؤ المتأخر
                   </button>
                 </div>
 

@@ -6,6 +6,7 @@ import {
   studentName,
 } from "../components/widgets";
 import type { CohortStudentItem } from "../types/api";
+import { isRiskLevel, normalizeRiskLevel } from "../lib/arabic";
 
 interface StudentsPageProps {
   cohortStudents: CohortStudentItem[];
@@ -29,7 +30,7 @@ export function StudentsPage({
     () =>
       cohortStudents
         .filter((s) => s.source_origin !== "sample")
-        .filter((s) => riskFilter === "all" || s.risk_level === riskFilter)
+        .filter((s) => riskFilter === "all" || normalizeRiskLevel(s.risk_level) === riskFilter)
         .filter(
           (s) =>
             !query ||
@@ -44,9 +45,9 @@ export function StudentsPage({
 
   const counts = {
     all: cohortStudents.filter((s) => s.source_origin !== "sample").length,
-    High: cohortStudents.filter((s) => s.risk_level === "High").length,
-    Medium: cohortStudents.filter((s) => s.risk_level === "Medium").length,
-    Low: cohortStudents.filter((s) => s.risk_level === "Low").length,
+    High: cohortStudents.filter((s) => isRiskLevel(s.risk_level, "High")).length,
+    Medium: cohortStudents.filter((s) => isRiskLevel(s.risk_level, "Medium")).length,
+    Low: cohortStudents.filter((s) => isRiskLevel(s.risk_level, "Low")).length,
   };
 
   return (

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { BookOpenCheck, Plus } from "lucide-react";
 import { APIClientError, apiClient } from "../api/client";
 import type { SubjectGradeRow } from "../types/api";
+import { monthLabelAr, subjectLabelAr } from "../lib/arabic";
 
 const COMMON_SUBJECTS = [
   "الرياضيات",
@@ -124,14 +125,14 @@ export function SubjectGrades({
         </div>
       ) : rows.length === 0 ? (
         <p className="rounded-2xl bg-[#f5f7fb] px-4 py-3 text-sm text-[#64748b] ring-1 ring-[#e5eaf1]">
-          لا درجات مواد مسجلة لهذا الطالب في شهر <span className="ltr-num">{month}</span> بعد.
+          لا درجات مواد مسجلة لهذا الطالب في شهر {monthLabelAr(month)} بعد.
         </p>
       ) : (
         <ul className="space-y-3">
           {rows.map((row, i) => (
             <li key={row.id ?? `${row.subject}-${i}`}>
               <div className="mb-1 flex items-center justify-between gap-3 text-sm">
-                <span className="font-extrabold text-[#172033]">{row.subject}</span>
+                <span className="font-extrabold text-[#172033]">{subjectLabelAr(row.subject)}</span>
                 <span className="font-extrabold text-navy-900 ltr-num">
                   {Number(row.grade_percent).toFixed(0)}%
                 </span>
@@ -161,7 +162,7 @@ export function SubjectGrades({
           }}
         >
           <p className="text-sm font-extrabold text-navy-900">
-            إدخال درجة مادة لشهر <span className="ltr-num">{month}</span>
+            إدخال درجة مادة لشهر {monthLabelAr(month)}
           </p>
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-[1fr_8rem]">
             <input

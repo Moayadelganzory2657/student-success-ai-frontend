@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { GraduationCap, KeyRound, Mail, ShieldCheck, Timer } from "lucide-react";
+import { KeyRound, Mail, ShieldCheck, Timer } from "lucide-react";
 import { APIClientError, apiClient } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
+import { LogoLockup } from "../components/Logo";
 
 const RESEND_SECONDS = 60;
 
@@ -105,15 +106,13 @@ export function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#F5F7FB] px-4 py-10">
+    <div className="flex min-h-screen items-center justify-center bg-[#F7F9FC] px-4 py-10">
       <div className="w-full max-w-md">
         <div className="mb-6 text-center">
-          <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl bg-gradient-to-br from-navy-900 to-teal-600 text-white shadow-lift">
-            <GraduationCap className="h-9 w-9" />
-          </span>
-          <h1 className="mt-4 text-2xl font-extrabold text-navy-900">مدارس الرياض</h1>
-          <p className="mt-1 text-sm text-[#64748b]">
-            نظام نجاح الطلاب والتدخل المبكر بالذكاء الاصطناعي
+          <h1 className="sr-only">سند — تسجيل الدخول</h1>
+          <LogoLockup centered markClassName="h-20 w-20" nameClassName="text-4xl" />
+          <p className="mt-2 text-sm text-[#64748b]">
+            نظام نجاح الطلاب والإنذار المبكر بالذكاء الاصطناعي
           </p>
         </div>
 
@@ -122,7 +121,7 @@ export function LoginPage() {
             <ShieldCheck className="h-5 w-5 text-teal-600" /> تسجيل الدخول
           </h2>
           <p className="mt-1 text-sm leading-relaxed text-[#64748b]">
-            الدخول برمز تحقق يُرسل إلى بريدك المسجل لدى المدرسة — بدون كلمة مرور.
+            الدخول برمز تحقق يُرسل إلى بريدك المسجل في نظام سند — بدون كلمة مرور.
             يُحدَّد دورك (إدارة / معلم / مرشد / ولي أمر) تلقائيًا من بريدك.
           </p>
 
@@ -160,7 +159,7 @@ export function LoginPage() {
                     autoComplete="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="name@school.edu.sa"
+                    placeholder="example@sanad.edu"
                     className="w-full rounded-btn border border-[#e5eaf1] bg-white py-3 pl-3 pr-10 text-left text-sm outline-none transition focus:border-teal-600"
                   />
                 </span>
@@ -258,7 +257,7 @@ export function LoginPage() {
         </section>
 
         <p className="mt-4 text-center text-xs leading-relaxed text-[#64748b]">
-          بيانات الطلاب محمية وفق نظام حماية البيانات الشخصية (PDPL) — مؤشر الخطورة
+          بيانات الطلاب محمية وفق نظام حماية البيانات الشخصية — مؤشر الخطورة
           مساند للقرار التربوي، والقرار النهائي للمرشد.
         </p>
       </div>

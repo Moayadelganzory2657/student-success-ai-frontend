@@ -20,6 +20,7 @@ import type {
   MetricsSummaryResponse,
   SampleStudentsResponse,
 } from "../types/api";
+import { isRiskLevel, modelLabelAr } from "../lib/arabic";
 
 interface DashboardPageProps {
   activeHorizon: HorizonType;
@@ -89,9 +90,9 @@ export function DashboardPage({
     .sort((a, b) => b.risk_probability - a.risk_probability);
   const customCohortCount = customCohort.length;
   const tableStudents = customCohortCount > 0 ? customCohort : sample?.students ?? [];
-  const cohortHigh = customCohort.filter((s) => s.risk_level === "High").length;
-  const cohortMedium = customCohort.filter((s) => s.risk_level === "Medium").length;
-  const cohortLow = customCohort.filter((s) => s.risk_level === "Low").length;
+  const cohortHigh = customCohort.filter((s) => isRiskLevel(s.risk_level, "High")).length;
+  const cohortMedium = customCohort.filter((s) => isRiskLevel(s.risk_level, "Medium")).length;
+  const cohortLow = customCohort.filter((s) => isRiskLevel(s.risk_level, "Low")).length;
   const pct = (n: number) =>
     customCohortCount > 0 ? Math.round((n / customCohortCount) * 100) : 0;
   const plansDonePct = pct(cohortLow);
@@ -106,18 +107,15 @@ export function DashboardPage({
               <ShieldCheck className="h-3.5 w-3.5" />
               الوضع النشط:{" "}
               {activeHorizon === "early"
-                ? "التنبؤ المبكر (G1 فقط — بدون G2/G3)"
-                : "التنبؤ المتأخر (G1 + G2 — بدون G3)"}
+                ? "التنبؤ المبكر (درجة الفترة الأولى فقط)"
+                : "التنبؤ المتأخر (درجتا الفترتين الأولى والثانية)"}
             </span>
             <h2 className="mt-2 text-2xl font-extrabold">
               لوحة القيادة التنفيذية للتنبؤ بالتعثر والتدخل المبكر
             </h2>
             <p className="mt-1 text-sm text-slate-200">
-              مؤشرات مرجعية متطابقة 100% مع{" "}
-              <code className="rounded bg-white/10 px-1.5 py-0.5 text-xs ltr-num">
-                metrics_summary.json
-              </code>{" "}
-              وخطط تدخل مؤصلة في الخدمة الاجتماعية وعلم النفس السلوكي.
+              مؤشرات مرجعية موثقة من ملف نتائج النماذج، وخطط تدخل مؤصلة في الخدمة
+              الاجتماعية وعلم النفس السلوكي.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -160,12 +158,12 @@ export function DashboardPage({
             <KpiCard
               label="إجمالي الطلاب"
               value={String(customCohortCount > 0 ? customCohortCount : kpis?.total_students ?? 1044)}
-              badge={customCohortCount > 0 ? "من Google Sheets" : "عينة مرجعية"}
+              badge={customCohortCount > 0 ? "من جداول بيانات جوجل" : "عينة مرجعية"}
               badgeTone="mint"
               icon={<Users className="h-5 w-5" />}
               progressPct={100}
               barClass="bg-teal-600"
-              hint={`سجلات المرجع PoC: ${kpis?.total_students ?? metrics?.data_summary.total_rows ?? 1044}`}
+              hint={`سجلات العينة المرجعية لإثبات المفهوم: ${kpis?.total_students ?? metrics?.data_summary.total_rows ?? 1044}`}
             />
             <KpiCard
               label="طلاب بخطورة عالية — يحتاجون متابعة"
@@ -188,16 +186,16 @@ export function DashboardPage({
               hint={`${cohortLow} طالبًا بخطورة منخفضة من ${customCohortCount}`}
             />
             <KpiCard
-              label={`دقة النموذج الفائز (${bestModelName})`}
+              label={`دقة النموذج الفائز (${modelLabelAr(bestModelName)})`}
               value={bestMetrics ? `${(bestMetrics.test_roc_auc * 100).toFixed(1)}%` : "—"}
-              badge="AUC اختبار"
+              badge="المساحة تحت المنحنى في الاختبار"
               badgeTone="lavender"
               icon={<CheckCircle2 className="h-5 w-5" />}
               progressPct={bestMetrics ? bestMetrics.test_roc_auc * 100 : 0}
               barClass="bg-ai-500"
               hint={
                 bestMetrics
-                  ? `Recall ${(bestMetrics.test_recall * 100).toFixed(1)}% · F1 ${(bestMetrics.test_f1 * 100).toFixed(1)}%`
+                  ? `الاستدعاء ${(bestMetrics.test_recall * 100).toFixed(1)}% · مقياس F1 ${(bestMetrics.test_f1 * 100).toFixed(1)}%`
                   : undefined
               }
             />
@@ -230,7 +228,7 @@ export function DashboardPage({
                 <div className="space-y-4">
                   <div>
                     <div className="mb-1 flex justify-between text-xs font-semibold">
-                      <span className="text-rose-700">مرتفع (High ≥ 0.65)</span>
+                      <span className="text-rose-700">عالية (0.65 فأكثر)</span>
                       <span className="ltr-num">
                         {kpis.high_risk_count} ({kpis.high_risk_pct}%)
                       </span>
@@ -245,7 +243,7 @@ export function DashboardPage({
 
                   <div>
                     <div className="mb-1 flex justify-between text-xs font-semibold">
-                      <span className="text-amber-700">متوسط (Medium 0.35–0.65)</span>
+                      <span className="text-amber-700">متوسطة (من 0.35 إلى أقل من 0.65)</span>
                       <span className="ltr-num">
                         {kpis.medium_risk_count} ({kpis.medium_risk_pct}%)
                       </span>
@@ -260,7 +258,7 @@ export function DashboardPage({
 
                   <div>
                     <div className="mb-1 flex justify-between text-xs font-semibold">
-                      <span className="text-emerald-700">منخفض (Low &lt; 0.35)</span>
+                      <span className="text-emerald-700">منخفضة (أقل من 0.35)</span>
                       <span className="ltr-num">
                         {kpis.low_risk_count} ({kpis.low_risk_pct}%)
                       </span>
@@ -274,8 +272,10 @@ export function DashboardPage({
                   </div>
 
                   <p className="rounded-lg bg-slate-50 p-3 text-xs leading-relaxed text-slate-600">
-                    <strong>منطق العتبات غير المتماثل:</strong>{" "}
-                    {metrics?.risk_thresholds.rationale}
+                    <strong>منطق العتبات غير المتماثل:</strong> إغفال طالب معرّض
+                    للتعثر أشد ضررًا تربويًا من إطلاق متابعة داعمة إضافية، لذا تبدأ
+                    المتابعة من عتبة منخفضة نسبيًا، بينما تُبقي عتبة الخطورة العالية
+                    أعداد الحالات العاجلة لدى المرشد في حدود قابلة للتنفيذ.
                   </p>
                 </div>
               )}
@@ -285,7 +285,7 @@ export function DashboardPage({
               <div className="mb-4 flex items-center gap-2">
                 <ClipboardCheck className="h-5 w-5 text-zinc-800" />
                 <h3 className="text-base font-bold text-zinc-900">
-                  مقارنة خوارزميات التعلم الآلي (مجموعة الاختبار المحجوزة n=209)
+                  مقارنة خوارزميات التعلم الآلي (مجموعة الاختبار المحجوزة: 209 طلاب)
                 </h3>
               </div>
 
@@ -295,10 +295,10 @@ export function DashboardPage({
                     <thead>
                       <tr className="border-b border-slate-200 bg-slate-50 text-slate-700">
                         <th className="px-3 py-2 font-bold">النموذج</th>
-                        <th className="px-3 py-2 font-bold">CV Recall</th>
-                        <th className="px-3 py-2 font-bold">Test Recall</th>
-                        <th className="px-3 py-2 font-bold">Test F1</th>
-                        <th className="px-3 py-2 font-bold">Test AUC</th>
+                        <th className="px-3 py-2 font-bold">الاستدعاء في التحقق المتقاطع</th>
+                        <th className="px-3 py-2 font-bold">الاستدعاء في الاختبار</th>
+                        <th className="px-3 py-2 font-bold">مقياس F1 في الاختبار</th>
+                        <th className="px-3 py-2 font-bold">المساحة تحت المنحنى في الاختبار</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -312,7 +312,7 @@ export function DashboardPage({
                             }`}
                           >
                             <td className="px-3 py-2">
-                              {name} {isWinner ? "★" : ""}
+                              {modelLabelAr(name)} {isWinner ? "★" : ""}
                             </td>
                             <td className="px-3 py-2 ltr-num">
                               {(m.cv_recall_mean * 100).toFixed(2)}%
@@ -336,12 +336,12 @@ export function DashboardPage({
 
               {metrics?.student_overlap_sensitivity && (
                 <div className="mt-4 rounded-lg border border-emerald-200/80 bg-emerald-50/70/60 p-3 text-xs text-teal-900">
-                  <strong>فحص استقرار تداخل الطلبة (GroupKFold-5 عبر 662 مجموعة):</strong>{" "}
-                  AUC المبكر ={" "}
+                  <strong>فحص استقرار تداخل الطلبة (تحقق متقاطع خماسي بالمجموعات عبر 662 مجموعة):</strong>{" "}
+                  المساحة تحت المنحنى للمبكر ={" "}
                   <span className="font-bold ltr-num">
                     {metrics.student_overlap_sensitivity.early_prediction.group_kfold_5.roc_auc_mean.toFixed(4)}
                   </span>{" "}
-                  | AUC المتأخر ={" "}
+                  | المساحة تحت المنحنى للمتأخر ={" "}
                   <span className="font-bold ltr-num">
                     {metrics.student_overlap_sensitivity.late_prediction.group_kfold_5.roc_auc_mean.toFixed(4)}
                   </span>
@@ -355,7 +355,7 @@ export function DashboardPage({
             <div className="mb-4">
               <h3 className="text-base font-extrabold text-navy-900">
                 {customCohortCount > 0
-                  ? `طلاب Google Sheets بعد المعالجة (${customCohortCount}) — مرتبين بالأعلى خطورة`
+                  ? `طلاب جداول بيانات جوجل بعد المعالجة (${customCohortCount}) — مرتبين بالأعلى خطورة`
                   : "أعلى الحالات أولوية للتدخل من العينة المرجعية"}
               </h3>
               <p className="text-xs text-[#64748b]">

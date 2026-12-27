@@ -5,6 +5,16 @@ import { currentMonth } from "../components/SubjectGrades";
 import { useInstallPrompt } from "../pwa";
 import { StatusPill } from "../components/widgets";
 import type { AiStatusResponse, HealthResponse, SheetsStatusResponse } from "../types/api";
+import {
+  dataKeyLabelAr,
+  errorCategoryLabelAr,
+  formatDateTimeAr,
+  localizeDataForDisplay,
+  modeLabelAr,
+  modelLabelAr,
+  monthLabelAr,
+  summaryValueAr,
+} from "../lib/arabic";
 
 /** Settings (sidebar proposal): system status, AI status, sheets status.
  *  Read-only diagnostics; secrets are never shown. */
@@ -20,7 +30,7 @@ export function SettingsPage({ canRunMonthly = true }: { canRunMonthly?: boolean
   const runMonthly = async () => {
     if (
       !window.confirm(
-        `تشغيل الدورة الشهرية لشهر ${runMonth} (من ${runOffset}، بحد ${runLimit} طالبًا)؟ قد يُولّد التقارير الشهرية ويرسلها حسب إعدادات الخادم.`
+        `تشغيل الدورة الشهرية لشهر ${monthLabelAr(runMonth)} (بدءًا من الطالب رقم ${runOffset}، وبحد أقصى ${runLimit} طالبًا)؟ قد يُولّد التقارير الشهرية ويرسلها حسب إعدادات الخادم.`
       )
     ) {
       return;
@@ -51,14 +61,14 @@ export function SettingsPage({ canRunMonthly = true }: { canRunMonthly?: boolean
 
   const rows: { label: string; value: string; ok: boolean | null }[] = [
     {
-      label: "خادم API",
+      label: "خادم النظام",
       value: health ? `متصل · إصدار ${health.version}` : "غير متصل / جارٍ التحقق",
       ok: health ? true : null,
     },
     {
       label: "النماذج",
       value: health
-        ? `مبكر: ${health.early_model} · متأخر: ${health.late_model}`
+        ? `المبكر: ${modelLabelAr(health.early_model)} · المتأخر: ${modelLabelAr(health.late_model)}`
         : "—",
       ok: health?.models_loaded ?? null,
     },
@@ -66,7 +76,7 @@ export function SettingsPage({ canRunMonthly = true }: { canRunMonthly?: boolean
       label: "Gemini (نصوص التقارير)",
       value: ai
         ? ai.gemini_key_configured
-          ? `المفتاح مضبوط · النموذج ${ai.configured_model}`
+          ? `المفتاح مضبوط · النموذج ${modelLabelAr(ai.configured_model)}`
           : "المفتاح غير مضبوط — يُستخدم القالب الاحتياطي"
         : "جارٍ التحقق…",
       ok: ai ? ai.gemini_key_configured : null,
@@ -74,20 +84,20 @@ export function SettingsPage({ canRunMonthly = true }: { canRunMonthly?: boolean
     {
       label: "آخر نجاح Gemini",
       value: ai?.last_success_at
-        ? `${ai.last_success_at.slice(0, 16).replace("T", " ")} (${ai.last_success_model ?? ""})`
+        ? `${formatDateTimeAr(ai.last_success_at)} (${modelLabelAr(ai.last_success_model)})`
         : "لا نجاح مسجل بعد في هذه الجلسة",
       ok: ai?.last_success_at ? true : null,
     },
     {
       label: "آخر خطأ Gemini",
       value: ai?.last_error_category
-        ? `${ai.last_error_category} على ${ai.last_error_model ?? ""}`
+        ? `${errorCategoryLabelAr(ai.last_error_category)} على ${modelLabelAr(ai.last_error_model)}`
         : "لا أخطاء مسجلة",
       ok: ai?.last_error_category ? false : true,
     },
     {
-      label: "Google Sheets",
-      value: sheets ? `${sheets.mode} — ${sheets.message_ar}` : "جارٍ التحقق…",
+      label: "جداول بيانات جوجل",
+      value: sheets ? `${modeLabelAr(sheets.mode)} — ${sheets.message_ar}` : "جارٍ التحقق…",
       ok: sheets ? sheets.mode === "apps_script" : null,
     },
   ];
@@ -119,7 +129,7 @@ export function SettingsPage({ canRunMonthly = true }: { canRunMonthly?: boolean
           ))}
         </dl>
         <p className="mt-3 text-xs text-[#64748b]">
-          عنوان API: <span className="ltr-num font-semibold">{API_BASE_URL}</span>
+          عنوان الخادم: <span className="ltr-num font-semibold">{API_BASE_URL}</span>
         </p>
       </section>
 
@@ -144,7 +154,7 @@ export function SettingsPage({ canRunMonthly = true }: { canRunMonthly?: boolean
               />
             </label>
             <label className="text-sm font-bold text-[#172033]">
-              الإزاحة (offset)
+              نقطة البدء (ترتيب الطالب)
               <input
                 type="number"
                 min={0}
@@ -155,7 +165,7 @@ export function SettingsPage({ canRunMonthly = true }: { canRunMonthly?: boolean
               />
             </label>
             <label className="text-sm font-bold text-[#172033]">
-              الحد (limit)
+              الحد الأقصى لعدد الطلاب
               <input
                 type="number"
                 min={1}
@@ -188,7 +198,7 @@ export function SettingsPage({ canRunMonthly = true }: { canRunMonthly?: boolean
           {runSummary && (
             <div className="mt-4 rounded-2xl bg-[#e6f7f1] p-4 ring-1 ring-emerald-200">
               <p className="mb-2 text-sm font-extrabold text-emerald-900">
-                ملخص الدورة الشهرية — <span className="ltr-num">{runMonth}</span>
+                ملخص الدورة الشهرية — {monthLabelAr(runMonth)}
               </p>
               <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                 {Object.entries(runSummary)
@@ -198,9 +208,9 @@ export function SettingsPage({ canRunMonthly = true }: { canRunMonthly?: boolean
                   )
                   .map(([key, value]) => (
                     <div key={key} className="rounded-btn bg-white/80 px-3 py-2">
-                      <dt className="text-[11px] font-bold text-[#64748b] ltr-num">{key}</dt>
+                      <dt className="text-[11px] font-bold text-[#64748b]">{dataKeyLabelAr(key)}</dt>
                       <dd className="truncate text-sm font-extrabold text-navy-900">
-                        {String(value ?? "—")}
+                        {summaryValueAr(key, value)}
                       </dd>
                     </div>
                   ))}
@@ -213,7 +223,7 @@ export function SettingsPage({ canRunMonthly = true }: { canRunMonthly?: boolean
                   dir="ltr"
                   className="mt-1 max-h-56 overflow-auto rounded-btn bg-white p-3 text-left text-[11px] ring-1 ring-emerald-200"
                 >
-                  {JSON.stringify(runSummary, null, 2)}
+                  {JSON.stringify(localizeDataForDisplay(runSummary), null, 2)}
                 </pre>
               </details>
             </div>
@@ -223,7 +233,7 @@ export function SettingsPage({ canRunMonthly = true }: { canRunMonthly?: boolean
 
       <section className="editorial-card p-5">
         <h3 className="mb-1 flex items-center gap-2 text-base font-extrabold text-navy-900">
-          <Download className="h-5 w-5 text-teal-600" /> تثبيت التطبيق (PWA)
+          <Download className="h-5 w-5 text-teal-600" /> تثبيت التطبيق على الجهاز
         </h3>
         <p className="mb-4 text-sm leading-relaxed text-[#64748b]">
           ثبّت النظام على هاتفك أو جهازك لفتحه كتطبيق مستقل. لا تُحفظ بيانات الطلاب

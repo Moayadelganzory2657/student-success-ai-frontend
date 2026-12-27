@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, Bell, DatabaseZap, TrendingDown } from "lucide-react";
 import { changeDelta, studentClass, studentName } from "./widgets";
 import type { CohortStudentItem } from "../types/api";
+import { classLabelAr, isRiskLevel, subjectLabelAr } from "../lib/arabic";
 
 type AlertKind = "high" | "decline" | "missing";
 
@@ -39,12 +40,12 @@ export function deriveAlerts(cohort: CohortStudentItem[]): CohortAlert[] {
   const alerts: CohortAlert[] = [];
   for (const st of cohort) {
     if (st.source_origin === "sample") continue;
-    if (st.risk_level === "High") {
+    if (isRiskLevel(st.risk_level, "High")) {
       alerts.push({
         kind: "high",
         student: st,
         title: `${studentName(st)} — خطورة عالية ${st.risk_percent.toFixed(0)}%`,
-        desc: `الفصل ${studentClass(st)} · ${st.subject} · يحتاج مراجعة خطة خلال 48 ساعة`,
+        desc: `الفصل ${classLabelAr(studentClass(st))} · ${subjectLabelAr(st.subject)} · يحتاج مراجعة خطة خلال 48 ساعة`,
       });
     }
     const delta = changeDelta(st);
@@ -53,11 +54,11 @@ export function deriveAlerts(cohort: CohortStudentItem[]): CohortAlert[] {
         kind: "decline",
         student: st,
         title: `${studentName(st)} — تراجع ${Math.abs(delta)}% بين الفترتين`,
-        desc: `من G1=${st.G1} إلى G2=${st.G2} · الفصل ${studentClass(st)}`,
+        desc: `من درجة الفترة الأولى ${st.G1} إلى درجة الفترة الثانية ${st.G2} · الفصل ${classLabelAr(studentClass(st))}`,
       });
     }
     const missing: string[] = [];
-    if (st.G1 === null || st.G1 === undefined) missing.push("G1");
+    if (st.G1 === null || st.G1 === undefined) missing.push("درجة الفترة الأولى");
     if (st.absences === null || st.absences === undefined) missing.push("الغياب");
     if (studentClass(st) === "—") missing.push("الفصل");
     if (missing.length) {
@@ -65,7 +66,7 @@ export function deriveAlerts(cohort: CohortStudentItem[]): CohortAlert[] {
         kind: "missing",
         student: st,
         title: `${studentName(st)} — بيانات ناقصة`,
-        desc: `ينقص: ${missing.join("، ")} · أكملها من الشيت أو الإدخال`,
+        desc: `ينقص: ${missing.join("، ")} · أكملها من جدول البيانات أو الإدخال`,
       });
     }
   }

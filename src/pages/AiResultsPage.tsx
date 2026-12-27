@@ -16,6 +16,7 @@ import type {
   DataQualityResponse,
   HorizonType,
 } from "../types/api";
+import { confidenceLabelAr, monthLabelAr } from "../lib/arabic";
 
 interface AiResultsPageProps {
   activeHorizon: HorizonType;
@@ -56,7 +57,7 @@ export function AiResultsPage({ activeHorizon, cohortStudents, onOpenProfile }: 
           </h2>
           <p className="mt-1 text-sm text-[#64748b]">
             محلل خطورة ذكي + كشف التراجع المبكر + مراقب جودة البيانات — بلا أسماء في أي
-            طلب AI، والقرار النهائي للمرشد.
+            طلب للذكاء الاصطناعي، والقرار النهائي للمرشد.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -94,19 +95,19 @@ export function AiResultsPage({ activeHorizon, cohortStudents, onOpenProfile }: 
           <section className="editorial-card p-5">
             <div className="mb-4 flex flex-wrap items-center gap-2">
               <h3 className="text-base font-extrabold text-navy-900">
-                الملخص التنفيذي — {summary.month}
+                الملخص التنفيذي — {monthLabelAr(summary.month)}
               </h3>
               <StatusPill tone={summary.ai_used ? "lavender" : "amber"}>
                 {summary.ai_used ? "Gemini" : "قالب احتياطي"}
               </StatusPill>
-              <StatusPill tone="slate">الثقة: {summary.structured.confidence}</StatusPill>
+              <StatusPill tone="slate">الثقة: {confidenceLabelAr(summary.structured.confidence)}</StatusPill>
             </div>
             <ExecutiveTiles
               tiles={[
                 { value: String(stats.total_students ?? "—"), label: "إجمالي الطلاب", tone: "blue" },
                 { value: `${stats.avg_risk_percent ?? "—"}%`, label: "متوسط نسبة الخطورة", tone: "cream" },
                 { value: String(stats.high_risk_count ?? "—"), label: "خطورة عالية", tone: "lavender" },
-                { value: String(stats.avg_G1 ?? "—"), label: "متوسط G1", tone: "mint" },
+                { value: String(stats.avg_G1 ?? "—"), label: "متوسط درجة الفترة الأولى", tone: "mint" },
               ]}
             />
             <p className="mt-4 text-sm leading-relaxed text-[#172033]">
@@ -149,7 +150,7 @@ export function AiResultsPage({ activeHorizon, cohortStudents, onOpenProfile }: 
               <TrendingDown className="h-5 w-5 text-rose-600" /> كشف التراجع المبكر
             </h3>
             <p className="mb-4 text-xs text-[#64748b]">
-              طلاب تراجعت درجتهم من G1 إلى G2 حتى لو لم يصلوا بعد إلى خطورة عالية.
+              طلاب تراجعت درجتهم من الفترة الأولى إلى الفترة الثانية حتى لو لم يصلوا بعد إلى خطورة عالية.
             </p>
             {summary.early_decline.length ? (
               <ul className="space-y-2">
@@ -162,7 +163,7 @@ export function AiResultsPage({ activeHorizon, cohortStudents, onOpenProfile }: 
                     >
                       <span className="font-bold ltr-num">{item.student_id}</span>
                       <span className="text-sm text-[#64748b]">
-                        G1={item.G1 ?? "—"} ← G2={item.G2 ?? "—"} (تراجع {item.drop_points} نقطة)
+                        درجة الفترة الأولى {item.G1 ?? "—"} ← درجة الفترة الثانية {item.G2 ?? "—"} (تراجع {item.drop_points} نقطة)
                       </span>
                       <StatusPill tone="rose">خطورة {item.risk_percent.toFixed(1)}%</StatusPill>
                       {student && (
@@ -180,7 +181,7 @@ export function AiResultsPage({ activeHorizon, cohortStudents, onOpenProfile }: 
               </ul>
             ) : (
               <p className="text-sm text-[#64748b]">
-                لا تراجع مسجل بين G1 وG2 في البيانات الحالية (أو G2 غير متاح في الوضع المبكر).
+                لا تراجع مسجل بين الفترتين في البيانات الحالية (أو درجة الفترة الثانية غير متاحة في الوضع المبكر).
               </p>
             )}
           </section>
@@ -225,7 +226,7 @@ export function AiResultsPage({ activeHorizon, cohortStudents, onOpenProfile }: 
       {!summary && !quality && !error && (
         <div className="editorial-card p-10 text-center text-sm text-[#64748b]">
           اضغط «ملخص تنفيذي منظم» لتحليل الدفعة الحالية بـGemini، أو «فحص جودة البيانات»
-          لمراجعة سجلات الشيت قبل التحليل.
+          لمراجعة سجلات جدول البيانات قبل التحليل.
         </div>
       )}
     </div>

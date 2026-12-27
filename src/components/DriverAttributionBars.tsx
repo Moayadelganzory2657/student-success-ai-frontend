@@ -1,5 +1,6 @@
 ﻿import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import type { DriverAttribution } from "../types/api";
+import { attributionLabelAr, featureLabelAr, valueLabelAr } from "../lib/arabic";
 
 interface DriverAttributionBarsProps {
   drivers: DriverAttribution[];
@@ -24,7 +25,10 @@ export function DriverAttributionBars({
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-bold text-zinc-900">{title}</h3>
         <span className="text-[11px] text-slate-500">
-          {drivers[0]?.attribution_method} ({drivers[0]?.attribution_unit})
+          {attributionLabelAr(drivers[0]?.attribution_method)}
+          {drivers[0]?.attribution_unit
+            ? ` (${attributionLabelAr(drivers[0].attribution_unit)})`
+            : ""}
         </span>
       </div>
       <div className="space-y-3">
@@ -42,7 +46,7 @@ export function DriverAttributionBars({
                   )}
                   <span>{d.label_ar}</span>
                   <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600 ltr-num">
-                    {d.feature}={String(d.raw_value ?? "—")}
+                    {featureLabelAr(d.feature)}: {valueLabelAr(d.raw_value)}
                   </span>
                 </div>
                 <span

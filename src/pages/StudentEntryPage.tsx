@@ -18,6 +18,7 @@ import type {
   PresetsResponse,
   SinglePredictionResponse,
 } from "../types/api";
+import { horizonLabelAr, modelLabelAr, subjectLabelAr, valueLabelAr } from "../lib/arabic";
 
 interface StudentEntryPageProps {
   activeHorizon: HorizonType;
@@ -32,32 +33,6 @@ interface StudentEntryPageProps {
   onOpenPlan: (res: SinglePredictionResponse, rawPayload?: Record<string, unknown>) => void;
 }
 
-const VALUE_LABELS_AR: Record<string, string> = {
-  Math: "الرياضيات (Math)",
-  Portuguese: "اللغة البرتغالية (Portuguese)",
-  yes: "نعم (yes)",
-  no: "لا (no)",
-  F: "أنثى (F)",
-  M: "ذكر (M)",
-  GP: "مدرسة GP",
-  MS: "مدرسة MS",
-  U: "حضري (U)",
-  R: "ريفي (R)",
-  GT3: "أكبر من 3 أفراد (GT3)",
-  LE3: "3 أفراد فأقل (LE3)",
-  T: "يعيشان معاً (T)",
-  A: "منفصلان (A)",
-  mother: "الأم (mother)",
-  father: "الأب (father)",
-  other: "آخر (other)",
-  at_home: "عمل منزلي (at_home)",
-  health: "القطاع الصحي (health)",
-  services: "الخدمات (services)",
-  teacher: "التعليم (teacher)",
-  course: "جودة المنهج (course)",
-  home: "القرب من المنزل (home)",
-  reputation: "سمعة المدرسة (reputation)",
-};
 
 export function StudentEntryPage({
   activeHorizon,
@@ -151,7 +126,7 @@ export function StudentEntryPage({
 
   const handleBatchUpload = async () => {
     if (!uploadFile) {
-      setError("يرجى اختيار ملف CSV أو Excel (.xlsx) أولاً.");
+      setError("يرجى اختيار ملف جدولي (CSV) أو ملف إكسل (.xlsx) أولاً.");
       return;
     }
     setUploading(true);
@@ -226,11 +201,12 @@ export function StudentEntryPage({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-xl font-extrabold text-zinc-900">
-              الإدخال السلس لبيانات الطالب والرفع الجماعي (CSV / Excel)
+              الإدخال السلس لبيانات الطالب والرفع الجماعي (ملفات CSV وإكسل)
             </h2>
             <p className="mt-1 text-xs text-slate-600">
-              استخدم القوالب السريعة بضغطة واحدة أو أدخل المؤشرات الأساسية فقط (تُملأ بقية السمات بقيم الأساس المعيارية تلقائياً دون أي تسرب من{" "}
-              {activeHorizon === "early" ? "G2/G3" : "G3"}).
+              استخدم القوالب السريعة بضغطة واحدة أو أدخل المؤشرات الأساسية فقط؛ تُملأ
+              بقية السمات بقيم الأساس المعيارية تلقائيًا دون أي تسرب من درجات الفترات
+              اللاحقة.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -278,7 +254,7 @@ export function StudentEntryPage({
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <div>
               <label className="mb-1 block text-xs font-bold text-slate-700">
-                معرّف الطالب المجهّل (PDPL)
+                معرّف الطالب المجهّل الهوية
               </label>
               <input
                 type="text"
@@ -306,7 +282,7 @@ export function StudentEntryPage({
                     >
                       {(meta.allowed_values ?? []).map((opt) => (
                         <option key={opt} value={opt}>
-                          {VALUE_LABELS_AR[opt] || opt}
+                          {valueLabelAr(opt)}
                         </option>
                       ))}
                     </select>
@@ -354,8 +330,8 @@ export function StudentEntryPage({
                 </h3>
               </div>
               <p className="mt-1 text-xs text-slate-600">
-                النموذج المستخدم: <strong>{singleResult.model_used}</strong> | الأفق:{" "}
-                {singleResult.horizon === "early" ? "التنبؤ المبكر (G1)" : "التنبؤ المتأخر (G1+G2)"}
+                النموذج المستخدم: <strong>{modelLabelAr(singleResult.model_used)}</strong> | الأفق:{" "}
+                {horizonLabelAr(singleResult.horizon)}
                 {" — "}تمت إضافته تلقائياً إلى الدفعة النشطة للتقارير والمزامنة.
               </p>
             </div>
@@ -385,11 +361,13 @@ export function StudentEntryPage({
         <div className="flex items-center gap-2">
           <FileSpreadsheet className="h-5 w-5 text-zinc-800" />
           <h3 className="text-base font-extrabold text-zinc-900">
-            الرفع الجماعي لملفات الطلبة (CSV / Excel)
+            الرفع الجماعي لملفات الطلبة (ملفات CSV وإكسل)
           </h3>
         </div>
         <p className="mt-1 text-xs text-slate-600">
-          يدعم فاصل <code className="ltr-num">,</code> و<code className="ltr-num">;</code> تلقائياً، ويفحص أعمدة PII والأعمدة المطلوبة للوضع النشط ({activeHorizon}).
+          يدعم فاصلَي الأعمدة <code className="ltr-num">,</code> و
+          <code className="ltr-num">;</code> تلقائيًا، ويفحص أعمدة البيانات الشخصية
+          والأعمدة المطلوبة لوضع {horizonLabelAr(activeHorizon)}.
         </p>
 
         <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -420,7 +398,7 @@ export function StudentEntryPage({
                 </div>
               </div>
               <div className="rounded-lg bg-rose-50 p-3 text-xs">
-                <div className="text-rose-700">خطورة مرتفعة</div>
+                <div className="text-rose-700">خطورة عالية</div>
                 <div className="text-lg font-extrabold text-rose-800 ltr-num">
                   {batchResult.summary_kpis.high_risk_count}
                 </div>
@@ -445,7 +423,7 @@ export function StudentEntryPage({
                   <tr className="border-b border-slate-200 bg-slate-50">
                     <th className="px-3 py-2">المعرّف</th>
                     <th className="px-3 py-2">المادة</th>
-                    <th className="px-3 py-2">G1</th>
+                    <th className="px-3 py-2">درجة الفترة الأولى</th>
                     <th className="px-3 py-2">الخطورة</th>
                     <th className="px-3 py-2">الخطوة المقترحة</th>
                     <th className="px-3 py-2">الخطة</th>
@@ -455,7 +433,7 @@ export function StudentEntryPage({
                   {batchResult.results.slice(0, 20).map((r) => (
                     <tr key={`${r.student_id}-${r.subject}`} className="border-b border-slate-100">
                       <td className="px-3 py-2 font-bold ltr-num">{r.student_id}</td>
-                      <td className="px-3 py-2">{r.subject}</td>
+                      <td className="px-3 py-2">{subjectLabelAr(r.subject)}</td>
                       <td className="px-3 py-2 ltr-num">{r.G1 ?? "—"}</td>
                       <td className="px-3 py-2">
                         <RiskBadge level={r.risk_level} percent={r.risk_percent} />

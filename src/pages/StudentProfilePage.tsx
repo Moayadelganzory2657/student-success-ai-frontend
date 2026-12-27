@@ -23,6 +23,7 @@ import {
 import { InterventionLog } from "../components/InterventionLog";
 import { SubjectGrades } from "../components/SubjectGrades";
 import type { CohortStudentItem } from "../types/api";
+import { classLabelAr, isRiskLevel, riskLabelAr, subjectLabelAr } from "../lib/arabic";
 
 interface StudentProfilePageProps {
   student: CohortStudentItem | null;
@@ -62,14 +63,17 @@ export function StudentProfilePage({
   const avg = averagePct(student);
   const delta = changeDelta(student);
   const plan = planStatus(student);
-  const goalsAchieved =
-    student.risk_level === "Low" ? "4/5" : student.risk_level === "Medium" ? "2/5" : "1/5";
+  const goalsAchieved = isRiskLevel(student.risk_level, "Low")
+    ? "4/5"
+    : isRiskLevel(student.risk_level, "Medium")
+      ? "2/5"
+      : "1/5";
   const points = [
     ...(typeof student.G1 === "number"
-      ? [{ label: "الفترة الأولى G1", value: Math.round((student.G1 / 20) * 100) }]
+      ? [{ label: "الفترة الأولى", value: Math.round((student.G1 / 20) * 100) }]
       : []),
     ...(typeof student.G2 === "number"
-      ? [{ label: "الفترة الثانية G2", value: Math.round((student.G2 / 20) * 100) }]
+      ? [{ label: "الفترة الثانية", value: Math.round((student.G2 / 20) * 100) }]
       : []),
   ];
   const insight =
@@ -83,7 +87,7 @@ export function StudentProfilePage({
     {
       icon: <BellRing className="h-4 w-4" />,
       title: "أول مؤشر خطورة",
-      desc: `رُصدت خطورة ${student.risk_level === "High" ? "عالية" : student.risk_level === "Medium" ? "متوسطة" : "منخفضة"} (${student.risk_percent.toFixed(1)}%) في مادة ${student.subject}`,
+      desc: `رُصدت خطورة ${riskLabelAr(student.risk_level)} (${student.risk_percent.toFixed(1)}%) في مادة ${subjectLabelAr(student.subject)}`,
       pill: "رُصد",
       tone: "amber" as const,
     },
@@ -97,7 +101,7 @@ export function StudentProfilePage({
     {
       icon: <CalendarClock className="h-4 w-4" />,
       title: "متابعات مجدولة",
-      desc: "مراجعة معلم أسبوعية + قياس تقدم + متابعة مرشد (تُنشأ من صفحة Google Sheets)",
+      desc: "مراجعة معلم أسبوعية + قياس تقدم + متابعة مرشد (تُنشأ من صفحة مزامنة جداول بيانات جوجل)",
       pill: "مجدول",
       tone: "lavender" as const,
     },
@@ -106,8 +110,8 @@ export function StudentProfilePage({
       title: "تغيّر الدرجات",
       desc:
         delta === null
-          ? `G1 = ${student.G1 ?? "—"} — بانتظار قياس الفترة الثانية للمقارنة`
-          : `من G1=${student.G1} إلى G2=${student.G2} (${delta >= 0 ? "+" : ""}${delta}%)`,
+          ? `درجة الفترة الأولى ${student.G1 ?? "—"} — بانتظار قياس الفترة الثانية للمقارنة`
+          : `من درجة الفترة الأولى ${student.G1} إلى درجة الفترة الثانية ${student.G2} (${delta >= 0 ? "+" : ""}${delta}%)`,
       pill: delta !== null && delta >= 0 ? "تحسّن" : "قياس",
       tone: delta !== null && delta >= 0 ? ("mint" as const) : ("slate" as const),
     },
@@ -140,8 +144,8 @@ export function StudentProfilePage({
             <h2 className="truncate text-2xl font-extrabold">{studentName(student)}</h2>
             <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-200">
               <span className="ltr-num font-bold">{student.student_id}</span>
-              <span>· الفصل {studentClass(student)}</span>
-              <span>· {student.subject}</span>
+              <span>· الفصل {classLabelAr(studentClass(student))}</span>
+              <span>· {subjectLabelAr(student.subject)}</span>
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               <RiskBadge level={student.risk_level} percent={student.risk_percent} />
@@ -182,7 +186,7 @@ export function StudentProfilePage({
             },
             {
               value: `${student.risk_percent.toFixed(1)}%`,
-              label: `مؤشر الخطورة (${student.risk_level === "High" ? "عالية" : student.risk_level === "Medium" ? "متوسطة" : "منخفضة"})`,
+              label: `مؤشر الخطورة (${riskLabelAr(student.risk_level)})`,
               tone: "cream",
             },
             { value: goalsAchieved, label: "أهداف خطة التحسين (تقديري)", tone: "lavender" },
@@ -202,8 +206,8 @@ export function StudentProfilePage({
           <ProgressChart points={points} insight={insight} />
           <dl className="mt-4 grid grid-cols-3 gap-3 text-center">
             {[
-              ["G1", student.G1 ?? "—"],
-              ["G2", student.G2 ?? "—"],
+              ["درجة الفترة الأولى", student.G1 ?? "—"],
+              ["درجة الفترة الثانية", student.G2 ?? "—"],
               ["الغياب", student.absences ?? "—"],
             ].map(([label, value]) => (
               <div key={label} className="rounded-2xl bg-[#f5f7fb] p-3 ring-1 ring-[#e5eaf1]">

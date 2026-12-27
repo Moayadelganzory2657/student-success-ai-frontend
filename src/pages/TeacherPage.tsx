@@ -19,6 +19,7 @@ import {
 } from "../components/widgets";
 import { RiskBadge } from "../components/RiskBadge";
 import type { CohortStudentItem } from "../types/api";
+import { classLabelAr, isRiskLevel } from "../lib/arabic";
 
 interface TeacherPageProps {
   /** Cohort already role-filtered in App (teacher = own class only). */
@@ -64,8 +65,10 @@ export function TeacherPage({
     [cohort, effectiveClass]
   );
 
-  const highRisk = mine.filter((s) => s.risk_level === "High");
-  const plansDue = mine.filter((s) => s.risk_level === "High" || s.risk_level === "Medium");
+  const highRisk = mine.filter((s) => isRiskLevel(s.risk_level, "High"));
+  const plansDue = mine.filter(
+    (s) => isRiskLevel(s.risk_level, "High") || isRiskLevel(s.risk_level, "Medium")
+  );
   const avgRisk = mine.length
     ? mine.reduce((sum, s) => sum + s.risk_percent, 0) / mine.length
     : 0;
@@ -87,7 +90,7 @@ export function TeacherPage({
               {isAdminView ? "عرض الإدارة — اختر فصلًا" : "لوحة المعلم"}
             </span>
             <h2 className="mt-2 text-2xl font-extrabold">
-              فصلي{effectiveClass ? `: ${effectiveClass}` : ""}
+              فصلي{effectiveClass ? `: ${classLabelAr(effectiveClass)}` : ""}
             </h2>
             <p className="mt-1 text-sm text-slate-200">
               الطلاب الأعلى خطورة أولًا، وخطط التحسين المستحقة، وإجراءات سريعة.
@@ -110,7 +113,7 @@ export function TeacherPage({
               >
                 {classes.map((cls) => (
                   <option key={cls} value={cls}>
-                    {cls}
+                    {classLabelAr(cls)}
                   </option>
                 ))}
               </select>

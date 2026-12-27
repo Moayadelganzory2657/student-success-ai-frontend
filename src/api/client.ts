@@ -33,6 +33,7 @@ import type {
   SubjectGradeRow,
   VerifyCodeResponse,
 } from "../types/api";
+import { normalizeRiskLevel } from "../lib/arabic";
 
 /** sessionStorage key shared with AuthContext (kept here to avoid a cycle). */
 export const AUTH_TOKEN_STORAGE_KEY = "rs_auth_token";
@@ -88,6 +89,87 @@ export class APIClientError extends Error {
   }
 }
 
+const hasArabicText = (s: string): boolean => /[\u0600-\u06FF]/.test(s);
+
+/**
+ * Arabic message for an API failure. Preference order: the backend's
+ * `message_ar`, then a known error_code / English detail mapped client-side,
+ * then a generic Arabic message by HTTP status. Raw English detail text is
+ * kept only on Error.message for diagnostics and is never shown to users.
+ */
+function arabicErrorMessage(
+  status: number,
+  errorCode: string,
+  detailText: string,
+  messageAr: string
+): string {
+  if (messageAr && hasArabicText(messageAr)) return messageAr;
+  if (detailText && hasArabicText(detailText)) return detailText;
+  const code = errorCode.toLowerCase();
+  const detail = detailText.toLowerCase();
+  const has = (...needles: string[]) =>
+    needles.some((n) => code.includes(n) || detail.includes(n));
+  if (has("auth_not_configured"))
+    return "تسجيل الدخول بالبريد غير مُفعَّل بعد على الخادم (لم تُضبط إعدادات المصادقة).";
+  if (has("invalid_code", "code_expired", "expired_code", "invalid or expired"))
+    return "رمز التحقق غير صحيح أو منتهي الصلاحية. اطلب رمزًا جديدًا وحاول مرة أخرى.";
+  if (has("not_registered", "unknown_email", "email_not_found", "not found in contacts"))
+    return "هذا البريد غير مسجل لدى المدرسة. تأكد من البريد أو تواصل مع إدارة المدرسة.";
+  if (has("rate_limit", "too_many", "quota"))
+    return "تم تجاوز حد المحاولات أو الاستخدام مؤقتًا. انتظر قليلًا ثم حاول مرة أخرى.";
+  if (has("unauthorized", "invalid_token", "token_expired", "session_expired", "not authenticated"))
+    return "انتهت جلسة الدخول أو لم يتم التحقق من هويتك. سجّل الدخول مرة أخرى.";
+  if (has("forbidden", "permission", "not_allowed", "insufficient"))
+    return "ليست لديك صلاحية لتنفيذ هذا الإجراء بحسابك الحالي.";
+  if (has("not_found", "report not found", "student not found"))
+    return "لم يتم العثور على العنصر المطلوب. تأكد من الرقم أو المعرّف وحاول مرة أخرى.";
+  if (has("validation", "invalid_input", "unprocessable", "field required", "missing required"))
+    return "بعض البيانات المُدخلة ناقصة أو غير صالحة. راجع الحقول وحاول مرة أخرى.";
+  if (has("sheets", "spreadsheet", "worksheet", "gspread"))
+    return "تعذر الوصول إلى جدول البيانات. تأكد من معرّف الجدول واسم الورقة وصلاحيات المشاركة.";
+  if (has("credentials", "service_account", "invalid_grant"))
+    return "بيانات اعتماد الربط غير صالحة أو غير مضبوطة على الخادم.";
+  if (has("timeout", "timed out"))
+    return "انتهت مهلة الاتصال بالخادم. حاول مرة أخرى بعد قليل.";
+  if (has("network", "connection", "unreachable"))
+    return "تعذر الاتصال بالخادم. تحقق من اتصالك بالإنترنت ثم حاول مرة أخرى.";
+  if (has("file", "upload", "csv", "xlsx", "parse"))
+    return "تعذر قراءة الملف المرفوع. تأكد من صيغته وأعمدته ثم حاول مرة أخرى.";
+  if (status === 400) return "الطلب غير صالح. راجع البيانات المُدخلة وحاول مرة أخرى.";
+  if (status === 401) return "انتهت جلسة الدخول. سجّل الدخول مرة أخرى للمتابعة.";
+  if (status === 403) return "ليست لديك صلاحية لتنفيذ هذا الإجراء بحسابك الحالي.";
+  if (status === 404) return "لم يتم العثور على العنصر المطلوب.";
+  if (status === 409) return "يوجد تعارض مع بيانات مسجلة مسبقًا. حدّث الصفحة وحاول مرة أخرى.";
+  if (status === 422)
+    return "بعض البيانات المُدخلة ناقصة أو غير صالحة. راجع الحقول وحاول مرة أخرى.";
+  if (status === 429) return "طلبات كثيرة في وقت قصير. انتظر قليلًا ثم حاول مرة أخرى.";
+  if (status >= 500) return "حدث خطأ في الخادم. حاول مرة أخرى بعد قليل.";
+  return "حدث خطأ غير متوقع. حاول مرة أخرى.";
+}
+
+/** Canonicalize enum-like fields in a response (risk_level "high" → "High",
+ *  role "Admin" → "admin") so filters/badges work whatever casing or Arabic
+ *  label the backend/sheet sends. No other value is touched. */
+function normalizeEnums<T>(value: T): T {
+  if (Array.isArray(value)) {
+    value.forEach((item) => normalizeEnums(item));
+    return value;
+  }
+  if (value && typeof value === "object") {
+    const obj = value as Record<string, unknown>;
+    for (const [key, v] of Object.entries(obj)) {
+      if (key === "risk_level" && typeof v === "string") {
+        obj[key] = normalizeRiskLevel(v) ?? v;
+      } else if ((key === "role" || key === "horizon") && typeof v === "string") {
+        obj[key] = v.trim().toLowerCase();
+      } else {
+        normalizeEnums(v);
+      }
+    }
+  }
+  return value;
+}
+
 async function requestJSON<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
   try {
@@ -96,29 +178,46 @@ async function requestJSON<T>(path: string, init?: RequestInit): Promise<T> {
     const msg = err instanceof Error ? err.message : "Network error";
     throw new APIClientError(
       0,
-      `Unable to reach FastAPI backend at ${API_BASE_URL}: ${msg}`,
+      `Unable to reach backend at ${API_BASE_URL}: ${msg}`,
       "NETWORK_UNREACHABLE",
-      `تعذر الاتصال بالخادم الخلفي (${API_BASE_URL}). تأكد من تشغيل خادم FastAPI أو صحة عنوان VITE_API_BASE_URL.`
+      "تعذر الاتصال بالخادم. تحقق من اتصالك بالإنترنت ثم حاول مرة أخرى، أو تابع بالوضع التجريبي إن كان متاحًا."
     );
   }
 
   if (!response.ok) {
-    let payload: Partial<APIErrorPayload> & { detail?: unknown } = {};
+    let payload: Omit<Partial<APIErrorPayload>, "detail"> & { detail?: unknown; message?: unknown } = {};
     try {
       payload = (await response.json()) as typeof payload;
     } catch {
       // Ignore non-JSON error body
     }
-    // FastAPI may nest the error object under `detail`
-    // (e.g. detail: {error_code: "auth_not_configured", message_ar: ...}).
+    // The backend may nest the error object under `detail`
+    // (e.g. detail: {error_code: "auth_not_configured", message_ar: ...}),
+    // or return FastAPI validation errors as detail: [{msg, loc}, ...].
     let detailText = "";
     let errorCode = payload.error_code || "";
     let messageAr = payload.message_ar || "";
+    if (typeof payload.message === "string" && !detailText) detailText = payload.message;
     if (typeof payload.detail === "string") {
       detailText = payload.detail;
+    } else if (Array.isArray(payload.detail)) {
+      detailText = payload.detail
+        .map((item) =>
+          item && typeof item === "object" && "msg" in item
+            ? String((item as { msg: unknown }).msg)
+            : ""
+        )
+        .filter(Boolean)
+        .join("; ");
+      errorCode = errorCode || "validation_error";
     } else if (payload.detail && typeof payload.detail === "object") {
-      const nested = payload.detail as Partial<APIErrorPayload>;
-      detailText = typeof nested.detail === "string" ? nested.detail : "";
+      const nested = payload.detail as Partial<APIErrorPayload> & { message?: unknown };
+      detailText =
+        typeof nested.detail === "string"
+          ? nested.detail
+          : typeof nested.message === "string"
+            ? nested.message
+            : detailText;
       errorCode = errorCode || nested.error_code || "";
       messageAr = messageAr || nested.message_ar || "";
     }
@@ -137,11 +236,11 @@ async function requestJSON<T>(path: string, init?: RequestInit): Promise<T> {
       response.status,
       detailText || errorCode || `HTTP ${response.status}`,
       errorCode || `HTTP_${response.status}`,
-      messageAr || detailText || `حدث خطأ من الخادم (HTTP ${response.status}).`
+      arabicErrorMessage(response.status, errorCode, detailText, messageAr)
     );
   }
 
-  return (await response.json()) as T;
+  return normalizeEnums((await response.json()) as T);
 }
 
 export const apiClient = {
@@ -246,7 +345,7 @@ export const apiClient = {
   importSheetsFallbackFile(
     file: File,
     horizon: HorizonType,
-    worksheetName = "Students",
+    worksheetName = "الطلاب",
     sheetId?: string
   ): Promise<SheetsImportResponse> {
     const formData = new FormData();

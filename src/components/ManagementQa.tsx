@@ -3,6 +3,7 @@ import { MessageCircleQuestion, SendHorizonal } from "lucide-react";
 import { APIClientError, apiClient } from "../api/client";
 import { StatusPill } from "./widgets";
 import type { AskResponse } from "../types/api";
+import { localizeDataForDisplay } from "../lib/arabic";
 
 const SUGGESTED_QUESTIONS = [
   "كم عدد الطلاب بخطورة عالية هذا الشهر؟",
@@ -113,7 +114,7 @@ export function ManagementQa() {
                   <div className="rounded-2xl rounded-br-md bg-[#f5f7fb] px-4 py-3 ring-1 ring-[#e5eaf1]">
                     <div className="mb-1.5">
                       <StatusPill tone={turn.response.ai_used ? "lavender" : "amber"}>
-                        {turn.response.ai_used ? "إجابة Gemini" : "إجابة من البيانات (بدون AI)"}
+                        {turn.response.ai_used ? "إجابة Gemini" : "إجابة من البيانات (بدون ذكاء اصطناعي)"}
                       </StatusPill>
                     </div>
                     <p className="whitespace-pre-wrap text-sm leading-relaxed text-[#172033]">
@@ -128,7 +129,7 @@ export function ManagementQa() {
                           dir="ltr"
                           className="mt-1 max-h-48 overflow-auto rounded-btn bg-white p-3 text-left text-[11px] ring-1 ring-[#e5eaf1]"
                         >
-                          {JSON.stringify(turn.response.data, null, 2)}
+                          {JSON.stringify(localizeDataForDisplay(turn.response.data), null, 2)}
                         </pre>
                       </details>
                     )}

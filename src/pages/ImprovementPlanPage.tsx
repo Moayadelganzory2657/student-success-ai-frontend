@@ -13,6 +13,7 @@ import { downloadTextFile } from "../api/client";
 import { DriverAttributionBars } from "../components/DriverAttributionBars";
 import { RiskBadge } from "../components/RiskBadge";
 import type { SinglePredictionResponse, StudentImprovementPlan } from "../types/api";
+import { horizonLabelAr, riskLabelAr, stageLabelAr } from "../lib/arabic";
 
 interface ImprovementPlanPageProps {
   activePrediction: SinglePredictionResponse | null;
@@ -23,13 +24,13 @@ interface ImprovementPlanPageProps {
 function buildPlanMarkdown(plan: StudentImprovementPlan): string {
   const lines: string[] = [
     `# خطة تحسين الطالب المباشرة — ${plan.student_id}`,
-    `- **الأفق التنبؤي:** ${plan.horizon === "early" ? "التنبؤ المبكر (G1)" : "التنبؤ المتأخر (G1+G2)"}`,
-    `- **نسبة ومستوى الخطورة:** ${plan.risk_percent.toFixed(1)}% (${plan.risk_level}) — ${plan.priority_tier_ar}`,
+    `- **الأفق التنبؤي:** ${horizonLabelAr(plan.horizon)}`,
+    `- **نسبة ومستوى الخطورة:** ${plan.risk_percent.toFixed(1)}% (خطورة ${riskLabelAr(plan.risk_level)}) — ${plan.priority_tier_ar}`,
     "",
     "## الملخص التنفيذي",
     plan.executive_summary_ar,
     "",
-    "## دورة الذكاء الاصطناعي الوكيلي التعلّمي (Learning Agentic AI)",
+    "## دورة الذكاء الاصطناعي الوكيلي التعلّمي",
     ...plan.agentic_ai_workflow.map(
       (s) => `- **${s.title_ar}** (${s.course_reference}): ${s.summary_ar}`
     ),
@@ -47,12 +48,12 @@ function buildPlanMarkdown(plan: StudentImprovementPlan): string {
         `| الأسبوع ${w.week_number} | ${w.focus_ar} | ${w.student_task_ar} | ${w.educator_task_ar} | ${w.family_task_ar} | ${w.target_kpi_ar} |`
     ),
     "",
-    "## مؤشرات الأداء القابلة للقياس (KPIs)",
+    "## مؤشرات الأداء القابلة للقياس",
     ...plan.measurable_kpis.map(
       (k) => `- **${k.metric_ar}:** الأساس (${k.baseline}) -> المستهدف (${k.target}) خلال (${k.timeline})`
     ),
     "",
-    "## المراجع العلمية المحققة (APA)",
+    "## المراجع العلمية المحققة (بأسلوب APA)",
     ...plan.grounded_citations.map(
       (c) => `- **[${c.source_id}]** ${c.citation_apa} — الملف المحلي: \`${c.local_file}\``
     ),
@@ -131,7 +132,7 @@ export function ImprovementPlanPage({
               className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-800 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-900"
             >
               <Download className="h-4 w-4" />
-              تنزيل Markdown
+              تنزيل ملف نصي منسق
             </button>
           </div>
         </div>
@@ -147,7 +148,7 @@ export function ImprovementPlanPage({
         <div className="mb-4 flex items-center gap-2">
           <BrainCircuit className="h-5 w-5 text-emerald-800" />
           <h3 className="text-base font-extrabold text-zinc-900">
-            سير عمل الذكاء الاصطناعي الوكيلي التعلّمي (Learning Agentic AI — المنهج المعتمد)
+            سير عمل الذكاء الاصطناعي الوكيلي التعلّمي (المنهج المعتمد)
           </h3>
         </div>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -161,7 +162,7 @@ export function ImprovementPlanPage({
                   {idx + 1}
                 </span>
                 <span className="text-[11px] font-semibold text-emerald-800">
-                  {stage.stage_key}
+                  {stageLabelAr(stage.stage_key)}
                 </span>
               </div>
               <h4 className="mt-2 text-sm font-bold text-zinc-950">{stage.title_ar}</h4>
@@ -248,7 +249,7 @@ export function ImprovementPlanPage({
           <div className="mb-3 flex items-center gap-2">
             <Target className="h-5 w-5 text-emerald-800" />
             <h3 className="text-base font-extrabold text-zinc-900">
-              مؤشرات القياس المستهدفة (KPIs)
+              مؤشرات القياس المستهدفة
             </h3>
           </div>
           <div className="space-y-2.5">

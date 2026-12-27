@@ -1,10 +1,10 @@
-# Riyadh Schools AI Student Success — Lovable-Ready Frontend
+# سند (SANAD) — واجهة نظام نجاح الطلاب والإنذار المبكر
 
 واجهة أمامية مبنية بـ **React 18 + TypeScript 5 + Vite 5 + Tailwind CSS v3** بدعم كامل للغة العربية والاتجاه من اليمين لليسار (`RTL`)، مصممة للربط المباشر مع خادم **FastAPI** (`backend/api/main.py`) والنشر السلس على **Lovable** عبر مزامنة **GitHub**.
 
 ## Quick Start (Local)
 
-1. Start the FastAPI backend from `Riyadh_Schools_AI_MBA_Project`:
+1. Start the FastAPI backend from مجلد الباك إند:
    ```powershell
    uvicorn backend.api.main:app --host 0.0.0.0 --port 8000
    ```

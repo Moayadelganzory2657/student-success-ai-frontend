@@ -27,6 +27,7 @@ import type {
   SheetsStatusResponse,
   StudentPdfBatchResponse,
 } from "../types/api";
+import { booleanLabelAr, modeLabelAr, monthLabelAr, riskLabelAr } from "../lib/arabic";
 
 interface GoogleSheetsPageProps {
   activeHorizon: HorizonType;
@@ -42,8 +43,8 @@ export function GoogleSheetsPage({
   const customCohort = cohortStudents.filter((s) => s.source_origin !== "sample");
 
   const [sheetId, setSheetId] = useState("1YaiJkLeg4pSjKQZGRoCslhky-aAjHqybU38O2kSeFL8");
-  const [importWorksheet, setImportWorksheet] = useState("Students");
-  const [exportWorksheet, setExportWorksheet] = useState("AI_Intervention_Sync");
+  const [importWorksheet, setImportWorksheet] = useState("الطلاب");
+  const [exportWorksheet, setExportWorksheet] = useState("نتائج_الذكاء_الاصطناعي");
   // Kept strictly in memory — never saved to disk or localStorage
   const [credentialsJsonText, setCredentialsJsonText] = useState("");
   const [fallbackFile, setFallbackFile] = useState<File | null>(null);
@@ -68,7 +69,7 @@ export function GoogleSheetsPage({
       setCredentialsJsonText(text);
       setError(null);
     } catch {
-      setError("تعذر قراءة ملف Service Account JSON.");
+      setError("تعذر قراءة ملف بيانات اعتماد حساب الخدمة.");
     }
   };
 
@@ -79,7 +80,7 @@ export function GoogleSheetsPage({
       const res = await apiClient.getSheetsStatus(sheetId);
       setStatus(res);
     } catch (err) {
-      setError(err instanceof APIClientError ? err.messageAr : "تعذر فحص حالة Google Sheets.");
+      setError(err instanceof APIClientError ? err.messageAr : "تعذر فحص حالة جداول بيانات جوجل.");
     } finally {
       setBusy(false);
     }
@@ -92,7 +93,7 @@ export function GoogleSheetsPage({
       let res: SheetsImportResponse;
       if (useFallbackUpload) {
         if (!fallbackFile) {
-          setError("اختر ملف CSV أو Excel (.xlsx) أولاً للاستيراد المحلي.");
+          setError("اختر ملفًا جدوليًا (CSV) أو ملف إكسل (.xlsx) أولاً للاستيراد المحلي.");
           setBusy(false);
           return;
         }
@@ -105,7 +106,7 @@ export function GoogleSheetsPage({
       } else {
         res = await apiClient.importFromSheets({
           sheet_id: sheetId.trim() || null,
-          worksheet_name: importWorksheet.trim() || "Students",
+          worksheet_name: importWorksheet.trim() || "الطلاب",
           credentials_json: credentialsJsonText.trim() || null,
           horizon: activeHorizon,
           allow_fallback: true,
@@ -117,7 +118,7 @@ export function GoogleSheetsPage({
         onImportedAndScored(batchScored, "google_sheets");
       }
     } catch (err) {
-      setError(err instanceof APIClientError ? err.messageAr : "فشل الاستيراد من Google Sheets.");
+      setError(err instanceof APIClientError ? err.messageAr : "فشل الاستيراد من جداول بيانات جوجل.");
     } finally {
       setBusy(false);
     }
@@ -145,7 +146,7 @@ export function GoogleSheetsPage({
         horizon: activeHorizon,
         students: payloadStudents,
         sheet_id: sheetId.trim() || null,
-        worksheet_name: exportWorksheet.trim() || "AI_Intervention_Sync",
+        worksheet_name: exportWorksheet.trim() || "نتائج_الذكاء_الاصطناعي",
         credentials_json: credentialsJsonText.trim() || null,
         format: "both",
         allow_fallback: true,
@@ -194,7 +195,7 @@ export function GoogleSheetsPage({
     runOps(testMode ? "إرسال تجريبي" : "إرسال تقارير الشهر", async () => {
       const emails = testEmails.split(",").map((e) => e.trim()).filter(Boolean);
       const res = await apiClient.sendMonthlyEmails(testMode, emails);
-      return `أُرسل ${res.sent} إيميل لشهر ${res.month}${res.skipped.length ? ` — تخطي: ${res.skipped.join("؛ ")}` : ""}`;
+      return `أُرسل ${res.sent} بريد إلكتروني لشهر ${monthLabelAr(res.month)}${res.skipped.length ? ` — تخطي: ${res.skipped.join("؛ ")}` : ""}`;
     });
 
   const runClassSummary = () =>
@@ -218,11 +219,11 @@ export function GoogleSheetsPage({
             <div className="flex items-center gap-2">
               <Sheet className="h-6 w-6 text-emerald-700" />
               <h2 className="text-xl font-extrabold text-zinc-900">
-                التكامل والمزامنة مع Google Sheets (مع بديل CSV / Excel المحلي)
+                التكامل والمزامنة مع جداول بيانات جوجل (مع بديل محلي بملفات CSV وإكسل)
               </h2>
             </div>
             <p className="mt-1 text-xs text-slate-600">
-              يُجرى التصدير والاستيراد بمعرّفات مجهّلة الهوية (<code className="ltr-num">STU-XXXX</code>) بعد حذف أي أعمدة PII وفق نظام PDPL. في حال عدم توفر اعتماد Service Account على الخادم، يعمل النظام تلقائياً ببديل CSV/Excel المتوافق مع Google Sheets.
+              يُجرى التصدير والاستيراد بمعرّفات مجهّلة الهوية (<code className="ltr-num">STU-XXXX</code>) بعد حذف أي أعمدة تحمل بيانات شخصية، وفق نظام حماية البيانات الشخصية. وفي حال عدم توفر اعتماد حساب الخدمة على الخادم، يعمل النظام تلقائيًا بالبديل المحلي المتوافق مع جداول بيانات جوجل.
             </p>
           </div>
           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50/70 px-3 py-1 text-xs font-bold text-emerald-900">
@@ -238,7 +239,7 @@ export function GoogleSheetsPage({
         <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
           <div>
             <label className="mb-1 block text-xs font-bold text-slate-700">
-              معرّف جدول البيانات (Spreadsheet ID)
+              معرّف جدول البيانات
             </label>
             <input
               type="text"
@@ -250,7 +251,7 @@ export function GoogleSheetsPage({
           </div>
           <div>
             <label className="mb-1 block text-xs font-bold text-slate-700">
-              ورقة الاستيراد (Import Worksheet)
+              اسم ورقة الاستيراد
             </label>
             <input
               type="text"
@@ -261,7 +262,7 @@ export function GoogleSheetsPage({
           </div>
           <div>
             <label className="mb-1 block text-xs font-bold text-slate-700">
-              ورقة التصدير (Export Worksheet)
+              اسم ورقة التصدير
             </label>
             <input
               type="text"
@@ -276,7 +277,7 @@ export function GoogleSheetsPage({
         <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <label className="text-xs font-bold text-zinc-900">
-              بيانات اعتماد Service Account JSON (اختياري — في الذاكرة فقط)
+              بيانات اعتماد حساب الخدمة بصيغة JSON (اختياري — في الذاكرة فقط)
             </label>
             <input
               type="file"
@@ -319,7 +320,7 @@ export function GoogleSheetsPage({
             className="inline-flex items-center gap-2 rounded-xl bg-zinc-900 px-4 py-2 text-xs font-bold text-white hover:bg-zinc-950 disabled:opacity-60"
           >
             <FileSpreadsheet className="h-4 w-4" />
-            استيراد وتقييم الطلبة (Sheets / Fallback)
+            استيراد وتقييم الطلبة (من الجدول أو البديل المحلي)
           </button>
 
           <button
@@ -359,7 +360,7 @@ export function GoogleSheetsPage({
             className="btn-ai inline-flex items-center gap-2 px-4 py-2 text-xs font-bold disabled:opacity-60"
           >
             <Mail className="h-4 w-4" />
-            إرسال تقارير الشهر بالإيميل
+            إرسال تقارير الشهر بالبريد الإلكتروني
           </button>
 
           <button
@@ -391,7 +392,7 @@ export function GoogleSheetsPage({
               onChange={(e) => setTestMode(e.target.checked)}
               className="h-4 w-4 accent-teal-600"
             />
-            وضع التجربة (الإرسال للإيميلات التجريبية فقط)
+            وضع التجربة (الإرسال إلى عناوين البريد التجريبية فقط)
           </label>
           <input
             type="text"
@@ -402,7 +403,7 @@ export function GoogleSheetsPage({
             className="min-w-[320px] flex-1 rounded-btn border border-slate-300 bg-white px-3 py-2 text-xs ltr-num disabled:opacity-50"
           />
           <span className="text-[11px] text-slate-500">
-            الصلاحيات والإرسال يعتمدان على ورقة «جهات_الاتصال» في الشيت.
+            الصلاحيات والإرسال يعتمدان على ورقة «جهات_الاتصال» في جدول البيانات.
           </span>
         </div>
 
@@ -416,7 +417,7 @@ export function GoogleSheetsPage({
           <div className="editorial-card mt-4 p-5">
             <h3 className="mb-2 flex items-center gap-2 text-sm font-extrabold text-navy-800">
               <Sparkles className="h-4 w-4 text-ai-500" />
-              الملخص التنفيذي لشهر {summary.month}
+              الملخص التنفيذي لشهر {monthLabelAr(summary.month)}
               {summary.ai_used ? " (Gemini)" : " (قالب احتياطي)"}
             </h3>
             <div className="whitespace-pre-wrap text-sm leading-8 text-zinc-800">
@@ -428,8 +429,8 @@ export function GoogleSheetsPage({
         {pdfRes && (
           <div className="mt-4 rounded-xl border border-teal-200 bg-teal-50 p-4 text-xs text-teal-950">
             <p className="font-bold">
-              تم توليد {pdfRes.generated} تقرير PDF لشهر {pdfRes.month} — كل تقرير يُضاف صفحة
-              جديدة داخل ملف الطالب نفسه، والرابط ثابت في الشيت.
+              تم توليد {pdfRes.generated} تقرير PDF لشهر {monthLabelAr(pdfRes.month)} — كل تقرير يُضاف صفحة
+              جديدة داخل ملف الطالب نفسه، والرابط ثابت في جدول البيانات.
             </p>
             <ul className="mt-2 space-y-1">
               {pdfRes.reports.map((r) => (
@@ -438,7 +439,7 @@ export function GoogleSheetsPage({
                      className="font-bold text-teal-800 underline ltr-num">
                     {r.student_id}
                   </a>{" "}
-                  — خطورة {r.risk_percent.toFixed(1)}% ({r.risk_level})
+                  — خطورة {riskLabelAr(r.risk_level)} ({r.risk_percent.toFixed(1)}%)
                   {r.ai_used ? " — نص بالذكاء الاصطناعي" : " — نص قالب احتياطي"}
                 </li>
               ))}
@@ -455,9 +456,10 @@ export function GoogleSheetsPage({
           <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs">
             <div className="flex flex-wrap items-center gap-2 font-bold text-zinc-900">
               <CheckCircle2 className="h-4 w-4 text-emerald-800" />
-              <span>الوضع المكتشف: {status.mode === "credentialed" ? "ربط حي (Credentialed)" : "الوضع المحلي البديل (Local Fallback)"}</span>
-              <span className="rounded bg-slate-200 px-2 py-0.5 ltr-num">
-                gspread={String(status.gspread_installed)} | creds={String(status.credentials_configured)}
+              <span>الوضع المكتشف: {modeLabelAr(status.mode)}</span>
+              <span className="rounded bg-slate-200 px-2 py-0.5">
+                مكتبة الربط متوفرة: {booleanLabelAr(status.gspread_installed)} | الاعتماد مضبوط:{" "}
+                {booleanLabelAr(status.credentials_configured)}
               </span>
             </div>
             <p className="mt-1 text-slate-700">{status.message_ar}</p>
@@ -468,10 +470,10 @@ export function GoogleSheetsPage({
       {/* Local CSV/Excel Fallback Upload */}
       <div className="editorial-card p-6">
         <h3 className="text-base font-extrabold text-zinc-900">
-          استيراد ملف مُصدّر من Google Sheets (CSV / Excel Fallback)
+          استيراد ملف مُصدّر من جداول بيانات جوجل (البديل المحلي)
         </h3>
         <p className="mt-1 text-xs text-slate-600">
-          إذا قمت بتنزيل جدولك من Google Sheets بصيغة CSV أو XLSX، ارفعه هنا ليتم فحصه وتقييمه وإضافته فوراً إلى الدفعة النشطة.
+          إذا نزّلت جدولك من جداول بيانات جوجل بصيغة CSV أو XLSX، فارفعه هنا لفحصه وتقييمه وإضافته فورًا إلى الدفعة النشطة.
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <input
@@ -492,9 +494,9 @@ export function GoogleSheetsPage({
 
         {importRes && (
           <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs text-emerald-900">
-            تم استيراد <strong className="ltr-num">{importRes.rows_imported}</strong> صف بنجاح (الوضع:{" "}
-            <code className="ltr-num">{importRes.mode}</code> — المصدر:{" "}
-            <code className="ltr-num">{importRes.source_format}</code>) وإضافتها إلى الدفعة النشطة.
+            تم استيراد <strong className="ltr-num">{importRes.rows_imported}</strong> صف بنجاح
+            (الوضع: {modeLabelAr(importRes.mode)} — المصدر: {modeLabelAr(importRes.source_format)})
+            وإضافتها إلى الدفعة النشطة.
           </div>
         )}
       </div>
@@ -504,9 +506,10 @@ export function GoogleSheetsPage({
         <div className="rounded-2xl border border-emerald-200/80 bg-white p-6 shadow-sm">
           <h3 className="text-base font-extrabold text-zinc-900">ملخص المزامنة والتصدير</h3>
           <p className="mt-1 text-xs text-slate-700">{exportRes.message_ar}</p>
-          <div className="mt-2 text-xs text-slate-600 ltr-num">
-            Rows Synced: {exportRes.rows_synced} | Worksheet: {exportRes.worksheet_name} | Mode:{" "}
-            {exportRes.mode}
+          <div className="mt-2 text-xs text-slate-600">
+            الصفوف المُزامنة: <span className="ltr-num">{exportRes.rows_synced}</span> | ورقة
+            العمل: <span className="ltr-num">{exportRes.worksheet_name}</span> | الوضع:{" "}
+            {modeLabelAr(exportRes.mode)}
           </div>
 
           <div className="mt-4 flex flex-wrap gap-3">
@@ -523,7 +526,7 @@ export function GoogleSheetsPage({
                 className="inline-flex items-center gap-2 rounded-xl bg-zinc-900 px-4 py-2 text-xs font-bold text-white hover:bg-zinc-950"
               >
                 <Download className="h-4 w-4" />
-                تنزيل CSV الجاهز لـ Google Sheets
+                تنزيل ملف CSV الجاهز لجداول بيانات جوجل
               </button>
             )}
 
@@ -540,7 +543,7 @@ export function GoogleSheetsPage({
                 className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-800"
               >
                 <Download className="h-4 w-4" />
-                تنزيل Excel (.xlsx)
+                تنزيل ملف إكسل (.xlsx)
               </button>
             )}
           </div>

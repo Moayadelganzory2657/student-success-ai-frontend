@@ -9,6 +9,47 @@ import {
 import { APIClientError, apiClient } from "../api/client";
 import type { CourseAlignmentResponse, SourcesManifestResponse } from "../types/api";
 
+const CONCEPTS_AR: Record<string, string> = {
+  "Hybrid Cloud": "السحابة الهجينة",
+  "PaaS/SaaS": "منصة وبرمجيات سحابية",
+  "Cost Efficiency (CAPEX to OPEX)": "كفاءة التكلفة (من نفقات رأسمالية إلى تشغيلية)",
+  Scalability: "قابلية التوسع",
+  "Cloud Security & Multi-Tenant Isolation": "أمن السحابة وعزل المستأجرين المتعددين",
+  "Big Data 3Vs (Volume, Variety, Velocity)": "أبعاد البيانات الضخمة الثلاثة (الحجم والتنوع والسرعة)",
+  "Real-Time Risk Detection": "كشف الخطورة لحظيًا",
+  "Data Privacy Concerns": "مخاوف خصوصية البيانات",
+  "Human vs. Machine Intelligence": "ذكاء الإنسان مقابل ذكاء الآلة",
+  "Human-in-the-Loop (HITL)": "الإنسان في الحلقة",
+  "Narrow/Weak AI (Rule-Based + Data-Driven)": "ذكاء اصطناعي ضيق (قاعدي ومبني على البيانات)",
+  "Limited Memory AI": "ذكاء الذاكرة المحدودة",
+  "Theory of Mind Gap (Emotional & Social Context)": "فجوة فهم العقول (السياق العاطفي والاجتماعي)",
+  "Generative AI (Report Drafting)": "ذكاء اصطناعي توليدي (صياغة التقارير)",
+  "Utility-Based Agents (Asymmetric Risk Thresholds)": "وكلاء قائمون على المنفعة (عتبات خطورة غير متماثلة)",
+  "Learning Agents (4 Components: Learning, Performance, Critic, Problem Generator)":
+    "وكلاء متعلمون (التعلم والأداء والناقد ومولّد المشكلات)",
+  "Learning Agentic AI (Planning + Execution + Learning Units)":
+    "ذكاء اصطناعي وكيلي تعلّمي (التخطيط والتنفيذ والتعلّم)",
+  "Deliberative & Reflective Agents": "وكلاء تأمليون ومدروسون",
+  "Collaborative Multi-Agent Coordination": "تنسيق تعاوني متعدد الوكلاء",
+  "Targeted Segmentation vs. Mass Approach": "التقسيم المستهدف مقابل النهج الشامل",
+  "Strategic IT Survival & PDPL Compliance": "البقاء الاستراتيجي لتقنية المعلومات والامتثال لحماية البيانات",
+  "Social Work + MBA Interdisciplinary Synthesis": "تكامل الخدمة الاجتماعية وإدارة الأعمال",
+  "Cloud Cost/Speed/Scalability": "تكلفة السحابة وسرعتها وقابليتها للتوسع",
+  "Digital Transformation Value Creation": "خلق القيمة بالتحول الرقمي",
+  "Multi-Tenant Isolation & Security": "عزل المستأجرين المتعددين وأمنهم",
+  "Learning Agentic AI (Planning, Execution, Learning)": "ذكاء اصطناعي وكيلي تعلّمي (تخطيط وتنفيذ وتعلّم)",
+  "B.A. Social Work + MBA Profile": "ملف بكالوريوس الخدمة الاجتماعية وماجستير إدارة الأعمال",
+  "CRM-Style Student Retention Pipeline": "مسار احتفاظ بالطلاب بأسلوب إدارة علاقات العملاء",
+  "Virtual Isolation & Encryption (PDPL)": "العزل الافتراضي والتشفير (حماية البيانات الشخصية)",
+  "3-Unit Learning Agentic AI (Planning / Execution / Learning)":
+    "ذكاء اصطناعي وكيلي تعلّمي بثلاث وحدات (تخطيط وتنفيذ وتعلّم)",
+  "Reducing Operational Waste & Routine Burden": "تقليل الهدر التشغيلي والعبء الروتيني",
+};
+
+function conceptLabelAr(concept: string): string {
+  return CONCEPTS_AR[concept] ?? concept;
+}
+
 export function AlignmentSourcesPage() {
   const [alignment, setAlignment] = useState<CourseAlignmentResponse | null>(null);
   const [sources, setSources] = useState<SourcesManifestResponse | null>(null);
@@ -109,12 +150,12 @@ export function AlignmentSourcesPage() {
                       key={c}
                       className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-emerald-900 border border-emerald-200/80"
                     >
-                      {c}
+                      {conceptLabelAr(c)}
                     </span>
                   ))}
                 </div>
                 <div className="mt-2 text-[11px] text-slate-500 ltr-num">
-                  Refs: {item.slide_or_question_refs.join(" | ")}
+                  المراجع: {item.slide_or_question_refs.join(" | ")}
                 </div>
               </div>
             ))}
@@ -134,7 +175,7 @@ export function AlignmentSourcesPage() {
                 </h2>
               </div>
               <p className="mt-1 text-xs text-slate-600">
-                إجمالي الكتب المحملة والمفحوصة بـ SHA-256:{" "}
+                إجمالي الكتب المحملة والمفحوصة ببصمة التحقق SHA-256:{" "}
                 <strong className="ltr-num">{sources.total_sources}</strong> (الخدمة الاجتماعية:{" "}
                 <strong className="ltr-num">{sources.social_work_count}</strong> | علم النفس السلوكي:{" "}
                 <strong className="ltr-num">{sources.behavioral_psychology_count}</strong>)

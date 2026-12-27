@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { BarChart3 } from "lucide-react";
 import { StatusPill, studentClass } from "./widgets";
 import type { CohortStudentItem } from "../types/api";
+import { classLabelAr, isRiskLevel } from "../lib/arabic";
 
 interface ClassRow {
   className: string;
@@ -29,9 +30,9 @@ export function ClassComparison({ cohortStudents }: { cohortStudents: CohortStud
         count: students.length,
         avgRisk:
           students.reduce((sum, s) => sum + s.risk_percent, 0) / Math.max(1, students.length),
-        high: students.filter((s) => s.risk_level === "High").length,
-        medium: students.filter((s) => s.risk_level === "Medium").length,
-        low: students.filter((s) => s.risk_level === "Low").length,
+        high: students.filter((s) => isRiskLevel(s.risk_level, "High")).length,
+        medium: students.filter((s) => isRiskLevel(s.risk_level, "Medium")).length,
+        low: students.filter((s) => isRiskLevel(s.risk_level, "Low")).length,
       }))
       .sort((a, b) => b.avgRisk - a.avgRisk);
   }, [cohortStudents]);
@@ -52,7 +53,7 @@ export function ClassComparison({ cohortStudents }: { cohortStudents: CohortStud
         {rows.map((row) => (
           <div key={row.className} className="flex items-center gap-3">
             <span className="w-24 shrink-0 truncate text-sm font-extrabold text-navy-900">
-              {row.className}
+              {classLabelAr(row.className)}
             </span>
             <div className="h-4 flex-1 overflow-hidden rounded-full bg-slate-100">
               <div
@@ -88,7 +89,7 @@ export function ClassComparison({ cohortStudents }: { cohortStudents: CohortStud
           <tbody>
             {rows.map((row) => (
               <tr key={row.className} className="border-b border-slate-100 last:border-0">
-                <td className="px-4 py-2.5 font-extrabold text-navy-900">{row.className}</td>
+                <td className="px-4 py-2.5 font-extrabold text-navy-900">{classLabelAr(row.className)}</td>
                 <td className="px-4 py-2.5 font-bold ltr-num">{row.count}</td>
                 <td className="px-4 py-2.5 font-bold ltr-num">{row.avgRisk.toFixed(1)}%</td>
                 <td className="px-4 py-2.5">

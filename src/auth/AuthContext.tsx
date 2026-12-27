@@ -8,16 +8,12 @@ import {
   type ReactNode,
 } from "react";
 import { AUTH_TOKEN_STORAGE_KEY } from "../api/client";
-import type { AuthUser, UserRole } from "../types/api";
+import type { AuthUser } from "../types/api";
+import { ROLE_LABELS_AR } from "../lib/arabic";
 
 const USER_STORAGE_KEY = "rs_auth_user";
 
-export const ROLE_LABELS_AR: Record<UserRole, string> = {
-  admin: "إدارة المدرسة",
-  teacher: "معلم",
-  counselor: "مرشد طلابي",
-  parent: "ولي أمر",
-};
+export { ROLE_LABELS_AR };
 
 interface AuthContextValue {
   user: AuthUser | null;
@@ -114,6 +110,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error("useAuth must be used inside <AuthProvider>");
+  if (!ctx) throw new Error("يجب استخدام سياق المصادقة داخل مزود المصادقة");
   return ctx;
 }

@@ -11,12 +11,13 @@ import {
   Minus,
 } from "lucide-react";
 import { RiskBadge } from "./RiskBadge";
+import { classLabelAr, isRiskLevel, subjectLabelAr } from "../lib/arabic";
 import type { CohortStudentItem } from "../types/api";
 
 /* ChatGPT visual widgets, implemented literally:
    KPI cards (pill badge top-left, icon in pale teal rounded square top-right,
    large bold navy number, muted label, progress bar), executive-summary 2x2
-   pastel tiles, Student Success Center, student table with photo+name. */
+   pastel tiles, Sanad Success Center, student table with photo+name. */
 
 export function studentName(st: CohortStudentItem): string {
   const raw = st.raw_payload ?? {};
@@ -166,8 +167,8 @@ export function changeDelta(st: CohortStudentItem): number | null {
 }
 
 export function planStatus(st: CohortStudentItem): { label: string; tone: PillTone } {
-  if (st.risk_level === "High") return { label: "قيد التنفيذ", tone: "amber" };
-  if (st.risk_level === "Medium") return { label: "تحتاج مراجعة", tone: "lavender" };
+  if (isRiskLevel(st.risk_level, "High")) return { label: "قيد التنفيذ", tone: "amber" };
+  if (isRiskLevel(st.risk_level, "Medium")) return { label: "تحتاج مراجعة", tone: "lavender" };
   return { label: "متابعة دورية", tone: "mint" };
 }
 
@@ -185,7 +186,7 @@ export function StudentTable({
   if (!students.length) {
     return (
       <div className="rounded-card border border-dashed border-[#e5eaf1] bg-white p-8 text-center text-sm text-[#64748b]">
-        لا يوجد طلاب مطابقون بعد — استورد من Google Sheets أو أدخل بيانات طالب.
+        لا يوجد طلاب مطابقون بعد — استورد من جداول بيانات جوجل أو أدخل بيانات طالب.
       </div>
     );
   }
@@ -222,13 +223,13 @@ export function StudentTable({
                       <span className="block truncate font-bold text-[#172033]">
                         {studentName(st)}
                       </span>
-                      <span className="block text-[11px] text-[#64748b]">{st.subject}</span>
+                      <span className="block text-[11px] text-[#64748b]">{subjectLabelAr(st.subject)}</span>
                     </span>
                   </span>
                 </td>
                 <td className="px-4 py-3 font-semibold text-navy-900 ltr-num">{st.student_id}</td>
                 <td className="px-4 py-3">
-                  <StatusPill tone="slate">{studentClass(st)}</StatusPill>
+                  <StatusPill tone="slate">{classLabelAr(studentClass(st))}</StatusPill>
                 </td>
                 <td className="px-4 py-3 font-bold ltr-num">
                   {avg !== null ? `${avg}%` : "—"}
@@ -297,7 +298,7 @@ export interface SuccessCenterData {
   total: number;
 }
 
-/** Student Success Center: 4 KPI numbers + "ماذا يحتاج النظام اليوم؟" rows
+/** Sanad Success Center: 4 KPI numbers + "ماذا يحتاج النظام اليوم؟" rows
  *  with urgent / scheduled / completed pills (real counts from cohort). */
 export function StudentSuccessCenter({
   data,
@@ -339,7 +340,7 @@ export function StudentSuccessCenter({
     {
       icon: <CheckCircle2 className="h-5 w-5 text-emerald-600" />,
       title: "مزامنة البيانات",
-      desc: `آخر تحديث لبيانات ${data.total} طالبًا من Google Sheets`,
+      desc: `آخر تحديث لبيانات ${data.total} طالبًا من جداول بيانات جوجل`,
       pill: "مكتمل",
       tone: "mint",
       tab: "sheets",
@@ -350,7 +351,7 @@ export function StudentSuccessCenter({
       <div className="flex items-center justify-between bg-navy-900 px-5 py-4 text-white">
         <div>
           <h3 className="text-base font-extrabold">مركز نجاح الطالب</h3>
-          <p className="text-xs text-slate-300">Student Success Center — ما يحتاجه النظام اليوم</p>
+          <p className="text-xs text-slate-300">ما يحتاجه النظام اليوم لمتابعة الطلاب</p>
         </div>
         <StatusPill tone="mint">مباشر</StatusPill>
       </div>
@@ -401,7 +402,7 @@ export function ProgressChart({
   if (points.length < 2) {
     return (
       <div className="rounded-2xl bg-[#f5f7fb] p-4 text-sm text-[#64748b] ring-1 ring-[#e5eaf1]">
-        يظهر رسم التقدم بعد توفر قياسين على الأقل (G1 ثم G2 أو تقارير شهرية متتالية).
+        يظهر رسم التقدم بعد توفر قياسين على الأقل (الفترة الأولى ثم الثانية، أو تقارير شهرية متتالية).
       </div>
     );
   }
@@ -427,11 +428,11 @@ export function ProgressChart({
             </g>
           );
         })}
-        <path d={path} fill="none" stroke="#0d9488" strokeWidth="3" strokeLinecap="round" />
+        <path d={path} fill="none" stroke="#18a6a0" strokeWidth="3" strokeLinecap="round" />
         {coords.map((c) => (
           <g key={c.label}>
-            <circle cx={c.x} cy={c.y} r="5" fill="#091830" stroke="#fff" strokeWidth="2" />
-            <text x={c.x} y={c.y - 12} textAnchor="middle" fontSize="12" fontWeight="700" fill="#091830">
+            <circle cx={c.x} cy={c.y} r="5" fill="#102b55" stroke="#fff" strokeWidth="2" />
+            <text x={c.x} y={c.y - 12} textAnchor="middle" fontSize="12" fontWeight="700" fill="#102b55">
               {c.value}%
             </text>
             <text x={c.x} y={height - 10} textAnchor="middle" fontSize="11" fill="#64748b">

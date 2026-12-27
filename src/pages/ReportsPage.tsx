@@ -22,6 +22,7 @@ import type {
   ReportGenerationResponse,
   SinglePredictionResponse,
 } from "../types/api";
+import { fallbackReasonAr, isRiskLevel, modeLabelAr, modelLabelAr, providerLabelAr } from "../lib/arabic";
 
 interface ReportsPageProps {
   activeHorizon: HorizonType;
@@ -145,12 +146,12 @@ export function ReportsPage({
                 tone: "blue",
               },
               {
-                value: String(customCohort.filter((s) => s.risk_level === "Low").length),
+                value: String(customCohort.filter((s) => isRiskLevel(s.risk_level, "Low")).length),
                 label: "طلاب بخطورة منخفضة",
                 tone: "mint",
               },
               {
-                value: String(customCohort.filter((s) => s.risk_level === "High").length),
+                value: String(customCohort.filter((s) => isRiskLevel(s.risk_level, "High")).length),
                 label: "طلاب بخطورة عالية",
                 tone: "cream",
               },
@@ -180,7 +181,7 @@ export function ReportsPage({
               }}
               className="rounded-btn border border-[#e5eaf1] bg-white px-3 py-1.5 text-xs font-bold text-navy-900 hover:border-teal-600 disabled:opacity-60"
             >
-              {qualityLoading ? "جارٍ الفحص…" : "فحص سجلات الشيت"}
+              {qualityLoading ? "جارٍ الفحص…" : "فحص سجلات جدول البيانات"}
             </button>
           </div>
           {quality ? (
@@ -195,7 +196,7 @@ export function ReportsPage({
             </>
           ) : (
             <p className="text-sm leading-relaxed text-[#64748b]">
-              يفحص الدرجات المفقودة والتكرارات والتعارضات في سجلات Google Sheets ويطلب
+              يفحص الدرجات المفقودة والتكرارات والتعارضات في سجلات جداول بيانات جوجل ويطلب
               المراجعة قبل تحليل الذكاء الاصطناعي.
             </p>
           )}
@@ -209,12 +210,12 @@ export function ReportsPage({
               استوديو التقارير الإدارية والتخصصية بالذكاء الاصطناعي
             </h2>
             <p className="mt-1 text-xs text-slate-600">
-              يدعم التشغيل عبر مفتاح API (OpenAI / Gemini / Anthropic / OpenAI-Compatible) أو البديل المحلي الذكي بدون أي مفاتيح، مع تنقية PDPL تلقائية قبل إرسال أي بيانات خارجية.
+              يدعم التشغيل عبر مفتاح ربط لمزود خارجي (OpenAI أو Gemini أو Anthropic أو مزود متوافق مع OpenAI) أو البديل المحلي الذكي بدون أي مفاتيح، مع تنقية تلقائية للبيانات الشخصية قبل إرسال أي بيانات خارجية.
             </p>
           </div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800">
             <Lock className="h-3.5 w-3.5" />
-            مفتاح API بالذاكرة فقط (لا يُحفظ في المتصفح أو القرص)
+            مفتاح الربط في الذاكرة فقط (لا يُحفظ في المتصفح أو القرص)
           </span>
         </div>
 
@@ -239,7 +240,7 @@ export function ReportsPage({
               onChange={(e) => setLanguage(e.target.value as LanguageType)}
               className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-emerald-800 focus:outline-none"
             >
-              <option value="ar">العربية التنفيذية (RTL)</option>
+              <option value="ar">العربية التنفيذية (من اليمين إلى اليسار)</option>
               <option value="bilingual">ثنائي اللغة (عربي + إنجليزي)</option>
             </select>
           </div>
@@ -261,7 +262,7 @@ export function ReportsPage({
                   ? `الطالب ${activePrediction?.student_id}`
                   : resolvedScope === "lifted_cohort"
                   ? `الدفعة النشطة (${customCohort.length})`
-                  : "العينة المرجعية UCI"}
+                  : "العينة المرجعية"}
                 )
               </option>
               {activePrediction && (
@@ -274,7 +275,7 @@ export function ReportsPage({
                   الدفعة النشطة المدخلة/المستوردة ({customCohort.length} طالب)
                 </option>
               )}
-              <option value="sample">العينة المرجعية الكاملة (1,044 سجل PoC)</option>
+              <option value="sample">العينة المرجعية الكاملة لإثبات المفهوم (1044 سجلًا)</option>
             </select>
           </div>
         </div>
@@ -293,17 +294,17 @@ export function ReportsPage({
                 onChange={(e) => setProvider(e.target.value as AIProviderType)}
                 className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs focus:border-emerald-800 focus:outline-none"
               >
-                <option value="local_fallback">التشغيل المحلي الذكي (بدون مفتاح API)</option>
+                <option value="local_fallback">التشغيل المحلي الذكي (بدون مفتاح ربط)</option>
                 <option value="openai">OpenAI (GPT)</option>
                 <option value="gemini">Google Gemini</option>
                 <option value="anthropic">Anthropic Claude</option>
-                <option value="openai_compatible">OpenAI-Compatible Endpoint</option>
+                <option value="openai_compatible">نقطة نهاية متوافقة مع OpenAI</option>
               </select>
             </div>
 
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                مفتاح API (بالذاكرة فقط)
+                مفتاح الربط (في الذاكرة فقط)
               </label>
               <input
                 type="password"
@@ -330,7 +331,7 @@ export function ReportsPage({
 
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Base URL (للمتوافق مع OpenAI)
+                عنوان الأساس (للمزود المتوافق مع OpenAI)
               </label>
               <input
                 type="text"
@@ -379,7 +380,7 @@ export function ReportsPage({
             className="inline-flex items-center gap-2 rounded-xl border border-zinc-900 bg-white px-4 py-2.5 text-sm font-bold text-zinc-900 hover:bg-stone-50 disabled:opacity-60 transition"
           >
             <Bot className="h-4 w-4" />
-            توليد فوري بالبديل المحلي (بدون API)
+            توليد فوري بالبديل المحلي (بدون مزود خارجي)
           </button>
         </div>
         ) : (
@@ -397,13 +398,14 @@ export function ReportsPage({
             <div className="flex flex-wrap items-center gap-2">
               <FileText className="h-5 w-5 text-zinc-900" />
               <span className="text-base font-extrabold text-zinc-900">معاينة التقرير المُنشأ</span>
-              <span className="rounded-full bg-emerald-50/70 px-2.5 py-0.5 text-xs font-bold text-emerald-900 ltr-num">
-                {report.generation_mode} | {report.provider_used} ({report.model_used})
+              <span className="rounded-full bg-emerald-50/70 px-2.5 py-0.5 text-xs font-bold text-emerald-900">
+                {modeLabelAr(report.generation_mode)} | {providerLabelAr(report.provider_used)} (
+                {modelLabelAr(report.model_used)})
               </span>
               {report.pdpl_sanitized && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-800">
                   <ShieldCheck className="h-3.5 w-3.5" />
-                  PDPL Sanitized
+                  منقّى وفق نظام حماية البيانات الشخصية
                 </span>
               )}
             </div>
@@ -425,7 +427,7 @@ export function ReportsPage({
 
           {report.fallback_reason && (
             <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-              ملاحظة التحويل للبديل المحلي: {report.fallback_reason}
+              ملاحظة التحويل للبديل المحلي: {fallbackReasonAr(report.fallback_reason)}
             </div>
           )}
 

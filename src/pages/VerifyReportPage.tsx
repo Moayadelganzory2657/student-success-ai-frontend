@@ -1,26 +1,12 @@
 import { useEffect, useState } from "react";
-import { BadgeCheck, BadgeX, GraduationCap, SearchCheck } from "lucide-react";
+import { BadgeCheck, BadgeX, SearchCheck } from "lucide-react";
 import { APIClientError, apiClient } from "../api/client";
 import type { ReportVerifyResponse } from "../types/api";
-
-const STATUS_LABELS: Record<string, string> = {
-  issued: "صادر ومعتمد",
-  valid: "ساري",
-  active: "ساري",
-  revoked: "ملغي",
-  superseded: "استُبدل بتقرير أحدث",
-  expired: "منتهي",
-};
+import { formatDateAr, monthLabelAr, statusLabelAr } from "../lib/arabic";
+import { LogoLockup } from "../components/Logo";
 
 function formatDate(value?: string | null): string {
-  if (!value) return "—";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleDateString("ar-SA", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
+  return formatDateAr(value);
 }
 
 /** Public report verification (#/verify/:reportNumber) — no login, and the
@@ -33,7 +19,7 @@ export function VerifyReportPage({ reportNumber }: { reportNumber: string }) {
   const [error, setError] = useState<string | null>(null);
 
   const check = async (number: string) => {
-    const clean = number.trim();
+    const clean = number.trim().toUpperCase();
     if (!clean) {
       setError("أدخل رقم التقرير المطبوع على التقرير.");
       return;
@@ -68,14 +54,12 @@ export function VerifyReportPage({ reportNumber }: { reportNumber: string }) {
   }, [reportNumber]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#F5F7FB] px-4 py-10">
+    <div className="flex min-h-screen items-center justify-center bg-[#F7F9FC] px-4 py-10">
       <div className="w-full max-w-md">
         <div className="mb-6 text-center">
-          <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl bg-gradient-to-br from-navy-900 to-teal-600 text-white shadow-lift">
-            <GraduationCap className="h-9 w-9" />
-          </span>
-          <h1 className="mt-4 text-2xl font-extrabold text-navy-900">مدارس الرياض</h1>
-          <p className="mt-1 text-sm text-[#64748b]">التحقق من صحة تقارير نجاح الطلاب</p>
+          <h1 className="sr-only">سند — التحقق من صحة التقرير</h1>
+          <LogoLockup centered markClassName="h-20 w-20" nameClassName="text-4xl" />
+          <p className="mt-2 text-sm text-[#64748b]">التحقق من صحة تقارير نجاح الطلاب</p>
         </div>
 
         <section className="editorial-card p-6">
@@ -93,7 +77,7 @@ export function VerifyReportPage({ reportNumber }: { reportNumber: string }) {
                 dir="ltr"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="RSA-YYYYMM-STUXXXX-0000"
+                placeholder="SND-YYYYMM-STUXXXX-0000"
                 aria-label="رقم التقرير"
                 className="w-full rounded-btn border border-[#e5eaf1] bg-white px-3 py-3 text-left text-sm font-bold outline-none transition focus:border-teal-600 ltr-num"
               />
@@ -142,7 +126,7 @@ export function VerifyReportPage({ reportNumber }: { reportNumber: string }) {
                 <dl className="mt-4 space-y-2 text-right text-sm">
                   <div className="flex items-center justify-between rounded-btn bg-white/70 px-3 py-2">
                     <dt className="font-bold text-[#64748b]">شهر التقرير</dt>
-                    <dd className="font-extrabold text-navy-900 ltr-num">{result.month ?? "—"}</dd>
+                    <dd className="font-extrabold text-navy-900">{monthLabelAr(result.month)}</dd>
                   </div>
                   <div className="flex items-center justify-between rounded-btn bg-white/70 px-3 py-2">
                     <dt className="font-bold text-[#64748b]">تاريخ الإصدار</dt>
@@ -151,7 +135,7 @@ export function VerifyReportPage({ reportNumber }: { reportNumber: string }) {
                   <div className="flex items-center justify-between rounded-btn bg-white/70 px-3 py-2">
                     <dt className="font-bold text-[#64748b]">الحالة</dt>
                     <dd className="font-extrabold text-navy-900">
-                      {result.status ? STATUS_LABELS[result.status] ?? result.status : "صادر ومعتمد"}
+                      {result.status ? statusLabelAr(result.status) : "صادر ومعتمد"}
                     </dd>
                   </div>
                 </dl>
@@ -159,7 +143,7 @@ export function VerifyReportPage({ reportNumber }: { reportNumber: string }) {
               {!result.valid && (
                 <p className="mt-2 text-sm leading-relaxed text-rose-700">
                   تأكد من رقم التقرير كما هو مطبوع (بما فيه الشرطات)، أو تواصل مع إدارة
-                  المدرسة للتحقق.
+                  نظام سند للتحقق.
                 </p>
               )}
             </div>
@@ -167,7 +151,7 @@ export function VerifyReportPage({ reportNumber }: { reportNumber: string }) {
 
           <p className="mt-4 text-center text-xs leading-relaxed text-[#64748b]">
             صفحة التحقق لا تعرض أي بيانات عن الطالب — تؤكد فقط أن التقرير صادر من
-            نظام مدارس الرياض.
+            نظام سند.
           </p>
         </section>
       </div>
