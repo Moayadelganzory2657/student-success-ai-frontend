@@ -1,12 +1,44 @@
 import { useEffect, useState } from "react";
-import { Bot, ServerCog, Settings, ShieldCheck } from "lucide-react";
-import { API_BASE_URL, apiClient } from "../api/client";
+import { Bot, CalendarClock, Download, ServerCog, Settings, ShieldCheck } from "lucide-react";
+import { API_BASE_URL, APIClientError, apiClient } from "../api/client";
+import { currentMonth } from "../components/SubjectGrades";
+import { useInstallPrompt } from "../pwa";
 import { StatusPill } from "../components/widgets";
 import type { AiStatusResponse, HealthResponse, SheetsStatusResponse } from "../types/api";
 
 /** Settings (sidebar proposal): system status, AI status, sheets status.
  *  Read-only diagnostics; secrets are never shown. */
-export function SettingsPage() {
+export function SettingsPage({ canRunMonthly = true }: { canRunMonthly?: boolean }) {
+  const { canInstall, isInstalled, promptInstall } = useInstallPrompt();
+  const [runMonth, setRunMonth] = useState(currentMonth());
+  const [runOffset, setRunOffset] = useState(0);
+  const [runLimit, setRunLimit] = useState(50);
+  const [runBusy, setRunBusy] = useState(false);
+  const [runSummary, setRunSummary] = useState<Record<string, unknown> | null>(null);
+  const [runError, setRunError] = useState<string | null>(null);
+
+  const runMonthly = async () => {
+    if (
+      !window.confirm(
+        `تشغيل الدورة الشهرية لشهر ${runMonth} (من ${runOffset}، بحد ${runLimit} طالبًا)؟ قد يُولّد التقارير الشهرية ويرسلها حسب إعدادات الخادم.`
+      )
+    ) {
+      return;
+    }
+    setRunBusy(true);
+    setRunError(null);
+    setRunSummary(null);
+    try {
+      setRunSummary(await apiClient.monthlyRun(runMonth, runOffset, runLimit));
+    } catch (err) {
+      setRunError(
+        err instanceof APIClientError ? err.messageAr : "تعذر تشغيل الدورة الشهرية من الخادم."
+      );
+    } finally {
+      setRunBusy(false);
+    }
+  };
+
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [ai, setAi] = useState<AiStatusResponse | null>(null);
   const [sheets, setSheets] = useState<SheetsStatusResponse | null>(null);
@@ -89,6 +121,130 @@ export function SettingsPage() {
         <p className="mt-3 text-xs text-[#64748b]">
           عنوان API: <span className="ltr-num font-semibold">{API_BASE_URL}</span>
         </p>
+      </section>
+
+      {canRunMonthly && (
+        <section className="editorial-card p-5">
+          <h3 className="mb-1 flex items-center gap-2 text-base font-extrabold text-navy-900">
+            <CalendarClock className="h-5 w-5 text-teal-600" /> الدورة الشهرية للتقارير
+          </h3>
+          <p className="mb-4 text-sm leading-relaxed text-[#64748b]">
+            تشغيل توليد/إرسال تقارير الشهر دفعة واحدة. استخدم الإزاحة والحد لتقسيم
+            الدفعة الكبيرة على مرات (مثال: 0 ثم 50 ثم 100).
+          </p>
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="text-sm font-bold text-[#172033]">
+              الشهر
+              <input
+                type="month"
+                value={runMonth}
+                onChange={(e) => setRunMonth(e.target.value || currentMonth())}
+                aria-label="شهر الدورة الشهرية"
+                className="mt-1 block rounded-btn border border-[#e5eaf1] bg-white px-3 py-2.5 text-sm font-bold text-navy-900 outline-none focus:border-teal-600 ltr-num"
+              />
+            </label>
+            <label className="text-sm font-bold text-[#172033]">
+              الإزاحة (offset)
+              <input
+                type="number"
+                min={0}
+                value={runOffset}
+                onChange={(e) => setRunOffset(Math.max(0, Number(e.target.value) || 0))}
+                aria-label="إزاحة الدورة الشهرية"
+                className="mt-1 block w-28 rounded-btn border border-[#e5eaf1] bg-white px-3 py-2.5 text-sm font-bold text-navy-900 outline-none focus:border-teal-600 ltr-num"
+              />
+            </label>
+            <label className="text-sm font-bold text-[#172033]">
+              الحد (limit)
+              <input
+                type="number"
+                min={1}
+                max={500}
+                value={runLimit}
+                onChange={(e) =>
+                  setRunLimit(Math.min(500, Math.max(1, Number(e.target.value) || 1)))
+                }
+                aria-label="حد الدورة الشهرية"
+                className="mt-1 block w-28 rounded-btn border border-[#e5eaf1] bg-white px-3 py-2.5 text-sm font-bold text-navy-900 outline-none focus:border-teal-600 ltr-num"
+              />
+            </label>
+            <button
+              type="button"
+              disabled={runBusy}
+              onClick={() => void runMonthly()}
+              className="btn-primary px-5 py-2.5 text-sm font-extrabold disabled:opacity-60"
+            >
+              {runBusy ? "جارٍ التشغيل…" : "تشغيل الدورة الشهرية"}
+            </button>
+          </div>
+          {runError && (
+            <div
+              role="alert"
+              className="mt-4 rounded-btn border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-800"
+            >
+              {runError}
+            </div>
+          )}
+          {runSummary && (
+            <div className="mt-4 rounded-2xl bg-[#e6f7f1] p-4 ring-1 ring-emerald-200">
+              <p className="mb-2 text-sm font-extrabold text-emerald-900">
+                ملخص الدورة الشهرية — <span className="ltr-num">{runMonth}</span>
+              </p>
+              <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {Object.entries(runSummary)
+                  .filter(
+                    ([, v]) =>
+                      v === null || ["string", "number", "boolean"].includes(typeof v)
+                  )
+                  .map(([key, value]) => (
+                    <div key={key} className="rounded-btn bg-white/80 px-3 py-2">
+                      <dt className="text-[11px] font-bold text-[#64748b] ltr-num">{key}</dt>
+                      <dd className="truncate text-sm font-extrabold text-navy-900">
+                        {String(value ?? "—")}
+                      </dd>
+                    </div>
+                  ))}
+              </dl>
+              <details className="mt-2">
+                <summary className="cursor-pointer text-xs font-bold text-emerald-800">
+                  الملخص الكامل من الخادم
+                </summary>
+                <pre
+                  dir="ltr"
+                  className="mt-1 max-h-56 overflow-auto rounded-btn bg-white p-3 text-left text-[11px] ring-1 ring-emerald-200"
+                >
+                  {JSON.stringify(runSummary, null, 2)}
+                </pre>
+              </details>
+            </div>
+          )}
+        </section>
+      )}
+
+      <section className="editorial-card p-5">
+        <h3 className="mb-1 flex items-center gap-2 text-base font-extrabold text-navy-900">
+          <Download className="h-5 w-5 text-teal-600" /> تثبيت التطبيق (PWA)
+        </h3>
+        <p className="mb-4 text-sm leading-relaxed text-[#64748b]">
+          ثبّت النظام على هاتفك أو جهازك لفتحه كتطبيق مستقل. لا تُحفظ بيانات الطلاب
+          أو جلسة الدخول في ذاكرة التطبيق دون اتصال.
+        </p>
+        {isInstalled ? (
+          <StatusPill tone="mint">التطبيق مثبّت على هذا الجهاز</StatusPill>
+        ) : canInstall ? (
+          <button
+            type="button"
+            onClick={() => void promptInstall()}
+            className="btn-primary px-5 py-2.5 text-sm font-extrabold"
+          >
+            <Download className="ml-1 inline h-4 w-4" /> تثبيت التطبيق
+          </button>
+        ) : (
+          <p className="text-sm text-[#64748b]">
+            زر التثبيت يظهر عندما يدعمه المتصفح — أو من قائمة المتصفح اختر «تثبيت
+            التطبيق» / «إضافة إلى الشاشة الرئيسية».
+          </p>
+        )}
       </section>
 
       <section className="editorial-card p-5">

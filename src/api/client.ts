@@ -25,7 +25,25 @@ import type {
   AiStatusResponse,
   ClassSummaryStructuredResponse,
   DataQualityResponse,
+  AskResponse,
+  InterventionRow,
+  MonthlyRunSummary,
+  ReportVerifyResponse,
+  RequestCodeResponse,
+  SubjectGradeRow,
+  VerifyCodeResponse,
 } from "../types/api";
+
+/** sessionStorage key shared with AuthContext (kept here to avoid a cycle). */
+export const AUTH_TOKEN_STORAGE_KEY = "rs_auth_token";
+
+export function getStoredAuthToken(): string {
+  try {
+    return sessionStorage.getItem(AUTH_TOKEN_STORAGE_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
 
 const RAW_BASE_URL =
   (import.meta.env.VITE_API_BASE_URL as string | undefined) || "http://localhost:8000";
@@ -37,10 +55,23 @@ export const API_BASE_URL = RAW_BASE_URL.replace(/\/+$/, "");
 const API_KEY = (import.meta.env.VITE_API_KEY as string | undefined) || "";
 
 function withApiKey(init?: RequestInit): RequestInit {
-  if (!API_KEY) return init ?? {};
   const headers = new Headers(init?.headers);
-  headers.set("X-API-Key", API_KEY);
+  if (API_KEY) headers.set("X-API-Key", API_KEY);
+  const token = getStoredAuthToken();
+  if (token) headers.set("Authorization", `Bearer ${token}`);
   return { ...init, headers };
+}
+
+/** Normalize list payloads: bare array, {rows}, {items} or a named key. */
+function normalizeRows<T>(payload: unknown, namedKey: string): T[] {
+  if (Array.isArray(payload)) return payload as T[];
+  if (payload && typeof payload === "object") {
+    const obj = payload as Record<string, unknown>;
+    for (const key of ["rows", "grades", "items", namedKey]) {
+      if (Array.isArray(obj[key])) return obj[key] as T[];
+    }
+  }
+  return [];
 }
 
 export class APIClientError extends Error {
@@ -72,17 +103,41 @@ async function requestJSON<T>(path: string, init?: RequestInit): Promise<T> {
   }
 
   if (!response.ok) {
-    let payload: Partial<APIErrorPayload> = {};
+    let payload: Partial<APIErrorPayload> & { detail?: unknown } = {};
     try {
-      payload = (await response.json()) as Partial<APIErrorPayload>;
+      payload = (await response.json()) as typeof payload;
     } catch {
       // Ignore non-JSON error body
     }
+    // FastAPI may nest the error object under `detail`
+    // (e.g. detail: {error_code: "auth_not_configured", message_ar: ...}).
+    let detailText = "";
+    let errorCode = payload.error_code || "";
+    let messageAr = payload.message_ar || "";
+    if (typeof payload.detail === "string") {
+      detailText = payload.detail;
+    } else if (payload.detail && typeof payload.detail === "object") {
+      const nested = payload.detail as Partial<APIErrorPayload>;
+      detailText = typeof nested.detail === "string" ? nested.detail : "";
+      errorCode = errorCode || nested.error_code || "";
+      messageAr = messageAr || nested.message_ar || "";
+    }
+    if (
+      response.status === 401 &&
+      getStoredAuthToken() &&
+      !path.includes("/auth/")
+    ) {
+      try {
+        window.dispatchEvent(new CustomEvent("rs-auth-expired"));
+      } catch {
+        // ignore
+      }
+    }
     throw new APIClientError(
       response.status,
-      payload.detail || `HTTP ${response.status}`,
-      payload.error_code || `HTTP_${response.status}`,
-      payload.message_ar || payload.detail || `حدث خطأ من الخادم (HTTP ${response.status}).`
+      detailText || errorCode || `HTTP ${response.status}`,
+      errorCode || `HTTP_${response.status}`,
+      messageAr || detailText || `حدث خطأ من الخادم (HTTP ${response.status}).`
     );
   }
 
@@ -289,6 +344,89 @@ export const apiClient = {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ horizon, month: month ?? null, limit: 50 }),
+    });
+  },
+
+  /* ---- Auth (email one-time code) ---- */
+  requestAuthCode(email: string): Promise<RequestCodeResponse> {
+    return requestJSON<RequestCodeResponse>("/api/v1/auth/request-code", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email }),
+    });
+  },
+
+  verifyAuthCode(email: string, code: string): Promise<VerifyCodeResponse> {
+    return requestJSON<VerifyCodeResponse>("/api/v1/auth/verify-code", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, code }),
+    });
+  },
+
+  /* ---- Public report verification (no auth, no student data) ---- */
+  verifyReport(reportNumber: string): Promise<ReportVerifyResponse> {
+    return requestJSON<ReportVerifyResponse>(
+      `/api/v1/reports/verify/${encodeURIComponent(reportNumber)}`
+    );
+  },
+
+  /* ---- Monthly run + management Q&A ---- */
+  monthlyRun(month: string, offset: number, limit: number): Promise<MonthlyRunSummary> {
+    return requestJSON<MonthlyRunSummary>("/api/v1/reports/monthly-run", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ month, offset, limit }),
+    });
+  },
+
+  async askQuestion(question: string): Promise<AskResponse> {
+    const r = await requestJSON<AskResponse & { answer_ar?: string }>("/api/v1/reports/ask", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question }),
+    });
+    return { ...r, answer: r.answer ?? r.answer_ar ?? "" };
+  },
+
+  /* ---- Interventions ---- */
+  async listInterventions(studentId: string): Promise<InterventionRow[]> {
+    const payload = await requestJSON<unknown>(
+      `/api/v1/interventions?student_id=${encodeURIComponent(studentId)}`
+    );
+    return normalizeRows<InterventionRow>(payload, "interventions");
+  },
+
+  createIntervention(payload: {
+    student_id: string;
+    action: string;
+    result?: string;
+  }): Promise<InterventionRow> {
+    return requestJSON<InterventionRow>("/api/v1/interventions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+  },
+
+  /* ---- Subject grades ---- */
+  async listSubjectGrades(studentId: string, month: string): Promise<SubjectGradeRow[]> {
+    const search = new URLSearchParams({ student_id: studentId, month });
+    const payload = await requestJSON<unknown>(`/api/v1/subject-grades?${search.toString()}`);
+    return normalizeRows<SubjectGradeRow>(payload, "subject_grades");
+  },
+
+  createSubjectGrade(payload: {
+    student_id: string;
+    month: string;
+    subject: string;
+    grade_percent: number;
+    teacher_notes?: string;
+  }): Promise<SubjectGradeRow> {
+    return requestJSON<SubjectGradeRow>("/api/v1/subject-grades", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
     });
   },
 };

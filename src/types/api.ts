@@ -557,3 +557,61 @@ export interface DataQualityResponse {
   issues: DataQualityIssue[];
   summary_ar: string;
 }
+
+/* ---- Auth / roles (backend contract, implemented in parallel) ---- */
+export type UserRole = "admin" | "teacher" | "counselor" | "parent";
+
+export interface AuthUser {
+  email: string;
+  role: UserRole;
+  name?: string | null;
+  student_id?: string | null;
+  class_name?: string | null;
+  /** Frontend-only demo session (auth backend not configured yet). */
+  demo?: boolean;
+}
+
+export interface RequestCodeResponse {
+  sent: boolean;
+}
+
+export interface VerifyCodeResponse extends AuthUser {
+  token: string;
+}
+
+/* ---- Public report verification ---- */
+export interface ReportVerifyResponse {
+  valid: boolean;
+  month?: string | null;
+  issued_at?: string | null;
+  status?: string | null;
+}
+
+/* ---- Monthly run / management Q&A ---- */
+export type MonthlyRunSummary = Record<string, unknown>;
+
+export interface AskResponse {
+  answer: string;
+  ai_used: boolean;
+  data?: unknown;
+}
+
+/* ---- Interventions & subject grades ---- */
+export interface InterventionRow {
+  id?: string | number;
+  student_id: string;
+  action: string;
+  result?: string | null;
+  created_at?: string | null;
+  created_by?: string | null;
+}
+
+export interface SubjectGradeRow {
+  id?: string | number;
+  student_id: string;
+  month: string;
+  subject: string;
+  grade_percent: number;
+  teacher_notes?: string | null;
+  created_at?: string | null;
+}

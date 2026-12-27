@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   AlertTriangle,
   BarChart3,
@@ -8,6 +8,7 @@ import {
   Users,
 } from "lucide-react";
 import { APIClientError, apiClient } from "../api/client";
+import { ClassComparison } from "../components/ClassComparison";
 import {
   KpiCard,
   StudentSuccessCenter,
@@ -28,6 +29,8 @@ interface DashboardPageProps {
   onNavigateTab: (
     tab: "entry" | "plan" | "reports" | "sheets" | "alignment" | "students"
   ) => void;
+  /** Counselor is read-only: hide write entry points. */
+  canWrite?: boolean;
 }
 
 export function DashboardPage({
@@ -36,6 +39,7 @@ export function DashboardPage({
   onInspectStudent,
   onOpenProfile,
   onNavigateTab,
+  canWrite = true,
 }: DashboardPageProps) {
   const [metrics, setMetrics] = useState<MetricsSummaryResponse | null>(null);
   const [sample, setSample] = useState<SampleStudentsResponse | null>(null);
@@ -117,13 +121,15 @@ export function DashboardPage({
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => onNavigateTab("entry")}
-              className="btn-primary px-4 py-2.5 text-sm font-bold"
-            >
-              إدخال / رفع بيانات طالب
-            </button>
+            {canWrite && (
+              <button
+                type="button"
+                onClick={() => onNavigateTab("entry")}
+                className="btn-primary px-4 py-2.5 text-sm font-bold"
+              >
+                إدخال / رفع بيانات طالب
+              </button>
+            )}
             <button
               type="button"
               onClick={() => onNavigateTab("reports")}
@@ -207,6 +213,8 @@ export function DashboardPage({
             }}
             onNavigate={(tab) => onNavigateTab(tab)}
           />
+
+          <ClassComparison cohortStudents={cohortStudents} />
 
           {/* Risk Breakdown + Model Comparison */}
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">

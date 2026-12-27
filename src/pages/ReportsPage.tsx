@@ -1,4 +1,4 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import {
   Bot,
   Download,
@@ -28,6 +28,8 @@ interface ReportsPageProps {
   activePrediction: SinglePredictionResponse | null;
   activeRawPayload: Record<string, unknown> | null;
   cohortStudents: CohortStudentItem[];
+  /** Counselor is read-only: report generation buttons are hidden. */
+  canWrite?: boolean;
 }
 
 const DEFAULT_MODELS: Record<AIProviderType, string> = {
@@ -43,6 +45,7 @@ export function ReportsPage({
   activePrediction,
   activeRawPayload,
   cohortStudents,
+  canWrite = true,
 }: ReportsPageProps) {
   const customCohort = cohortStudents.filter((s) => s.source_origin !== "sample");
 
@@ -357,6 +360,7 @@ export function ReportsPage({
           </div>
         )}
 
+        {canWrite ? (
         <div className="mt-4 flex flex-wrap gap-3">
           <button
             type="button"
@@ -378,6 +382,12 @@ export function ReportsPage({
             توليد فوري بالبديل المحلي (بدون API)
           </button>
         </div>
+        ) : (
+          <p className="mt-4 rounded-btn border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm font-semibold text-indigo-900">
+            وضع القراءة فقط (مرشد طلابي): يمكنك مراجعة المؤشرات وجودة البيانات،
+            وتوليد التقارير متاح للإدارة والمعلمين.
+          </p>
+        )}
       </div>
 
       {/* Generated Report Preview */}

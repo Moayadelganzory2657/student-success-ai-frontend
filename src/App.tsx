@@ -1,14 +1,16 @@
 import { Suspense, lazy, useEffect, useState } from "react";
 import {
-  Bell,
   BookMarked,
   Bot,
   ClipboardList,
   FileText,
+  Download,
   GraduationCap,
   LayoutDashboard,
+  LogOut,
   Menu,
   Moon,
+  Presentation,
   Search,
   Settings,
   ShieldCheck,
@@ -19,6 +21,11 @@ import {
   X,
 } from "lucide-react";
 import { API_BASE_URL, apiClient } from "./api/client";
+import { ROLE_LABELS_AR, useAuth } from "./auth/AuthContext";
+import { NotificationsCenter } from "./components/NotificationsCenter";
+import { studentClass } from "./components/widgets";
+import { useInstallPrompt } from "./pwa";
+import type { UserRole } from "./types/api";
 const AlignmentSourcesPage = lazy(() =>
   import("./pages/AlignmentSourcesPage").then((m) => ({ default: m.AlignmentSourcesPage }))
 );
@@ -49,6 +56,15 @@ const AiResultsPage = lazy(() =>
 const SettingsPage = lazy(() =>
   import("./pages/SettingsPage").then((m) => ({ default: m.SettingsPage }))
 );
+const LoginPage = lazy(() =>
+  import("./pages/LoginPage").then((m) => ({ default: m.LoginPage }))
+);
+const VerifyReportPage = lazy(() =>
+  import("./pages/VerifyReportPage").then((m) => ({ default: m.VerifyReportPage }))
+);
+const TeacherPage = lazy(() =>
+  import("./pages/TeacherPage").then((m) => ({ default: m.TeacherPage }))
+);
 import type {
   BatchPredictionResponse,
   CohortStudentItem,
@@ -61,6 +77,7 @@ import type {
 type ActiveTab =
   | "dashboard"
   | "students"
+  | "teacher"
   | "entry"
   | "ai"
   | "plan"
@@ -73,35 +90,62 @@ type ActiveTab =
 /* Sidebar order/labels per ChatGPT proposal, mapped to existing routes:
    Overview, Students, Data Entry, AI Results, Improvement Plans, Reports,
    Sheets Sync, Sources, Settings. */
-const NAV_GROUPS: {
-  heading: string;
-  items: { id: ActiveTab; label: string; subtitle: string; icon: typeof LayoutDashboard }[];
-}[] = [
+interface NavItem {
+  id: ActiveTab;
+  label: string;
+  subtitle: string;
+  icon: typeof LayoutDashboard;
+  roles: UserRole[];
+}
+
+const STAFF: UserRole[] = ["admin", "teacher", "counselor"];
+
+const NAV_GROUPS: { heading: string; items: NavItem[] }[] = [
   {
     heading: "التحليل والمتابعة",
     items: [
-      { id: "dashboard", label: "نظرة عامة", subtitle: "المؤشرات ومركز نجاح الطالب", icon: LayoutDashboard },
-      { id: "students", label: "الطلاب", subtitle: "جدول الطلاب وملفاتهم", icon: Users },
-      { id: "entry", label: "إدخال البيانات", subtitle: "طالب جديد أو رفع ملف", icon: UserPlus },
-      { id: "ai", label: "نتائج الذكاء الاصطناعي", subtitle: "ملخص منظم وتراجع مبكر وجودة بيانات", icon: Bot },
+      { id: "dashboard", label: "نظرة عامة", subtitle: "المؤشرات ومركز نجاح الطالب", icon: LayoutDashboard, roles: STAFF },
+      { id: "students", label: "الطلاب", subtitle: "جدول الطلاب وملفاتهم", icon: Users, roles: STAFF },
+      { id: "teacher", label: "لوحة المعلم", subtitle: "فصلي: خطورة عالية وخطط مستحقة", icon: Presentation, roles: ["admin", "teacher"] },
+      { id: "entry", label: "إدخال البيانات", subtitle: "طالب جديد أو رفع ملف", icon: UserPlus, roles: ["admin", "teacher"] },
+      { id: "ai", label: "نتائج الذكاء الاصطناعي", subtitle: "ملخص منظم وتراجع مبكر وجودة بيانات", icon: Bot, roles: STAFF },
     ],
   },
   {
     heading: "التقارير والربط",
     items: [
-      { id: "plan", label: "خطط التحسين", subtitle: "تدخل 3 أسابيع موجّه", icon: ClipboardList },
-      { id: "reports", label: "التقارير", subtitle: "توليد ومشاركة ذكية", icon: FileText },
-      { id: "sheets", label: "مزامنة Google Sheets", subtitle: "مزامنة ثنائية آمنة", icon: Sheet },
-      { id: "alignment", label: "المصادر", subtitle: "مراجع علمية ومواءمة", icon: BookMarked },
-      { id: "settings", label: "الإعدادات", subtitle: "حالة النظام والذكاء الاصطناعي", icon: Settings },
+      { id: "plan", label: "خطط التحسين", subtitle: "تدخل 3 أسابيع موجّه", icon: ClipboardList, roles: STAFF },
+      { id: "reports", label: "التقارير", subtitle: "توليد ومشاركة ذكية", icon: FileText, roles: STAFF },
+      { id: "sheets", label: "مزامنة Google Sheets", subtitle: "مزامنة ثنائية آمنة", icon: Sheet, roles: ["admin"] },
+      { id: "alignment", label: "المصادر", subtitle: "مراجع علمية ومواءمة", icon: BookMarked, roles: STAFF },
+      { id: "settings", label: "الإعدادات", subtitle: "حالة النظام والذكاء الاصطناعي", icon: Settings, roles: STAFF },
     ],
   },
 ];
 
 const ALL_TABS = NAV_GROUPS.flatMap((g) => g.items);
 
+const TAB_IDS: ActiveTab[] = [...ALL_TABS.map((t) => t.id), "profile"];
+
+/** Public verify route: returns the report number ("" for #/verify) or null. */
+function parseVerifyHash(): string | null {
+  const match = window.location.hash.match(/^#\/verify(?:\/(.+))?$/);
+  if (!match) return null;
+  return match[1] ? decodeURIComponent(match[1]) : "";
+}
+
+function parseTabHash(): ActiveTab {
+  const match = window.location.hash.match(/^#\/([a-z]+)$/);
+  if (match && TAB_IDS.includes(match[1] as ActiveTab)) return match[1] as ActiveTab;
+  if (/^#\/students\//.test(window.location.hash)) return "profile";
+  return "dashboard";
+}
+
 export default function App() {
-  const [activeTab, setActiveTab] = useState<ActiveTab>("dashboard");
+  const { user, logout, canWrite, isDemo } = useAuth();
+  const { canInstall, promptInstall } = useInstallPrompt();
+  const [verifyNumber, setVerifyNumber] = useState<string | null>(() => parseVerifyHash());
+  const [activeTab, setActiveTab] = useState<ActiveTab>(() => parseTabHash());
   const [activeHorizon, setActiveHorizon] = useState<HorizonType>("early");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [health, setHealth] = useState<HealthResponse | null>(null);
@@ -135,7 +179,11 @@ export default function App() {
         setHealth(null);
         setHealthOffline(true);
       });
+  }, []);
 
+  const userKey = user ? `${user.role}:${user.email}:${user.demo ? "demo" : "auth"}` : "";
+  useEffect(() => {
+    if (!user) return;
     // Auto-sync: pull students entered in Google Sheets, score them so they
     // appear across the site, then write processed results back to the sheet.
     const sheetId =
@@ -186,7 +234,8 @@ export default function App() {
         // Sheet auto-sync is best-effort; manual sync remains on the Sheets page.
       }
     })();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userKey]);
 
   const toggleTheme = () => {
     const next = !isDark;
@@ -285,6 +334,7 @@ export default function App() {
   };
 
   const openProfile = (student: CohortStudentItem) => {
+    if (user?.role === "parent" && student.student_id !== user.student_id) return;
     setSelectedStudent(student);
     setActiveTab("profile");
     try {
@@ -296,23 +346,48 @@ export default function App() {
 
   useEffect(() => {
     const fromHash = () => {
+      setVerifyNumber(parseVerifyHash());
       const match = window.location.hash.match(/#\/students\/([A-Za-z0-9-]+)/);
       if (match) {
         const found = cohortStudents.find((s) => s.student_id === match[1]);
-        if (found) {
+        if (found && !(user?.role === "parent" && found.student_id !== user.student_id)) {
           setSelectedStudent(found);
           setActiveTab("profile");
         }
+        return;
       }
+      if (/^#\/(login|verify)/.test(window.location.hash)) return;
+      setActiveTab(parseTabHash());
     };
     fromHash();
     window.addEventListener("hashchange", fromHash);
     return () => window.removeEventListener("hashchange", fromHash);
-  }, [cohortStudents]);
+  }, [cohortStudents, user]);
 
-  const highRiskCount = cohortStudents.filter(
-    (s) => s.source_origin !== "sample" && s.risk_level === "High"
-  ).length;
+  // Role-filtered cohort: parent = own child only, teacher = own class.
+  const visibleCohort = !user
+    ? []
+    : user.role === "parent"
+      ? cohortStudents.filter((s) => s.student_id === user.student_id)
+      : user.role === "teacher" && user.class_name?.trim()
+        ? cohortStudents.filter((s) => studentClass(s) === user.class_name?.trim())
+        : cohortStudents;
+
+  // Parent lands on (and stays on) their child's profile; other roles are
+  // bounced off tabs their role cannot see.
+  useEffect(() => {
+    if (!user) return;
+    if (user.role === "parent") {
+      if (activeTab !== "profile") setActiveTab("profile");
+      const own = cohortStudents.find((s) => s.student_id === user.student_id);
+      if (own && selectedStudent?.student_id !== own.student_id) setSelectedStudent(own);
+      return;
+    }
+    if (activeTab !== "profile") {
+      const meta = ALL_TABS.find((t) => t.id === activeTab);
+      if (meta && !meta.roles.includes(user.role)) setActiveTab("dashboard");
+    }
+  }, [user, activeTab, cohortStudents, selectedStudent]);
 
   const currentTabMeta =
     activeTab === "profile"
@@ -322,7 +397,68 @@ export default function App() {
   const selectTab = (id: ActiveTab) => {
     setActiveTab(id);
     setMobileNavOpen(false);
+    try {
+      window.location.hash =
+        id === "profile" && selectedStudent
+          ? `/students/${selectedStudent.student_id}`
+          : `/${id}`;
+    } catch {
+      // hash routing is best-effort
+    }
   };
+
+  const handleLogout = () => {
+    logout();
+    setCohortStudents([]);
+    setSelectedStudent(null);
+    setActivePrediction(null);
+    setActiveImprovementPlan(null);
+    setActiveTab("dashboard");
+    setMobileNavOpen(false);
+    try {
+      window.location.hash = "/login";
+    } catch {
+      // ignore
+    }
+  };
+
+  const navGroups = !user
+    ? []
+    : user.role === "parent"
+      ? [
+          {
+            heading: "متابعة ابني",
+            items: [
+              {
+                id: "profile" as ActiveTab,
+                label: "ملف ابني",
+                subtitle: "تقدمه ودرجاته وخطة تحسينه",
+                icon: Users,
+                roles: ["parent"] as UserRole[],
+              },
+            ],
+          },
+        ]
+      : NAV_GROUPS.map((group) => ({
+          ...group,
+          items: group.items.filter((item) => item.roles.includes(user.role)),
+        })).filter((group) => group.items.length > 0);
+
+  // Public verify page and login gate (all hooks above this point).
+  if (verifyNumber !== null) {
+    return (
+      <Suspense fallback={<div className="p-12 text-center text-sm">جارٍ التحميل…</div>}>
+        <VerifyReportPage reportNumber={verifyNumber} />
+      </Suspense>
+    );
+  }
+  if (!user) {
+    return (
+      <Suspense fallback={<div className="p-12 text-center text-sm">جارٍ التحميل…</div>}>
+        <LoginPage />
+      </Suspense>
+    );
+  }
 
   const SidebarContent = (
     <div className="flex h-full flex-col justify-between p-4">
@@ -344,7 +480,7 @@ export default function App() {
 
         {/* Grouped Editorial Navigation */}
         <nav aria-label="التنقل الرئيسي" className="space-y-6">
-          {NAV_GROUPS.map((group) => (
+          {navGroups.map((group) => (
             <div key={group.heading}>
               <p className="mb-2 px-2.5 text-[11px] font-semibold tracking-wide text-zinc-400 dark:text-zinc-500">
                 {group.heading}
@@ -384,6 +520,20 @@ export default function App() {
 
       {/* Subtle Bottom Status & Governance */}
       <div className="space-y-3 border-t border-stone-200/80 pt-4 dark:border-zinc-800">
+        <div className="px-2 text-xs">
+          <p className="truncate font-extrabold text-zinc-800 dark:text-zinc-100">
+            {user.name?.trim() || user.email || ROLE_LABELS_AR[user.role]}
+          </p>
+          <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-zinc-500 dark:text-zinc-400">
+            {ROLE_LABELS_AR[user.role]}
+            {user.class_name ? ` · فصل ${user.class_name}` : ""}
+            {isDemo && (
+              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-800 ring-1 ring-amber-200">
+                وضع تجريبي
+              </span>
+            )}
+          </p>
+        </div>
         <div
           role="status"
           aria-live="polite"
@@ -488,6 +638,7 @@ export default function App() {
                   <option>الفصل الدراسي الثاني</option>
                   <option>الفصل الدراسي الثالث</option>
                 </select>
+                {user.role !== "parent" && (
                 <div className="relative hidden md:block">
                   <Search className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748b]" />
                   <input
@@ -501,27 +652,38 @@ export default function App() {
                     className="w-44 rounded-btn border border-[#e5eaf1] bg-white py-2 pl-2.5 pr-9 text-xs outline-none transition focus:w-56 focus:border-teal-600"
                   />
                 </div>
+                )}
+                <NotificationsCenter cohortStudents={visibleCohort} onOpenProfile={openProfile} />
+                {canInstall && (
+                  <button
+                    type="button"
+                    onClick={() => void promptInstall()}
+                    aria-label="تثبيت التطبيق"
+                    title="تثبيت التطبيق على هذا الجهاز"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-btn border border-[#e5eaf1] bg-white text-navy-900 hover:text-teal-700"
+                  >
+                    <Download className="h-4 w-4" />
+                  </button>
+                )}
+                <span
+                  aria-label={`الحساب: ${ROLE_LABELS_AR[user.role]}`}
+                  title={`${user.name?.trim() || user.email} — ${ROLE_LABELS_AR[user.role]}${isDemo ? " (تجريبي)" : ""}`}
+                  className="flex h-9 items-center gap-2 rounded-btn bg-gradient-to-br from-navy-900 to-teal-600 px-2.5 text-xs font-extrabold text-white"
+                >
+                  {(user.name?.trim() || ROLE_LABELS_AR[user.role]).slice(0, 2)}
+                  <span className="hidden max-w-28 truncate xl:inline">
+                    {user.name?.trim() || ROLE_LABELS_AR[user.role]}
+                  </span>
+                </span>
                 <button
                   type="button"
-                  onClick={() => setActiveTab("students")}
-                  aria-label={`الإشعارات: ${highRiskCount} طالبًا بخطورة عالية`}
-                  title={`${highRiskCount} طالبًا بخطورة عالية يحتاج متابعة`}
-                  className="relative inline-flex h-9 w-9 items-center justify-center rounded-btn border border-[#e5eaf1] bg-white text-navy-900 hover:text-teal-700"
+                  onClick={handleLogout}
+                  aria-label="تسجيل الخروج"
+                  title="تسجيل الخروج"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-btn border border-[#e5eaf1] bg-white text-navy-900 hover:border-rose-300 hover:text-rose-700"
                 >
-                  <Bell className="h-4 w-4" />
-                  {highRiskCount > 0 && (
-                    <span className="absolute -left-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-extrabold text-white ltr-num">
-                      {highRiskCount}
-                    </span>
-                  )}
+                  <LogOut className="h-4 w-4 -scale-x-100" />
                 </button>
-                <span
-                  aria-label="حساب المرشد"
-                  title="المرشد الطلابي"
-                  className="flex h-9 w-9 items-center justify-center rounded-btn bg-gradient-to-br from-navy-900 to-teal-600 text-xs font-extrabold text-white"
-                >
-                  مر
-                </span>
                 {/* Clean Editorial Segmented Control */}
                 <div
                   role="group"
@@ -580,7 +742,8 @@ export default function App() {
               {activeTab === "dashboard" && (
                 <DashboardPage
                   activeHorizon={activeHorizon}
-                  cohortStudents={cohortStudents}
+                  cohortStudents={visibleCohort}
+                  canWrite={canWrite}
                   onInspectStudent={handleInspectSampleStudent}
                   onOpenProfile={openProfile}
                   onNavigateTab={(tab) => setActiveTab(tab)}
@@ -616,45 +779,79 @@ export default function App() {
                   activeHorizon={activeHorizon}
                   activePrediction={activePrediction}
                   activeRawPayload={activeRawPayload}
-                  cohortStudents={cohortStudents}
+                  cohortStudents={visibleCohort}
+                  canWrite={canWrite}
+                />
+              )}
+
+              {activeTab === "teacher" && (
+                <TeacherPage
+                  cohortStudents={visibleCohort}
+                  className={user.class_name}
+                  isAdminView={user.role === "admin"}
+                  onOpenProfile={openProfile}
+                  onOpenPlan={handleInspectSampleStudent}
+                  onNavigateTab={(tab) => selectTab(tab)}
                 />
               )}
 
               {activeTab === "sheets" && (
                 <GoogleSheetsPage
                   activeHorizon={activeHorizon}
-                  cohortStudents={cohortStudents}
+                  cohortStudents={visibleCohort}
                   onImportedAndScored={handleBatchPredicted}
                 />
               )}
 
               {activeTab === "students" && (
                 <StudentsPage
-                  cohortStudents={cohortStudents}
+                  cohortStudents={visibleCohort}
                   searchQuery={searchQuery}
                   onOpenProfile={openProfile}
                   onOpenPlan={handleInspectSampleStudent}
                 />
               )}
 
-              {activeTab === "profile" && (
-                <StudentProfilePage
-                  student={selectedStudent}
-                  onBack={() => setActiveTab("students")}
-                  onOpenPlan={handleInspectSampleStudent}
-                  onOpenReports={() => setActiveTab("reports")}
-                />
-              )}
+              {activeTab === "profile" &&
+                (user.role === "parent" && !selectedStudent ? (
+                  <div className="editorial-card p-10 text-center">
+                    <p className="text-base font-extrabold text-navy-900">
+                      جارٍ تحميل ملف ابنك…
+                    </p>
+                    <p className="mt-2 text-sm leading-relaxed text-[#64748b]">
+                      إن لم يظهر الملف خلال لحظات، فقد لا يكون حسابك مرتبطًا بملف طالب
+                      بعد — تواصل مع إدارة المدرسة لربط بريدك بملف ابنك
+                      {user.student_id ? (
+                        <>
+                          {" "}
+                          (<span className="ltr-num font-bold">{user.student_id}</span>)
+                        </>
+                      ) : (
+                        ""
+                      )}
+                      .
+                    </p>
+                  </div>
+                ) : (
+                  <StudentProfilePage
+                    student={selectedStudent}
+                    onBack={() => selectTab("students")}
+                    onOpenPlan={handleInspectSampleStudent}
+                    onOpenReports={() => selectTab("reports")}
+                    canWrite={canWrite}
+                    isParent={user.role === "parent"}
+                  />
+                ))}
 
               {activeTab === "ai" && (
                 <AiResultsPage
                   activeHorizon={activeHorizon}
-                  cohortStudents={cohortStudents}
+                  cohortStudents={visibleCohort}
                   onOpenProfile={openProfile}
                 />
               )}
 
-              {activeTab === "settings" && <SettingsPage />}
+              {activeTab === "settings" && <SettingsPage canRunMonthly={user.role === "admin"} />}
 
               {activeTab === "alignment" && <AlignmentSourcesPage />}
             </Suspense>

@@ -20,6 +20,8 @@ import {
   studentClass,
   studentName,
 } from "../components/widgets";
+import { InterventionLog } from "../components/InterventionLog";
+import { SubjectGrades } from "../components/SubjectGrades";
 import type { CohortStudentItem } from "../types/api";
 
 interface StudentProfilePageProps {
@@ -27,6 +29,10 @@ interface StudentProfilePageProps {
   onBack: () => void;
   onOpenPlan: (student: CohortStudentItem) => void;
   onOpenReports: () => void;
+  /** Admin/teacher can add interventions and subject grades. */
+  canWrite?: boolean;
+  /** Parent view: own child only, no back-to-list or reports studio. */
+  isParent?: boolean;
 }
 
 /** Full student profile page (proposal: click student = profile, not modal).
@@ -37,6 +43,8 @@ export function StudentProfilePage({
   onBack,
   onOpenPlan,
   onOpenReports,
+  canWrite = true,
+  isParent = false,
 }: StudentProfilePageProps) {
   if (!student) {
     return (
@@ -114,13 +122,15 @@ export function StudentProfilePage({
 
   return (
     <div className="space-y-6">
-      <button
-        type="button"
-        onClick={onBack}
-        className="inline-flex items-center gap-2 text-sm font-bold text-navy-900 hover:text-teal-700"
-      >
-        <ArrowRight className="h-4 w-4" /> العودة إلى قائمة الطلاب
-      </button>
+      {!isParent && (
+        <button
+          type="button"
+          onClick={onBack}
+          className="inline-flex items-center gap-2 text-sm font-bold text-navy-900 hover:text-teal-700"
+        >
+          <ArrowRight className="h-4 w-4" /> العودة إلى قائمة الطلاب
+        </button>
+      )}
 
       {/* Header card */}
       <section className="editorial-card overflow-hidden">
@@ -146,13 +156,15 @@ export function StudentProfilePage({
             >
               <ClipboardList className="ml-1 inline h-4 w-4" /> خطة التحسين
             </button>
-            <button
-              type="button"
-              onClick={onOpenReports}
-              className="rounded-btn border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-bold text-white hover:bg-white/20"
-            >
-              <FileText className="ml-1 inline h-4 w-4" /> التقارير
-            </button>
+            {!isParent && (
+              <button
+                type="button"
+                onClick={onOpenReports}
+                className="rounded-btn border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-bold text-white hover:bg-white/20"
+              >
+                <FileText className="ml-1 inline h-4 w-4" /> التقارير
+              </button>
+            )}
           </div>
         </div>
       </section>
@@ -233,6 +245,11 @@ export function StudentProfilePage({
             </p>
           </div>
         </section>
+      </div>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <SubjectGrades studentId={student.student_id} canWrite={canWrite} />
+        <InterventionLog studentId={student.student_id} canWrite={canWrite} />
       </div>
 
       {/* Success timeline */}

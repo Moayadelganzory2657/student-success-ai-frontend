@@ -11,7 +11,7 @@ interface StudentsPageProps {
   cohortStudents: CohortStudentItem[];
   searchQuery: string;
   onOpenProfile: (student: CohortStudentItem) => void;
-  onOpenPlan: (student: CohortStudentItem) => void;
+  onOpenPlan?: (student: CohortStudentItem) => void;
 }
 
 /** Students page (sidebar proposal): full student table + search + risk filter. */

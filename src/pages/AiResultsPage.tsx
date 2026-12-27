@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { APIClientError, apiClient } from "../api/client";
 import { ExecutiveTiles, StatusPill } from "../components/widgets";
+import { ManagementQa } from "../components/ManagementQa";
 import type {
   ClassSummaryStructuredResponse,
   CohortStudentItem,
@@ -85,6 +86,8 @@ export function AiResultsPage({ activeHorizon, cohortStudents, onOpenProfile }: 
           {error}
         </div>
       )}
+
+      <ManagementQa />
 
       {summary && (
         <>
