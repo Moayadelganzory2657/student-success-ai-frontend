@@ -1,6 +1,5 @@
 import { Suspense, lazy, useEffect, useState } from "react";
 import {
-  BookMarked,
   Bot,
   ClipboardList,
   FileText,
@@ -28,9 +27,6 @@ import { BRAND } from "./lib/brand";
 import { studentClass } from "./components/widgets";
 import { useInstallPrompt } from "./pwa";
 import type { UserRole } from "./types/api";
-const AlignmentSourcesPage = lazy(() =>
-  import("./pages/AlignmentSourcesPage").then((m) => ({ default: m.AlignmentSourcesPage }))
-);
 const DashboardPage = lazy(() =>
   import("./pages/DashboardPage").then((m) => ({ default: m.DashboardPage }))
 );
@@ -119,7 +115,6 @@ const NAV_GROUPS: { heading: string; items: NavItem[] }[] = [
       { id: "plan", label: "خطط التحسين", subtitle: "تدخل 3 أسابيع موجّه", icon: ClipboardList, roles: STAFF },
       { id: "reports", label: "التقارير", subtitle: "توليد ومشاركة ذكية", icon: FileText, roles: STAFF },
       { id: "sheets", label: "مزامنة جداول بيانات جوجل", subtitle: "مزامنة ثنائية آمنة", icon: Sheet, roles: ["admin"] },
-      { id: "alignment", label: "المصادر", subtitle: "مراجع علمية ومواءمة", icon: BookMarked, roles: STAFF },
       { id: "settings", label: "الإعدادات", subtitle: "حالة النظام والذكاء الاصطناعي", icon: Settings, roles: STAFF },
     ],
   },
@@ -857,7 +852,6 @@ export default function App() {
 
               {activeTab === "settings" && <SettingsPage canRunMonthly={user.role === "admin"} />}
 
-              {activeTab === "alignment" && <AlignmentSourcesPage />}
             </Suspense>
           </main>
         </div>
