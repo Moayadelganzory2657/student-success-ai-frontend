@@ -28,7 +28,7 @@ interface DashboardPageProps {
   onInspectStudent: (student: CohortStudentItem) => void;
   onOpenProfile: (student: CohortStudentItem) => void;
   onNavigateTab: (
-    tab: "entry" | "plan" | "reports" | "sheets" | "alignment" | "students"
+    tab: "entry" | "plan" | "reports" | "sheets" | "students"
   ) => void;
   /** Counselor is read-only: hide write entry points. */
   canWrite?: boolean;

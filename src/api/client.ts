@@ -1,7 +1,6 @@
 import type {
   APIErrorPayload,
   BatchPredictionResponse,
-  CourseAlignmentResponse,
   HealthResponse,
   HorizonType,
   MetricsSummaryResponse,
@@ -16,7 +15,6 @@ import type {
   SheetsImportResponse,
   SheetsStatusResponse,
   SinglePredictionResponse,
-  SourcesManifestResponse,
   ClassSummaryResponse,
   FollowupEventsResponse,
   SendMonthlyEmailsResponse,
@@ -321,13 +319,7 @@ export const apiClient = {
     });
   },
 
-  getSources(): Promise<SourcesManifestResponse> {
-    return requestJSON<SourcesManifestResponse>("/api/v1/sources");
-  },
 
-  getCourseAlignment(): Promise<CourseAlignmentResponse> {
-    return requestJSON<CourseAlignmentResponse>("/api/v1/course-alignment");
-  },
 
   getSheetsStatus(sheetId?: string): Promise<SheetsStatusResponse> {
     const query = sheetId?.trim() ? `?sheet_id=${encodeURIComponent(sheetId.trim())}` : "";

@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useState } from "react";
 import {
+  BookMarked,
   Bot,
   ClipboardList,
   FileText,
@@ -63,6 +64,9 @@ const VerifyReportPage = lazy(() =>
 const TeacherPage = lazy(() =>
   import("./pages/TeacherPage").then((m) => ({ default: m.TeacherPage }))
 );
+const SourcesPage = lazy(() =>
+  import("./pages/SourcesPage").then((m) => ({ default: m.SourcesPage }))
+);
 import type {
   BatchPredictionResponse,
   CohortStudentItem,
@@ -81,7 +85,7 @@ type ActiveTab =
   | "plan"
   | "reports"
   | "sheets"
-  | "alignment"
+  | "sources"
   | "settings"
   | "profile";
 
@@ -115,6 +119,7 @@ const NAV_GROUPS: { heading: string; items: NavItem[] }[] = [
       { id: "plan", label: "خطط التحسين", subtitle: "تدخل 3 أسابيع موجّه", icon: ClipboardList, roles: STAFF },
       { id: "reports", label: "التقارير", subtitle: "توليد ومشاركة ذكية", icon: FileText, roles: STAFF },
       { id: "sheets", label: "مزامنة جداول بيانات جوجل", subtitle: "مزامنة ثنائية آمنة", icon: Sheet, roles: ["admin"] },
+      { id: "sources", label: "المصادر", subtitle: "مراجع أساسية منتقاة", icon: BookMarked, roles: STAFF },
       { id: "settings", label: "الإعدادات", subtitle: "حالة النظام والذكاء الاصطناعي", icon: Settings, roles: STAFF },
     ],
   },
@@ -849,6 +854,8 @@ export default function App() {
                   onOpenProfile={openProfile}
                 />
               )}
+
+              {activeTab === "sources" && <SourcesPage />}
 
               {activeTab === "settings" && <SettingsPage canRunMonthly={user.role === "admin"} />}
 

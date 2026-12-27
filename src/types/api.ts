@@ -21,7 +21,6 @@ export interface HealthResponse {
   early_model: string;
   late_model: string;
   sources_count: number;
-  course_alignment_count: number;
   version: string;
 }
 
@@ -337,81 +336,6 @@ export interface ReportGenerationResponse {
   report_markdown: string;
   sections: Record<string, string>;
   student_plans: StudentImprovementPlan[];
-}
-
-export interface SourceFramework {
-  framework_id: string;
-  name_en: string;
-  name_ar: string;
-  key_principles: string[];
-  risk_triggers: string[];
-}
-
-export interface VerifiedSourceEntry {
-  source_id: string;
-  domain: "social_work" | "behavioral_psychology";
-  language: string;
-  title: string;
-  title_ar: string;
-  authors: string[];
-  year: number;
-  publisher: string;
-  license: string;
-  source_url: string;
-  local_file: string;
-  local_file_exists?: boolean;
-  file_format: string;
-  size_bytes: number;
-  page_count: number;
-  sha256: string;
-  citation_apa: string;
-  frameworks: SourceFramework[];
-}
-
-export interface SourcesManifestResponse {
-  version: string;
-  generated_at: string;
-  verification_policy: string;
-  total_sources: number;
-  social_work_count: number;
-  behavioral_psychology_count: number;
-  all_files_present: boolean;
-  missing_files: string[];
-  sources: VerifiedSourceEntry[];
-}
-
-export interface CourseAlignmentEntry {
-  course_file: string;
-  title_ar: string;
-  title_en: string;
-  slide_or_question_refs: string[];
-  concepts: string[];
-  project_modules: string[];
-  how_implemented: string;
-}
-
-export interface AgenticWorkflowStageAlignment {
-  stage_id: string;
-  stage_ar: string;
-  stage_en: string;
-  course_refs: string[];
-  project_implementation: string;
-}
-
-export interface CourseAlignmentResponse {
-  course_name: string;
-  course_name_en: string;
-  institution: string;
-  instructor: string;
-  instructor_en: string;
-  academic_date: string;
-  researcher_profile: {
-    undergraduate_degree: string;
-    graduate_program: string;
-    domain_synthesis: string;
-  };
-  learning_agentic_ai_4stage_workflow: AgenticWorkflowStageAlignment[];
-  sources: CourseAlignmentEntry[];
 }
 
 export interface SheetsStatusResponse {
