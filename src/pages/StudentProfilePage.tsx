@@ -129,7 +129,7 @@ export function StudentProfilePage({
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" data-tour="profile">
       {!isParent && (
         <button
           type="button"

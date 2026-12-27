@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { Bot, CalendarClock, Database, Download, FileSpreadsheet, ServerCog, Settings, ShieldCheck } from "lucide-react";
-import { API_BASE_URL, APIClientError, apiClient, downloadTextFile } from "../api/client";
+import { Bot, BookOpenText, CalendarClock, Database, Download, FileSpreadsheet, ServerCog, Settings, ShieldCheck } from "lucide-react";
+import { API_BASE_URL, APIClientError, apiClient, downloadBlobFile, downloadTextFile } from "../api/client";
 import { cohortPayloads } from "../lib/cohortPayload";
 import { currentMonth } from "../components/SubjectGrades";
 import { useInstallPrompt } from "../pwa";
@@ -44,6 +44,27 @@ export function SettingsPage({
     cohortKey: string;
     result: ResearchExportResponse;
   } | null>(null);
+
+  const [manualBusy, setManualBusy] = useState(false);
+  const [manualError, setManualError] = useState<string | null>(null);
+  const [manualInfo, setManualInfo] = useState<string | null>(null);
+
+  const downloadManual = async () => {
+    setManualBusy(true);
+    setManualError(null);
+    setManualInfo(null);
+    try {
+      const { blob, filename } = await apiClient.downloadUserManual();
+      downloadBlobFile(blob, filename);
+      setManualInfo(`تم تنزيل دليل المستخدم: ${filename}`);
+    } catch (err) {
+      setManualError(
+        err instanceof APIClientError ? err.messageAr : "تعذر تنزيل دليل المستخدم من الخادم."
+      );
+    } finally {
+      setManualBusy(false);
+    }
+  };
 
   const runResearchExport = async (kind: "data" | "dictionary") => {
     if (
@@ -393,6 +414,42 @@ export function SettingsPage({
           )}
         </section>
       )}
+
+      <section className="editorial-card p-5" aria-label="دليل المستخدم">
+        <h3 className="mb-1 flex items-center gap-2 text-base font-extrabold text-navy-900">
+          <BookOpenText className="h-5 w-5 text-teal-600" /> دليل المستخدم
+        </h3>
+        <p className="mb-4 text-sm leading-relaxed text-[#64748b]">
+          دليل تشغيل النظام لفريق المدرسة بصيغة PDF: الأدوار والصلاحيات، إدخال
+          البيانات ومزامنتها، قراءة مؤشر الخطورة وخطط التحسين، التقارير الشهرية،
+          وأقسام الجودة والبحث. التنزيل متاح لحسابات فريق المدرسة المسجلة.
+        </p>
+        <button
+          type="button"
+          disabled={manualBusy}
+          onClick={() => void downloadManual()}
+          className="btn-primary px-5 py-2.5 text-sm font-extrabold disabled:opacity-60"
+        >
+          <Download className="ml-1 inline h-4 w-4" />
+          {manualBusy ? "جارٍ تنزيل الدليل…" : "تنزيل دليل المستخدم (PDF)"}
+        </button>
+        {manualError && (
+          <div
+            role="alert"
+            className="mt-4 rounded-btn border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-800"
+          >
+            {manualError}
+          </div>
+        )}
+        {manualInfo && (
+          <p
+            role="status"
+            className="mt-4 rounded-btn bg-[#e6f7f1] px-4 py-3 text-sm font-bold text-emerald-900 ring-1 ring-emerald-200"
+          >
+            {manualInfo}
+          </p>
+        )}
+      </section>
 
       <section className="editorial-card p-5">
         <h3 className="mb-1 flex items-center gap-2 text-base font-extrabold text-navy-900">

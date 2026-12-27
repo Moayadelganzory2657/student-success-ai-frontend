@@ -165,7 +165,7 @@ export function StudentExplainWhatIf({
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
       {/* Drivers */}
-      <section className="editorial-card p-5" aria-label="أهم أسباب الخطورة">
+      <section data-tour="explain" className="editorial-card p-5" aria-label="أهم أسباب الخطورة">
         <h3 className="mb-1 flex items-center gap-2 text-base font-extrabold text-navy-900">
           <Sparkles className="h-5 w-5 text-ai-500" aria-hidden /> أهم أسباب الخطورة لهذا
           الطالب
@@ -243,7 +243,7 @@ export function StudentExplainWhatIf({
       </section>
 
       {/* What-if simulator */}
-      <section className="editorial-card p-5" aria-label="محاكاة ماذا لو">
+      <section data-tour="whatif" className="editorial-card p-5" aria-label="محاكاة ماذا لو">
         <h3 className="mb-1 flex items-center gap-2 text-base font-extrabold text-navy-900">
           <FlaskConical className="h-5 w-5 text-teal-600" aria-hidden /> محاكاة «ماذا لو؟»
         </h3>

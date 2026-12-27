@@ -36,6 +36,8 @@ import type {
   InterventionImpactResponse,
   ModelEvaluationResponse,
   ResearchExportResponse,
+  AbstractResponse,
+  ModelDriftResponse,
 } from "../types/api";
 import { normalizeRiskLevel } from "../lib/arabic";
 
@@ -245,6 +247,87 @@ async function requestJSON<T>(path: string, init?: RequestInit): Promise<T> {
   }
 
   return normalizeEnums((await response.json()) as T);
+}
+
+export interface BlobDownload {
+  blob: Blob;
+  filename: string;
+}
+
+/** Filename from Content-Disposition (RFC 5987 filename* first), else fallback. */
+function dispositionFilename(header: string | null, fallback: string): string {
+  if (!header) return fallback;
+  const star = header.match(/filename\*=UTF-8''([^;]+)/i);
+  if (star) {
+    try {
+      return decodeURIComponent(star[1].trim().replace(/^"|"$/g, ""));
+    } catch {
+      // fall through to plain filename
+    }
+  }
+  const plain = header.match(/filename="?([^";]+)"?/i);
+  return plain ? plain[1].trim() : fallback;
+}
+
+/** Authenticated binary download (PDF/XLSX/ZIP) with the same Arabic error
+ *  mapping as requestJSON. Auth + API-key headers come from withApiKey. */
+async function requestBlob(
+  path: string,
+  fallbackFilename: string,
+  init?: RequestInit
+): Promise<BlobDownload> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, withApiKey(init));
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "Network error";
+    throw new APIClientError(
+      0,
+      `Unable to reach backend at ${API_BASE_URL}: ${msg}`,
+      "NETWORK_UNREACHABLE",
+      "تعذر الاتصال بالخادم. تحقق من اتصالك بالإنترنت ثم حاول مرة أخرى."
+    );
+  }
+  if (!response.ok) {
+    let detailText = "";
+    let errorCode = "";
+    let messageAr = "";
+    try {
+      const payload = (await response.json()) as {
+        detail?: unknown;
+        error_code?: string;
+        message_ar?: string;
+      };
+      errorCode = payload.error_code || "";
+      messageAr = payload.message_ar || "";
+      if (typeof payload.detail === "string") detailText = payload.detail;
+      else if (payload.detail && typeof payload.detail === "object") {
+        const nested = payload.detail as { error_code?: string; message_ar?: string; detail?: string };
+        errorCode = errorCode || nested.error_code || "";
+        messageAr = messageAr || nested.message_ar || "";
+        detailText = typeof nested.detail === "string" ? nested.detail : detailText;
+      }
+    } catch {
+      // Non-JSON error body — status-based Arabic message below.
+    }
+    if (response.status === 401 && getStoredAuthToken() && !path.includes("/auth/")) {
+      try {
+        window.dispatchEvent(new CustomEvent("rs-auth-expired"));
+      } catch {
+        // ignore
+      }
+    }
+    throw new APIClientError(
+      response.status,
+      detailText || errorCode || `HTTP ${response.status}`,
+      errorCode || `HTTP_${response.status}`,
+      arabicErrorMessage(response.status, errorCode, detailText, messageAr)
+    );
+  }
+  return {
+    blob: await response.blob(),
+    filename: dispositionFilename(response.headers.get("Content-Disposition"), fallbackFilename),
+  };
 }
 
 export const apiClient = {
@@ -583,7 +666,47 @@ export const apiClient = {
   getAuditLog(limit = 200): Promise<AuditLogResponse> {
     return requestJSON<AuditLogResponse>(`/api/v1/audit?limit=${limit}`);
   },
+
+  /* ---- Quality upgrades: drift / publication / abstract / user manual.
+     Empty JSON bodies: the backend computes from its stored cohort and
+     evaluation, mirroring the fairness fallback convention. ---- */
+  getModelDrift(): Promise<ModelDriftResponse> {
+    return requestJSON<ModelDriftResponse>("/api/v1/model/drift");
+  },
+
+  /** Staff-only PDF user manual; auth header required, so blob fetch. */
+  downloadUserManual(): Promise<BlobDownload> {
+    return requestBlob("/api/v1/docs/user-manual.pdf", "sanad-user-manual.pdf");
+  },
+
+  /** Publication workbook (xlsx/zip) for research writing. */
+  exportPublication(): Promise<BlobDownload> {
+    return requestBlob("/api/v1/export/publication", "sanad-publication.xlsx", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({}),
+    });
+  },
+
+  generateAbstract(): Promise<AbstractResponse> {
+    return requestJSON<AbstractResponse>("/api/v1/export/abstract", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({}),
+    });
+  },
 };
+
+export function downloadBlobFile(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
+  URL.revokeObjectURL(url);
+}
 
 export function downloadBase64File(base64Data: string, filename: string, mimeType: string): void {
   const binary = atob(base64Data);

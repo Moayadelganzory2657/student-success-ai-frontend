@@ -154,7 +154,7 @@ export function DashboardPage({
       ) : (
         <>
           {/* KPI Cards — literal ChatGPT widget, real cohort data */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div data-tour="kpis" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <KpiCard
               label="إجمالي الطلاب"
               value={String(customCohortCount > 0 ? customCohortCount : kpis?.total_students ?? 1044)}

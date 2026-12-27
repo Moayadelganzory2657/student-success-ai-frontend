@@ -2,11 +2,15 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   BarChart3,
+  BookOpenText,
   Gauge,
+  GitCompareArrows,
   Info,
   RefreshCw,
   Scale,
+  SlidersHorizontal,
   TrendingDown,
+  Waves,
 } from "lucide-react";
 import { apiClient } from "../api/client";
 import {
@@ -17,6 +21,13 @@ import {
   QualityLoading,
   errorTextAr,
 } from "../components/QualitySections";
+import {
+  BaselinesSection,
+  CrossValidationSection,
+  DriftSection,
+  PublicationSection,
+  ThresholdSection,
+} from "../components/EvaluationUpgrades";
 import { formatPercent, toPercent } from "../lib/features";
 import { formatDateTimeAr, modelLabelAr } from "../lib/arabic";
 import type {
@@ -42,7 +53,7 @@ const METRICS: { key: keyof EvaluatedModel; labelAr: string; hintAr: string }[] 
   { key: "roc_auc", labelAr: "مساحة منحنى ROC", hintAr: "قدرة التمييز بين المتعثر والناجح" },
 ];
 
-type Tab = "models" | "fairness" | "impact";
+type Tab = "models" | "cv" | "baselines" | "threshold" | "drift" | "fairness" | "impact" | "publication";
 
 function MetricBars({ model }: { model: EvaluatedModel }) {
   return (
@@ -80,7 +91,7 @@ function ConfusionMatrixGrid({ model }: { model: EvaluatedModel }) {
   if (!cm || [cm.tp, cm.fp, cm.tn, cm.fn].every((v) => v === null || v === undefined)) {
     return (
       <QualityEmpty
-        title="مصفوفة الالتباس غير متاحة"
+        title="جدول الالتباس غير متاح"
         hint="لم يُرجع الخادم أعداد التصنيف لهذا النموذج."
       />
     );
@@ -217,8 +228,11 @@ function CalibrationCurve({ bins }: { bins: CalibrationBin[] }) {
 
 export function ModelEvaluationPage({
   cohortStudents,
+  isAdmin = false,
 }: {
   cohortStudents: CohortStudentItem[];
+  /** Publication workbook/abstract are admin-gated, like research export. */
+  isAdmin?: boolean;
 }) {
   const [tab, setTab] = useState<Tab>("models");
   const [horizon, setHorizon] = useState<HorizonType>("early");
@@ -249,12 +263,18 @@ export function ModelEvaluationPage({
 
   const tabs: { id: Tab; labelAr: string; icon: typeof Gauge }[] = [
     { id: "models", labelAr: "أداء النماذج", icon: Gauge },
+    { id: "cv", labelAr: "التحقق المتقاطع", icon: GitCompareArrows },
+    { id: "baselines", labelAr: "خطوط الأساس", icon: BarChart3 },
+    { id: "threshold", labelAr: "تحليل العتبة", icon: SlidersHorizontal },
+    { id: "drift", labelAr: "انحراف البيانات", icon: Waves },
     { id: "fairness", labelAr: "فحص العدالة", icon: Scale },
     { id: "impact", labelAr: "أثر التدخلات", icon: TrendingDown },
+    { id: "publication", labelAr: "النشر والملخص", icon: BookOpenText },
   ];
+  const horizonTabs: Tab[] = ["models", "cv", "baselines", "threshold"];
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5" data-tour="evaluation">
       <section className="editorial-card overflow-hidden">
         <div className="bg-navy-900 px-5 py-5 text-white sm:px-6">
           <h2 className="flex items-center gap-2 font-display text-2xl font-extrabold">
@@ -298,8 +318,10 @@ export function ModelEvaluationPage({
 
       {tab === "fairness" && <FairnessSection cohortStudents={cohortStudents} />}
       {tab === "impact" && <InterventionImpactSection />}
+      {tab === "drift" && <DriftSection />}
+      {tab === "publication" && <PublicationSection isAdmin={isAdmin} />}
 
-      {tab === "models" && (
+      {horizonTabs.includes(tab) && (
         <>
           <div className="flex flex-wrap items-center gap-3">
             <div
@@ -343,7 +365,21 @@ export function ModelEvaluationPage({
             </button>
           </div>
 
-          {loading ? (
+          {tab !== "models" ? (
+            loading ? (
+              <section className="editorial-card p-5">
+                <QualityLoading label="جارٍ جلب تقييم النماذج من الخادم…" />
+              </section>
+            ) : error ? (
+              <QualityError message={error} onRetry={() => void load()} />
+            ) : tab === "cv" ? (
+              <CrossValidationSection data={data} horizon={horizon} />
+            ) : tab === "baselines" ? (
+              <BaselinesSection data={data} horizon={horizon} />
+            ) : (
+              <ThresholdSection data={data} horizon={horizon} />
+            )
+          ) : loading ? (
             <section className="editorial-card p-5">
               <QualityLoading label="جارٍ جلب تقييم النماذج من الخادم…" />
             </section>
@@ -403,7 +439,7 @@ export function ModelEvaluationPage({
                     </h3>
                     <MetricBars model={model} />
                     <h4 className="mb-2 mt-5 text-sm font-extrabold text-navy-900">
-                      مصفوفة الالتباس (أعداد مجموعة الاختبار)
+                      جدول الالتباس (أعداد مجموعة الاختبار)
                     </h4>
                     <ConfusionMatrixGrid model={model} />
                     <h4 className="mb-2 mt-5 text-sm font-extrabold text-navy-900">

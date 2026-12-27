@@ -12,6 +12,8 @@ import {
   LogOut,
   Menu,
   Moon,
+  Network,
+  Play,
   Presentation,
   Search,
   Settings,
@@ -26,6 +28,7 @@ import { API_BASE_URL, apiClient } from "./api/client";
 import { useAuth } from "./auth/AuthContext";
 import { classLabelAr, roleLabelAr } from "./lib/arabic";
 import { NotificationsCenter } from "./components/NotificationsCenter";
+import { PresentationTour } from "./components/PresentationTour";
 import { LogoLockup, LogoMark } from "./components/Logo";
 import { BRAND } from "./lib/brand";
 import { studentClass } from "./components/widgets";
@@ -79,6 +82,9 @@ const MethodologyPage = lazy(() =>
 const AuditLogPage = lazy(() =>
   import("./pages/AuditLogPage").then((m) => ({ default: m.AuditLogPage }))
 );
+const ArchitecturePage = lazy(() =>
+  import("./pages/ArchitecturePage").then((m) => ({ default: m.ArchitecturePage }))
+);
 import type {
   BatchPredictionResponse,
   CohortStudentItem,
@@ -99,6 +105,7 @@ type ActiveTab =
   | "sheets"
   | "sources"
   | "evaluation"
+  | "architecture"
   | "methodology"
   | "audit"
   | "settings"
@@ -143,6 +150,7 @@ const NAV_GROUPS: { heading: string; items: NavItem[] }[] = [
     items: [
       { id: "evaluation", label: "تقييم النموذج", subtitle: "الأداء والعدالة وأثر التدخلات", icon: BarChart3, roles: STAFF },
       { id: "methodology", label: "المنهجية والحدود", subtitle: "بيان منهجي قابل للطباعة", icon: BookOpen, roles: STAFF },
+      { id: "architecture", label: "معمارية النظام", subtitle: "المكونات والأمان وحدود الاستضافة", icon: Network, roles: STAFF },
       { id: "audit", label: "سجل التدقيق", subtitle: "من فعل ماذا ومتى", icon: History, roles: ["admin"] },
     ],
   },
@@ -191,6 +199,8 @@ export default function App() {
   const [cohortStudents, setCohortStudents] = useState<CohortStudentItem[]>([]);
   const [selectedStudent, setSelectedStudent] = useState<CohortStudentItem | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  const [tourOpen, setTourOpen] = useState(false);
+  const [tourReturnTab, setTourReturnTab] = useState<ActiveTab>("dashboard");
   const [semester, setSemester] = useState("الفصل الدراسي الأول");
 
   useEffect(() => {
@@ -329,7 +339,10 @@ export default function App() {
     if (res.priority_plans.length > 0) setActiveImprovementPlan(res.priority_plans[0]);
   };
 
-  const handleInspectSampleStudent = async (st: CohortStudentItem) => {
+  const handleInspectSampleStudent = async (
+    st: CohortStudentItem,
+    navigate = true
+  ) => {
     try {
       const fullFeaturesPayload =
         st.features && Object.keys(st.features).length > 0
@@ -352,9 +365,9 @@ export default function App() {
       setActivePrediction(res);
       setActiveRawPayload(fullFeaturesPayload);
       setActiveImprovementPlan(res.improvement_plan);
-      setActiveTab("plan");
+      if (navigate) setActiveTab("plan");
     } catch {
-      setActiveTab("entry");
+      if (navigate) setActiveTab("entry");
     }
   };
 
@@ -441,6 +454,17 @@ export default function App() {
     }
   };
 
+  const startTour = () => {
+    setTourReturnTab(activeTab === "profile" ? "students" : activeTab);
+    setMobileNavOpen(false);
+    setTourOpen(true);
+  };
+
+  const endTour = () => {
+    setTourOpen(false);
+    selectTab(tourReturnTab);
+  };
+
   const handleLogout = () => {
     logout();
     setCohortStudents([]);
@@ -449,6 +473,7 @@ export default function App() {
     setActiveImprovementPlan(null);
     setActiveTab("dashboard");
     setMobileNavOpen(false);
+    setTourOpen(false);
     try {
       window.location.hash = "/login";
     } catch {
@@ -680,6 +705,18 @@ export default function App() {
                   />
                 </div>
                 )}
+                {user.role !== "parent" && (
+                  <button
+                    type="button"
+                    onClick={startTour}
+                    aria-label="بدء جولة عرض تقديمي"
+                    title="جولة عرض تقديمي على بيانات الدفعة الحالية"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-btn bg-gradient-to-l from-navy-900 to-teal-600 px-3 text-xs font-extrabold text-white hover:brightness-110"
+                  >
+                    <Play className="h-4 w-4 -scale-x-100" aria-hidden />
+                    <span className="hidden sm:inline">جولة عرض</span>
+                  </button>
+                )}
                 <NotificationsCenter cohortStudents={visibleCohort} onOpenProfile={openProfile} />
                 {canInstall && (
                   <button
@@ -882,10 +919,15 @@ export default function App() {
               {activeTab === "sources" && <SourcesPage />}
 
               {activeTab === "evaluation" && (
-                <ModelEvaluationPage cohortStudents={visibleCohort} />
+                <ModelEvaluationPage
+                  cohortStudents={visibleCohort}
+                  isAdmin={user.role === "admin"}
+                />
               )}
 
               {activeTab === "methodology" && <MethodologyPage />}
+
+              {activeTab === "architecture" && <ArchitecturePage />}
 
               {activeTab === "audit" && user.role === "admin" && <AuditLogPage />}
 
@@ -901,6 +943,16 @@ export default function App() {
           </main>
         </div>
       </div>
+
+      {tourOpen && user.role !== "parent" && (
+        <PresentationTour
+          cohortStudents={visibleCohort}
+          onNavigateTab={(tab) => selectTab(tab)}
+          onOpenProfile={openProfile}
+          onPreparePlan={(student) => void handleInspectSampleStudent(student, false)}
+          onClose={endTour}
+        />
+      )}
     </div>
   );
 }

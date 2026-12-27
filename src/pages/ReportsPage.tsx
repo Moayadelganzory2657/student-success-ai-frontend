@@ -128,7 +128,7 @@ export function ReportsPage({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" data-tour="reports">
       {/* Executive summary pastel tiles + data quality (ChatGPT widgets) */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <section className="editorial-card p-5">

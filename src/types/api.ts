@@ -575,9 +575,140 @@ export interface ModelEvaluationResponse {
   seed?: number | null;
   test_size?: number | null;
   horizons?: {
-    early?: { models?: Record<string, EvaluatedModel> | null } | null;
-    late?: { models?: Record<string, EvaluatedModel> | null } | null;
+    early?: HorizonEvaluation | null;
+    late?: HorizonEvaluation | null;
   } | null;
+  /* Optional quality upgrades (backend may omit any of these). Shapes are
+     deliberately permissive: the UI normalizes defensively and shows an
+     honest empty state when a block is absent. */
+  cross_validation?: CrossValidationBlock | null;
+  baselines?: BaselineResult[] | null;
+  threshold_sweep?: ThresholdSweepBlock | ThresholdSweepPoint[] | null;
+}
+
+export interface HorizonEvaluation {
+  models?: Record<string, EvaluatedModel> | null;
+  cross_validation?: CrossValidationBlock | null;
+  baselines?: BaselineResult[] | null;
+  threshold_sweep?: ThresholdSweepBlock | ThresholdSweepPoint[] | null;
+}
+
+/** One metric's cross-validation summary: mean ± std + bootstrap CI.
+ *  CI may arrive as ci_low/ci_high, ci95_*, lower/upper, or a pair. */
+export interface MetricStat {
+  mean?: number | null;
+  std?: number | null;
+  ci_low?: number | null;
+  ci_high?: number | null;
+  ci95_low?: number | null;
+  ci95_high?: number | null;
+  lower?: number | null;
+  upper?: number | null;
+  bootstrap_ci?: [number, number] | { low?: number | null; high?: number | null } | null;
+}
+
+export interface CrossValidatedModel {
+  label_ar?: string | null;
+  metrics?: Record<string, MetricStat | number | null> | null;
+  /* Flat alternatives: accuracy: {mean,std,...} or accuracy_mean/accuracy_std. */
+  [key: string]: unknown;
+}
+
+export interface CrossValidationBlock {
+  n_splits?: number | null;
+  folds?: number | null;
+  n_bootstrap?: number | null;
+  note_ar?: string | null;
+  interpretation_ar?: string | null;
+  models?: Record<string, CrossValidatedModel> | CrossValidatedModel[] | null;
+  horizons?: {
+    early?: { models?: Record<string, CrossValidatedModel> | CrossValidatedModel[] | null } | CrossValidatedModel | null;
+    late?: { models?: Record<string, CrossValidatedModel> | CrossValidatedModel[] | null } | CrossValidatedModel | null;
+  } | null;
+  early?: { models?: Record<string, CrossValidatedModel> | CrossValidatedModel[] | null } | null;
+  late?: { models?: Record<string, CrossValidatedModel> | CrossValidatedModel[] | null } | null;
+  [key: string]: unknown;
+}
+
+export interface BaselineResult {
+  key?: string | null;
+  name?: string | null;
+  label_ar?: string | null;
+  horizon?: string | null;
+  is_model?: boolean | null;
+  accuracy?: number | null;
+  precision?: number | null;
+  recall?: number | null;
+  f1?: number | null;
+  roc_auc?: number | null;
+  metrics?: Record<string, number | MetricStat | null> | null;
+  lift?: number | null;
+  lift_ar?: string | null;
+  note_ar?: string | null;
+  [key: string]: unknown;
+}
+
+export interface ThresholdSweepPoint {
+  threshold?: number | null;
+  precision?: number | null;
+  recall?: number | null;
+  f1?: number | null;
+  accuracy?: number | null;
+  tp?: number | null;
+  fp?: number | null;
+  tn?: number | null;
+  fn?: number | null;
+  false_alarms?: number | null;
+  missed?: number | null;
+  missed_at_risk?: number | null;
+  flagged?: number | null;
+  flagged_count?: number | null;
+  explanation_ar?: string | null;
+  [key: string]: unknown;
+}
+
+export interface ThresholdSweepBlock {
+  points?: ThresholdSweepPoint[] | null;
+  sweep?: ThresholdSweepPoint[] | null;
+  horizon?: string | null;
+  production_threshold?: number | null;
+  recommended_min?: number | null;
+  recommended_max?: number | null;
+  recommended_range?: [number, number] | { min?: number | null; max?: number | null } | null;
+  explanation_ar?: string | null;
+  note_ar?: string | null;
+  [key: string]: unknown;
+}
+
+/* ---- Data drift (GET /api/v1/model/drift) ---- */
+export interface DriftFeature {
+  feature?: string | null;
+  label_ar?: string | null;
+  psi?: number | null;
+  status_ar?: string | null;
+  status?: string | null;
+  [key: string]: unknown;
+}
+
+export interface ModelDriftResponse {
+  available?: boolean | null;
+  cohort_n?: number | null;
+  reference_n?: number | null;
+  features?: DriftFeature[] | null;
+  verdict_ar?: string | null;
+  caveat_ar?: string | null;
+  message_ar?: string | null;
+  [key: string]: unknown;
+}
+
+/* ---- Publication abstract (POST /api/v1/export/abstract) ---- */
+export interface AbstractResponse {
+  abstract_ar?: string | null;
+  abstract_en?: string | null;
+  keywords_ar?: string[] | string | null;
+  keywords_en?: string[] | string | null;
+  numbers?: Record<string, unknown> | null;
+  [key: string]: unknown;
 }
 
 export interface ExplainDriver {
