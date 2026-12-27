@@ -21,8 +21,9 @@ import {
   studentName,
 } from "../components/widgets";
 import { InterventionLog } from "../components/InterventionLog";
+import { StudentExplainWhatIf } from "../components/StudentExplainWhatIf";
 import { SubjectGrades } from "../components/SubjectGrades";
-import type { CohortStudentItem } from "../types/api";
+import type { CohortStudentItem, HorizonType } from "../types/api";
 import { classLabelAr, isRiskLevel, riskLabelAr, subjectLabelAr } from "../lib/arabic";
 
 interface StudentProfilePageProps {
@@ -34,6 +35,8 @@ interface StudentProfilePageProps {
   canWrite?: boolean;
   /** Parent view: own child only, no back-to-list or reports studio. */
   isParent?: boolean;
+  /** Prediction horizon for explanation + what-if simulation. */
+  horizon?: HorizonType;
 }
 
 /** Full student profile page (proposal: click student = profile, not modal).
@@ -46,6 +49,7 @@ export function StudentProfilePage({
   onOpenReports,
   canWrite = true,
   isParent = false,
+  horizon = "early",
 }: StudentProfilePageProps) {
   if (!student) {
     return (
@@ -250,6 +254,8 @@ export function StudentProfilePage({
           </div>
         </section>
       </div>
+
+      {!isParent && <StudentExplainWhatIf student={student} horizon={horizon} />}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <SubjectGrades studentId={student.student_id} canWrite={canWrite} />

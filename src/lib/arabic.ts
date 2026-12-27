@@ -689,3 +689,46 @@ export function summaryValueAr(key: string, value: unknown): string {
   const localized = localizeScalar(key, value);
   return String(localized ?? "—");
 }
+
+/* ------------------------------------------------------------ audit log */
+
+const AUDIT_ACTION_AR: Record<string, string> = {
+  login: "تسجيل دخول",
+  logout: "تسجيل خروج",
+  request_code: "طلب رمز تحقق",
+  verify_code: "تحقق من رمز الدخول",
+  predict_single: "تنبؤ لطالب واحد",
+  predict_batch: "تنبؤ جماعي",
+  predict_upload: "تنبؤ من ملف مرفوع",
+  explain: "تفسير تنبؤ",
+  model_evaluation: "الاطلاع على تقييم النموذج",
+  fairness: "فحص عدالة النموذج",
+  intervention_impact: "قياس أثر التدخلات",
+  research_export: "تصدير بيانات بحثية",
+  export_research: "تصدير بيانات بحثية",
+  report_generate: "توليد تقرير",
+  monthly_run: "تشغيل الدورة الشهرية",
+  send_monthly_emails: "إرسال التقارير الشهرية",
+  sheets_import: "استيراد من جدول البيانات",
+  sheets_export: "تصدير إلى جدول البيانات",
+  sync_access: "مزامنة صلاحيات الوصول",
+  intervention_create: "إضافة تدخل",
+  subject_grade_create: "إضافة درجة مادة",
+  audit_view: "الاطلاع على سجل التدقيق",
+  settings_change: "تغيير إعدادات",
+  role_change: "تغيير دور مستخدم",
+};
+
+/** Arabic label for an audit action code; unknown Arabic passes through,
+ *  unknown codes fall back to a generic label (never raw English). */
+export function auditActionLabelAr(value: unknown): string {
+  const raw = String(value ?? "").trim();
+  if (!raw) return "إجراء غير مسمى";
+  if (hasArabic(raw)) return raw;
+  const key = norm(raw).replace(/\//g, "_");
+  if (AUDIT_ACTION_AR[key]) return AUDIT_ACTION_AR[key];
+  for (const [code, label] of Object.entries(AUDIT_ACTION_AR)) {
+    if (key.includes(code)) return label;
+  }
+  return "إجراء مسجل";
+}

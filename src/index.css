@@ -163,4 +163,33 @@ html.dark .editorial-card:hover {
     background: #ffffff !important;
     color: #000000 !important;
   }
+  /* Methodology statement: clean paper output, no hover lift/shadows. */
+  main {
+    max-width: 100% !important;
+    padding: 0 !important;
+  }
+  .editorial-card,
+  .print-card {
+    box-shadow: none !important;
+    transform: none !important;
+    border-color: #d4dbe6 !important;
+    break-inside: avoid;
+  }
+  .editorial-card:hover {
+    transform: none !important;
+    box-shadow: none !important;
+  }
+  table {
+    break-inside: auto;
+  }
+  tr {
+    break-inside: avoid;
+  }
+  a {
+    text-decoration: none;
+    color: inherit;
+  }
+  @page {
+    margin: 14mm;
+  }
 }

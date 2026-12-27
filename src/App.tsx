@@ -1,10 +1,13 @@
 import { Suspense, lazy, useEffect, useState } from "react";
 import {
+  BarChart3,
   BookMarked,
+  BookOpen,
   Bot,
   ClipboardList,
   FileText,
   Download,
+  History,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -67,6 +70,15 @@ const TeacherPage = lazy(() =>
 const SourcesPage = lazy(() =>
   import("./pages/SourcesPage").then((m) => ({ default: m.SourcesPage }))
 );
+const ModelEvaluationPage = lazy(() =>
+  import("./pages/ModelEvaluationPage").then((m) => ({ default: m.ModelEvaluationPage }))
+);
+const MethodologyPage = lazy(() =>
+  import("./pages/MethodologyPage").then((m) => ({ default: m.MethodologyPage }))
+);
+const AuditLogPage = lazy(() =>
+  import("./pages/AuditLogPage").then((m) => ({ default: m.AuditLogPage }))
+);
 import type {
   BatchPredictionResponse,
   CohortStudentItem,
@@ -86,6 +98,9 @@ type ActiveTab =
   | "reports"
   | "sheets"
   | "sources"
+  | "evaluation"
+  | "methodology"
+  | "audit"
   | "settings"
   | "profile";
 
@@ -121,6 +136,14 @@ const NAV_GROUPS: { heading: string; items: NavItem[] }[] = [
       { id: "sheets", label: "مزامنة جداول بيانات جوجل", subtitle: "مزامنة ثنائية آمنة", icon: Sheet, roles: ["admin"] },
       { id: "sources", label: "المصادر", subtitle: "مراجع أساسية منتقاة", icon: BookMarked, roles: STAFF },
       { id: "settings", label: "الإعدادات", subtitle: "حالة النظام والذكاء الاصطناعي", icon: Settings, roles: STAFF },
+    ],
+  },
+  {
+    heading: "الجودة والبحث",
+    items: [
+      { id: "evaluation", label: "تقييم النموذج", subtitle: "الأداء والعدالة وأثر التدخلات", icon: BarChart3, roles: STAFF },
+      { id: "methodology", label: "المنهجية والحدود", subtitle: "بيان منهجي قابل للطباعة", icon: BookOpen, roles: STAFF },
+      { id: "audit", label: "سجل التدقيق", subtitle: "من فعل ماذا ومتى", icon: History, roles: ["admin"] },
     ],
   },
 ];
@@ -844,6 +867,7 @@ export default function App() {
                     onOpenReports={() => selectTab("reports")}
                     canWrite={canWrite}
                     isParent={user.role === "parent"}
+                    horizon={activeHorizon}
                   />
                 ))}
 
@@ -857,7 +881,21 @@ export default function App() {
 
               {activeTab === "sources" && <SourcesPage />}
 
-              {activeTab === "settings" && <SettingsPage canRunMonthly={user.role === "admin"} />}
+              {activeTab === "evaluation" && (
+                <ModelEvaluationPage cohortStudents={visibleCohort} />
+              )}
+
+              {activeTab === "methodology" && <MethodologyPage />}
+
+              {activeTab === "audit" && user.role === "admin" && <AuditLogPage />}
+
+              {activeTab === "settings" && (
+                <SettingsPage
+                  canRunMonthly={user.role === "admin"}
+                  isAdmin={user.role === "admin"}
+                  cohortStudents={visibleCohort}
+                />
+              )}
 
             </Suspense>
           </main>

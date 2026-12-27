@@ -30,6 +30,12 @@ import type {
   RequestCodeResponse,
   SubjectGradeRow,
   VerifyCodeResponse,
+  AuditLogResponse,
+  ExplainResponse,
+  FairnessResponse,
+  InterventionImpactResponse,
+  ModelEvaluationResponse,
+  ResearchExportResponse,
 } from "../types/api";
 import { normalizeRiskLevel } from "../lib/arabic";
 
@@ -519,6 +525,63 @@ export const apiClient = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
+  },
+
+  /* ---- Academic quality: evaluation / explain / fairness / impact /
+     research export / audit. Auth + API-key headers come from withApiKey
+     inside requestJSON, same as every other method. ---- */
+  getModelEvaluation(): Promise<ModelEvaluationResponse> {
+    return requestJSON<ModelEvaluationResponse>("/api/v1/model/evaluation");
+  },
+
+  explainPrediction(
+    horizon: HorizonType,
+    student: Record<string, unknown>
+  ): Promise<ExplainResponse> {
+    return requestJSON<ExplainResponse>("/api/v1/predict/explain", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ student, horizon }),
+    });
+  },
+
+  /** Pass the current cohort when available; omit for an empty body so the
+   *  backend falls back to its own stored cohort. */
+  modelFairness(students?: Record<string, unknown>[]): Promise<FairnessResponse> {
+    return requestJSON<FairnessResponse>("/api/v1/model/fairness", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(students && students.length > 0 ? { students } : {}),
+    });
+  },
+
+  /** Omit months to discover available_months; pass both to compare. */
+  interventionImpact(
+    monthA?: string,
+    monthB?: string
+  ): Promise<InterventionImpactResponse> {
+    return requestJSON<InterventionImpactResponse>("/api/v1/reports/intervention-impact", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(
+        monthA && monthB ? { month_a: monthA, month_b: monthB } : {}
+      ),
+    });
+  },
+
+  exportResearch(
+    students: Record<string, unknown>[],
+    pseudonymize: boolean
+  ): Promise<ResearchExportResponse> {
+    return requestJSON<ResearchExportResponse>("/api/v1/export/research", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ students, pseudonymize }),
+    });
+  },
+
+  getAuditLog(limit = 200): Promise<AuditLogResponse> {
+    return requestJSON<AuditLogResponse>(`/api/v1/audit?limit=${limit}`);
   },
 };
 

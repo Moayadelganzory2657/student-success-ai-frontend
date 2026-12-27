@@ -539,3 +539,120 @@ export interface SubjectGradeRow {
   teacher_notes?: string | null;
   created_at?: string | null;
 }
+
+/* ---- Academic quality upgrades: evaluation / explain / fairness /
+   intervention impact / research export / audit (backend contract) ---- */
+
+export interface CalibrationBin {
+  bin_low?: number | null;
+  bin_high?: number | null;
+  mean_predicted?: number | null;
+  observed_rate?: number | null;
+  count?: number | null;
+}
+
+export interface ConfusionMatrix {
+  tp?: number | null;
+  fp?: number | null;
+  tn?: number | null;
+  fn?: number | null;
+}
+
+export interface EvaluatedModel {
+  label_ar?: string | null;
+  accuracy?: number | null;
+  precision?: number | null;
+  recall?: number | null;
+  f1?: number | null;
+  roc_auc?: number | null;
+  confusion_matrix?: ConfusionMatrix | null;
+  calibration?: CalibrationBin[] | null;
+}
+
+export interface ModelEvaluationResponse {
+  generated_at?: string | null;
+  dataset?: { name_ar?: string | null; n?: number | null; note_ar?: string | null } | null;
+  seed?: number | null;
+  test_size?: number | null;
+  horizons?: {
+    early?: { models?: Record<string, EvaluatedModel> | null } | null;
+    late?: { models?: Record<string, EvaluatedModel> | null } | null;
+  } | null;
+}
+
+export interface ExplainDriver {
+  feature: string;
+  label_ar?: string | null;
+  value?: unknown;
+  direction?: string | null;
+  magnitude?: number | null;
+  contribution?: number | null;
+}
+
+export interface ExplainResponse {
+  student_id?: string | null;
+  risk_probability?: number | null;
+  risk_level_ar?: string | null;
+  method_ar?: string | null;
+  drivers?: ExplainDriver[] | null;
+}
+
+export interface FairnessCategory {
+  value?: unknown;
+  label_ar?: string | null;
+  n?: number | null;
+  high_risk_count?: number | null;
+  high_risk_rate?: number | null;
+}
+
+export interface FairnessGroup {
+  attribute: string;
+  label_ar?: string | null;
+  categories?: FairnessCategory[] | null;
+  disparity_ratio?: number | null;
+  flag_ar?: string | null;
+  small_n?: boolean | null;
+}
+
+export interface FairnessResponse {
+  source_ar?: string | null;
+  n?: number | null;
+  groups?: FairnessGroup[] | null;
+}
+
+export interface InterventionImpactResponse {
+  available_months?: string[] | null;
+  summary?: {
+    improved?: number | null;
+    stable?: number | null;
+    worsened?: number | null;
+    total?: number | null;
+    avg_risk_delta?: number | null;
+  } | null;
+  by_plan_status?: { status_ar?: string | null; count?: number | null; avg_risk_delta?: number | null }[] | null;
+  top_improvers?: { student_id: string; risk_a?: number | null; risk_b?: number | null; delta?: number | null }[] | null;
+  note_ar?: string | null;
+}
+
+export interface ResearchExportResponse {
+  filename?: string | null;
+  csv?: string | null;
+  dictionary_filename?: string | null;
+  dictionary_csv?: string | null;
+  rows?: number | null;
+  columns?: string[] | null;
+  column_count?: number | null;
+}
+
+export interface AuditEntry {
+  time?: string | null;
+  actor?: string | null;
+  role?: string | null;
+  action?: string | null;
+  target?: string | null;
+  details?: unknown;
+}
+
+export interface AuditLogResponse {
+  entries?: AuditEntry[] | null;
+}
