@@ -239,19 +239,19 @@ const FEATURES = [
   {
     icon: Gauge,
     title: "إنذار مبكر قبل التعثر",
-    body: "يقرأ سند درجات الطالب وحضوره، ويحوّلها إلى مؤشر خطورة واضح مع سبب التنبيه، فيصل المرشد إلى الطالب المحتاج للدعم مبكرًا.",
+    body: "درجات وحضور ← مؤشر خطورة مع سبب التنبيه بالعربية.",
     points: ["تنبيه مبكر قبل تفاقم التراجع", "سبب التنبيه مكتوب بالعربية", "الأولوية للأكثر احتياجًا"],
   },
   {
     icon: ClipboardList,
     title: "خطط تحسين وتدخلات موجّهة",
-    body: "لكل طالب محتاج خطة تحسين بسيطة ومتابعة أسبوعية، مع سجل يوثّق ما تم ونتيجته.",
+    body: "خطة تحسين ومتابعة أسبوعية، بسجل لما تم ونتيجته.",
     points: ["إجراءات أول 48 ساعة", "معالم متابعة على مدى 3 أسابيع", "سجل تدخلات وأثرها"],
   },
   {
     icon: FileText,
     title: "تقارير جاهزة لكل دور",
-    body: "تقرير شهري وملف لكل طالب، وكل مستخدم — إدارة أو مرشد أو معلم أو ولي أمر — يرى ما يخصه فقط.",
+    body: "تقرير شهري وملف لكل طالب؛ كل دور يرى ما يخصه فقط.",
     points: ["4 أدوار بصلاحيات منفصلة", "تقارير عربية جاهزة للمشاركة", "ولي الأمر يرى ابنه فقط"],
   },
 ];
@@ -260,7 +260,7 @@ const STEPS = [
   {
     icon: BookOpenCheck,
     title: "جمع البيانات",
-    body: "تُدخل بيانات الطلاب يدويًا أو بملف أو من جداول بيانات جوجل، بمعرّفات تحفظ الخصوصية.",
+    body: "إدخال يدوي أو ملف أو جداول بيانات جوجل، بمعرّفات مجهولة.",
   },
   {
     icon: Sparkles,
@@ -505,7 +505,7 @@ export function LandingPage() {
 
   return (
     <div className="min-h-screen bg-[var(--surface-canvas)] text-[var(--text-primary)]">
-      <a href="#landing-main" className="skip-link">
+      <a href="#landing-main" className="skip-link" onClick={(e) => { e.preventDefault(); const el = document.getElementById("landing-main"); if (el) { el.focus({ preventScroll: true }); el.scrollIntoView({ block: "start" }); } }}>
         تخطي إلى المحتوى الرئيسي
       </a>
 
@@ -526,7 +526,7 @@ export function LandingPage() {
         </div>
       </header>
 
-      <main id="landing-main">
+      <main id="landing-main" tabIndex={-1}>
         {/* ===== Hero ===== */}
         <section className="relative overflow-hidden bg-[#0a1e3d] text-white">
           <div aria-hidden className="pointer-events-none absolute inset-0">
@@ -560,9 +560,7 @@ export function LandingPage() {
                 className="anim-rise mt-6 max-w-[34rem] text-lg leading-[1.85] text-white/85"
                 style={{ animationDelay: "70ms" }}
               >
-                سند نظام ينبّه المدرسة مبكرًا إلى الطالب المعرّض للتعثر،
-                بناءً على درجاته وحضوره. ثم يقترح خطة تحسين بسيطة ومتابعة
-                أسبوعية حتى يعود الطالب إلى مساره.
+                ينبّه سند المدرسة مبكرًا إلى الطالب المعرّض للتعثر من درجاته وحضوره، ويقترح خطة تحسين ومتابعة أسبوعية.
               </p>
               <div className="anim-rise mt-9 flex flex-wrap items-center gap-4" style={{ animationDelay: "140ms" }}>
                 <a href={LOGIN_HASH} className="btn-primary px-8 text-lg">
@@ -777,8 +775,7 @@ export function LandingPage() {
               <GraduationCap className="h-12 w-12 text-teal-700 dark:text-teal-200" aria-hidden />
               <h2 className="mt-5 font-display text-3xl font-extrabold sm:text-4xl">صُمم لكل من يرافق الطالب</h2>
               <p className="mt-4 text-lg leading-[1.85] text-[var(--text-secondary)]">
-                يدخل كل مستخدم بريده المسجل، فيحدد سند دوره تلقائيًا ويعرض له
-                ما يخصه فقط — بلا كلمات مرور، وبرمز تحقق من 6 أرقام.
+                الدخول بالبريد المسجل ورمز من 6 أرقام، بلا كلمة مرور؛ الدور يُحدد تلقائيًا وكل مستخدم يرى ما يخصه فقط.
               </p>
               <a href={LOGIN_HASH} className="btn-primary mt-8 px-8">
                 <LogIn className="h-5 w-5 -scale-x-100" aria-hidden />
@@ -860,8 +857,7 @@ export function LandingPage() {
             </p>
           </div>
           <p className="max-w-md text-sm leading-relaxed text-[var(--text-secondary)]">
-            مؤشر الخطورة مساند للقرار التربوي، والقرار النهائي للمرشد.
-            بيانات الطلاب محمية وفق نظام حماية البيانات الشخصية.
+            المؤشر مساند والقرار للمرشد؛ البيانات محمية وفق نظام حماية البيانات الشخصية.
           </p>
           <a href={LOGIN_HASH} className="inline-flex min-h-[48px] shrink-0 items-center gap-2 rounded-btn border-2 border-teal-600 px-6 text-base font-extrabold text-teal-700 transition hover:bg-teal-50 dark:text-teal-200 dark:hover:bg-teal-600/10">
             <LogIn className="h-5 w-5 -scale-x-100" aria-hidden />

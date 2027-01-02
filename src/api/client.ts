@@ -58,7 +58,8 @@ export function getStoredAuthToken(): string {
 }
 
 const RAW_BASE_URL =
-  (import.meta.env.VITE_API_BASE_URL as string | undefined) || "http://localhost:8000";
+  (import.meta.env.VITE_API_BASE_URL as string | undefined) ||
+  "https://student-success-ai-backend-production.up.railway.app";
 
 export const API_BASE_URL = RAW_BASE_URL.replace(/\/+$/, "");
 
@@ -324,7 +325,16 @@ async function requestJSON<T>(path: string, init?: RequestInit): Promise<T> {
   // 204 / empty body (e.g. DELETE) has no JSON to parse.
   const text = await response.text();
   if (!text.trim()) return undefined as T;
-  return normalizeEnums(JSON.parse(text) as T);
+  try {
+    return normalizeEnums(JSON.parse(text) as T);
+  } catch {
+    throw new APIClientError(
+      response.status,
+      "Response body was not valid JSON",
+      "INVALID_JSON_RESPONSE",
+      "وصلت استجابة غير صالحة من الخادم. حاول مرة أخرى بعد قليل."
+    );
+  }
 }
 
 export interface BlobDownload {

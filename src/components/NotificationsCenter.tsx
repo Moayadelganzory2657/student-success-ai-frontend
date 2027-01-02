@@ -135,7 +135,7 @@ export function NotificationsCenter({
         <div
           role="dialog"
           aria-label="مركز الإشعارات"
-          className="absolute left-0 top-[54px] z-50 w-[min(92vw,26rem)] overflow-hidden rounded-card border border-[var(--border-hairline)] bg-[var(--surface-card)] shadow-lift"
+          className="fixed inset-x-3 top-[84px] z-50 max-h-[calc(100dvh-96px)] overflow-y-auto rounded-card border border-[var(--border-hairline)] bg-[var(--surface-card)] shadow-lift sm:absolute sm:inset-x-auto sm:left-0 sm:top-[54px] sm:max-h-none sm:w-[26rem] sm:max-w-[calc(100vw-1.5rem)] sm:overflow-hidden"
         >
           <div className="bg-gradient-to-l from-navy-900 to-navy-800 px-5 py-4 text-white">
             <p className="font-display text-lg font-extrabold">مركز الإشعارات</p>

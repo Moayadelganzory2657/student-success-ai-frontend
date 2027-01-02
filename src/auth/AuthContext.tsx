@@ -32,9 +32,12 @@ function readStoredUser(): AuthUser | null {
   try {
     const raw = sessionStorage.getItem(USER_STORAGE_KEY);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as AuthUser;
-    if (!parsed || typeof parsed.role !== "string") return null;
-    return parsed;
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return null;
+    const u = parsed as Partial<AuthUser>;
+    if (!["admin", "teacher", "counselor", "parent"].includes(u.role ?? "")) return null;
+    if (typeof u.email !== "string") return null;
+    return u as AuthUser;
   } catch {
     return null;
   }

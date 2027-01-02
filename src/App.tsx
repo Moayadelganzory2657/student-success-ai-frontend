@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState } from "react";
+import React, { Suspense, lazy, useEffect, useState } from "react";
 import {
   BarChart3,
   BookMarked,
@@ -185,7 +185,23 @@ const TAB_IDS: ActiveTab[] = [...ALL_TABS.map((t) => t.id), "profile"];
 function parseVerifyHash(): string | null {
   const match = window.location.hash.match(/^#\/verify(?:\/(.+))?$/);
   if (!match) return null;
-  return match[1] ? decodeURIComponent(match[1]) : "";
+  if (!match[1]) return "";
+  try {
+    return decodeURIComponent(match[1]);
+  } catch {
+    // Malformed percent-encoding in a shared link must not crash the app.
+    return match[1];
+  }
+}
+
+/** Skip links must not rewrite the hash route (that would bounce tabs). */
+function skipToContent(e: React.MouseEvent<HTMLAnchorElement>, id: string) {
+  e.preventDefault();
+  const el = document.getElementById(id);
+  if (el) {
+    el.focus({ preventScroll: true });
+    el.scrollIntoView({ block: "start" });
+  }
 }
 
 function parseTabHash(): ActiveTab {
@@ -417,6 +433,7 @@ export default function App() {
 
   useEffect(() => {
     const fromHash = () => {
+      if (window.location.hash === "#main-content" || window.location.hash === "#landing-main") return;
       setVerifyNumber(parseVerifyHash());
       setShowLogin(window.location.hash === "#/login");
       const match = window.location.hash.match(/#\/students\/([A-Za-z0-9-]+)/);
@@ -610,43 +627,93 @@ export default function App() {
         ))}
       </nav>
 
-      <div className="space-y-3 border-t border-white/12 px-5 py-5">
-        <div className="text-sm">
-          <p className="truncate text-base font-extrabold text-white">
-            {user.name?.trim() || user.email || roleLabelAr(user.role)}
-          </p>
-          <p className="mt-1 flex flex-wrap items-center gap-2 font-semibold text-white/70">
-            {roleLabelAr(user.role)}
-            {user.class_name ? ` · فصل ${classLabelAr(user.class_name)}` : ""}
-            {isDemo && (
-              <span className="rounded-full bg-gold-400 px-2.5 py-0.5 text-[13px] font-extrabold text-navy-950">
-                وضع تجريبي
-              </span>
-            )}
-          </p>
-        </div>
+      {/* Compact status chip: identity + role + connection in one row.
+          The privacy note stays available via tooltip and screen readers. */}
+      <div className="border-t border-white/12 px-4 py-3">
         <div
-          role="status"
-          aria-live="polite"
-          title={`عنوان الخادم: ${API_BASE_URL}`}
-          className="flex items-center gap-2.5 text-sm font-bold text-white/80"
+          title={`بيانات مرجعية لإثبات المفهوم فقط — القرار بيد المرشد، وفق نظام حماية البيانات الشخصية. · عنوان الخادم: ${API_BASE_URL}`}
+          className="sanad-status-chip relative flex min-h-[64px] items-center gap-3 overflow-hidden rounded-2xl bg-gradient-to-l from-white/[0.09] via-white/[0.05] to-teal-500/[0.14] px-3 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_14px_30px_-18px_rgba(0,0,0,0.85)] ring-1 ring-white/10"
         >
-          <span
-            className={`h-2.5 w-2.5 shrink-0 rounded-full ${
-              health ? "anim-pulse-dot bg-teal-500" : healthOffline ? "bg-rose-400" : "bg-gold-400"
-            }`}
-          />
-          <span className="truncate">
-            {health
-              ? `متصل · الإصدار ${health.version}`
-              : healthOffline
-              ? "الخادم غير متصل"
-              : "جارٍ التحقق..."}
+          <span aria-hidden className="anim-aurora pointer-events-none absolute -left-8 -top-12 h-28 w-28 rounded-full bg-teal-400/20 blur-2xl" />
+          <span aria-hidden className="pointer-events-none absolute -bottom-14 right-10 h-24 w-24 rounded-full bg-gold-400/10 blur-2xl" />
+          <span aria-hidden className="pointer-events-none absolute inset-x-5 top-0 h-px bg-gradient-to-l from-transparent via-gold-400/60 to-transparent" />
+
+          {/* Animated 3D prism emblem (fixed 44px stage: no layout shift) */}
+          <span aria-hidden className="sanad-prism-stage relative h-11 w-11 shrink-0">
+            <span className="sanad-prism-shadow absolute bottom-0 left-1/2 h-2 w-8 rounded-full bg-black/50 blur-[3px]" />
+            <span className="sanad-orbit absolute inset-0">
+              <span className="absolute inset-0 rounded-full border border-teal-200/35" />
+              <span className="absolute left-1/2 top-0 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-gold-400 shadow-[0_0_8px_rgba(243,181,68,0.9)]" />
+            </span>
+            <span className="sanad-prism absolute left-1/2 top-1/2 -ml-[14px] -mt-[14px] h-7 w-7">
+              <span className="sanad-prism-face sanad-prism-top" />
+              <span className="sanad-prism-face sanad-prism-side" />
+              <span className="sanad-prism-face sanad-prism-front flex items-center justify-center overflow-hidden text-white">
+                <span className="sanad-prism-glint" />
+                <ShieldCheck className="relative h-4 w-4" strokeWidth={2.4} />
+              </span>
+            </span>
           </span>
-        </div>
-        <div className="flex items-start gap-2.5 rounded-2xl bg-white/6 px-3.5 py-3 text-[13px] font-semibold leading-relaxed text-white/75 ring-1 ring-white/10">
-          <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-teal-200" />
-          <span>بيانات مرجعية لإثبات المفهوم فقط — القرار بيد المرشد، وفق نظام حماية البيانات الشخصية.</span>
+
+          <span className="relative min-w-0 flex-1">
+            <span className="flex min-w-0 items-center gap-2">
+              <span className="min-w-0 truncate text-sm font-extrabold leading-tight text-white">
+                {user.name?.trim() || user.email || roleLabelAr(user.role)}
+              </span>
+              {isDemo && (
+                <span className="shrink-0 rounded-full bg-gold-400 px-2 py-px text-[13px] font-extrabold leading-tight text-navy-950">
+                  تجريبي
+                </span>
+              )}
+            </span>
+            <span className="mt-1 flex min-w-0 items-center gap-1.5 text-[13px] font-semibold leading-tight text-white/70">
+              <span className="min-w-0 truncate">
+                {roleLabelAr(user.role)}
+                {user.class_name ? ` · فصل ${classLabelAr(user.class_name)}` : ""}
+              </span>
+              <span aria-hidden className="h-1 w-1 shrink-0 rounded-full bg-white/30" />
+              <span
+                role="status"
+                aria-live="polite"
+                aria-label={
+                  health
+                    ? `متصل، الإصدار ${health.version}`
+                    : healthOffline
+                      ? "الخادم غير متصل"
+                      : "جارٍ التحقق من اتصال الخادم"
+                }
+                className="flex shrink-0 items-center gap-1.5 font-bold text-white/90"
+              >
+                <span aria-hidden className="relative h-2 w-2 shrink-0">
+                  {health && (
+                    <span className="sanad-status-halo absolute inset-0 rounded-full bg-teal-400" />
+                  )}
+                  <span
+                    className={`absolute inset-0 rounded-full ${
+                      health ? "bg-teal-400" : healthOffline ? "bg-rose-400" : "bg-gold-400"
+                    }`}
+                  />
+                </span>
+                <span>
+                  {health ? (
+                    <>
+                      متصل ·{" "}
+                      <span dir="ltr" className="ltr-num">
+                        v{health.version}
+                      </span>
+                    </>
+                  ) : healthOffline ? (
+                    "غير متصل"
+                  ) : (
+                    "جارٍ التحقق..."
+                  )}
+                </span>
+              </span>
+            </span>
+          </span>
+          <span className="sr-only">
+            بيانات مرجعية لإثبات المفهوم فقط — القرار بيد المرشد، وفق نظام حماية البيانات الشخصية.
+          </span>
         </div>
       </div>
     </div>
@@ -654,7 +721,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[var(--surface-canvas)] text-[var(--text-primary)] transition-colors duration-200">
-      <a href="#main-content" className="skip-link">
+      <a href="#main-content" className="skip-link" onClick={(e) => skipToContent(e, "main-content")}>
         تخطي إلى المحتوى الرئيسي
       </a>
 
@@ -851,7 +918,7 @@ export default function App() {
           </header>
 
           {/* Main Workspace */}
-          <main id="main-content" className="mx-auto w-full max-w-shell flex-1 px-4 pb-28 pt-7 sm:px-6 sm:py-9 md:pb-9 lg:px-10">
+          <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-shell flex-1 px-4 pb-28 pt-7 sm:px-6 sm:py-9 md:pb-9 lg:px-10">
             <Suspense
               fallback={
                 <div className="editorial-card flex items-center justify-center p-12 text-base font-bold text-[var(--text-secondary)]">

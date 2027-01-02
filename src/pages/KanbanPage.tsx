@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { loadTasks, saveTasks, STATUS, priorityColor, type SanadTask, type TaskStatus } from "../lib/tasks";
+import { loadTasks, localDateKey, saveTasks, STATUS, priorityColor, type SanadTask, type TaskStatus } from "../lib/tasks";
 
 export function KanbanPage({ canWrite }: { canWrite: boolean }) {
   const [tasks, setTasks] = useState<SanadTask[]>(loadTasks);
@@ -11,7 +11,7 @@ export function KanbanPage({ canWrite }: { canWrite: boolean }) {
   const visible = useMemo(() => tasks.filter(t => (role === "الكل" || t.ownerRole === role) && (cls === "الكل" || t.className === cls)), [tasks, role, cls]);
   const move = (id: string, status: TaskStatus) => update(tasks.map(t => t.id === id ? { ...t, status } : t));
   const add = () => { if (!title.trim()) return; const d = new Date(); d.setDate(d.getDate() + 3);
-    update([{ id: `t${Date.now()}`, title: title.trim(), student: "—", className: "الكل", ownerRole: "مرشد", due: d.toISOString().slice(0,10), priority: "متوسطة", status: "new", kind: "متابعة" }, ...tasks]); setTitle(""); };
+    update([{ id: `t${Date.now()}`, title: title.trim(), student: "—", className: "الكل", ownerRole: "مرشد", due: localDateKey(d), priority: "متوسطة", status: "new", kind: "متابعة" }, ...tasks]); setTitle(""); };
   const sel = "min-h-[48px] rounded-btn border border-[var(--border-hairline)] bg-[var(--surface-card)] px-3 font-bold";
   return (
     <div className="space-y-5">
