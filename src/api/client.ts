@@ -602,6 +602,10 @@ export const apiClient = {
     subject: string;
     grade_percent: number;
     teacher_notes?: string;
+    source_reference?: string;
+    confirmed?: boolean;
+    confirm_reason?: string;
+    verification_flags?: string[];
   }): Promise<SubjectGradeRow> {
     return requestJSON<SubjectGradeRow>("/api/v1/subject-grades", {
       method: "POST",

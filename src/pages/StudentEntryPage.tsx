@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { APIClientError, apiClient } from "../api/client";
 import { DriverAttributionBars } from "../components/DriverAttributionBars";
+import { GradeEntryPanel } from "../components/GradeEntryPanel";
 import { RiskBadge } from "../components/RiskBadge";
 import type {
   BatchPredictionResponse,
@@ -102,6 +103,28 @@ export function StudentEntryPage({
 
   const handleSingleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    // Grade-entry range check: typed values can exceed the input min/max
+    // attributes, so verify every numeric field (درجات الفترات من 0 إلى 20
+    // ضمنها) against its metadata range before anything is submitted.
+    for (const meta of orderedFeatures) {
+      if (meta.kind !== "numeric") continue;
+      const raw = formValues[meta.feature];
+      if (raw === "" || raw === undefined) continue;
+      const value = Number(raw);
+      if (
+        !Number.isFinite(value) ||
+        (meta.min !== undefined && value < meta.min) ||
+        (meta.max !== undefined && value > meta.max)
+      ) {
+        setError(
+          `قيمة «${meta.label_ar}» (${String(raw)}) خارج النطاق المسموح` +
+            (meta.min !== undefined && meta.max !== undefined
+              ? ` (من ${meta.min} إلى ${meta.max}). صحّحها قبل التحليل.`
+              : ". صحّحها قبل التحليل.")
+        );
+        return;
+      }
+    }
     setSubmitting(true);
     setError(null);
     try {
@@ -355,6 +378,9 @@ export function StudentEntryPage({
           <DriverAttributionBars drivers={singleResult.top_drivers} />
         </div>
       )}
+
+      {/* Verified subject-grade entry (تحقق مزدوج قبل الحفظ) */}
+      <GradeEntryPanel defaultStudentId={String(formValues.student_id ?? "")} />
 
       {/* Batch CSV / Excel Upload */}
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">

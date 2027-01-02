@@ -41,6 +41,7 @@ export function SubjectGrades({
   const [subject, setSubject] = useState("");
   const [grade, setGrade] = useState("");
   const [notes, setNotes] = useState("");
+  const [source, setSource] = useState("");
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
@@ -76,6 +77,8 @@ export function SubjectGrades({
       setSaveError("أدخل الدرجة كنسبة بين 0 و100.");
       return;
     }
+    if (!source.trim()) { setSaveError("اكتب مصدر الدرجة (كشف درجات / اختبار شهري) للتحقق."); return; }
+    if (!window.confirm(`تأكيد الحفظ: ${subject.trim()} = ${pct}% لشهر ${month} — المصدر: ${source.trim()}`)) return;
     setSaving(true);
     setSaveError(null);
     try {
@@ -85,10 +88,13 @@ export function SubjectGrades({
         subject: subject.trim(),
         grade_percent: pct,
         teacher_notes: notes.trim() || undefined,
+        source_reference: source.trim(),
+        confirmed: true,
       });
       setSubject("");
       setGrade("");
       setNotes("");
+      setSource("");
       await load();
     } catch (err) {
       setSaveError(
@@ -187,6 +193,13 @@ export function SubjectGrades({
               className="rounded-btn border border-[#e5eaf1] bg-white px-3 py-2.5 text-sm outline-none transition focus:border-teal-600 ltr-num"
             />
           </div>
+          <input
+            value={source}
+            onChange={(e) => setSource(e.target.value)}
+            placeholder="مصدر الدرجة للتحقق — مثال: كشف درجات اختبار مارس (إلزامي)"
+            aria-label="مصدر الدرجة"
+            className="w-full rounded-btn border border-[#e5eaf1] bg-white px-3 py-2.5 text-sm outline-none transition focus:border-teal-600"
+          />
           <input
             value={notes}
             onChange={(e) => setNotes(e.target.value)}

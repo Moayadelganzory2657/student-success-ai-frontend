@@ -4,7 +4,9 @@ import {
   BookMarked,
   BookOpen,
   Bot,
+  CalendarDays,
   ClipboardList,
+  KanbanSquare,
   FileText,
   Download,
   History,
@@ -70,6 +72,12 @@ const LandingPage = lazy(() =>
 const VerifyReportPage = lazy(() =>
   import("./pages/VerifyReportPage").then((m) => ({ default: m.VerifyReportPage }))
 );
+const CalendarPage = lazy(() =>
+  import("./pages/CalendarPage").then((m) => ({ default: m.CalendarPage }))
+);
+const KanbanPage = lazy(() =>
+  import("./pages/KanbanPage").then((m) => ({ default: m.KanbanPage }))
+);
 const TeacherPage = lazy(() =>
   import("./pages/TeacherPage").then((m) => ({ default: m.TeacherPage }))
 );
@@ -112,6 +120,8 @@ type ActiveTab =
   | "methodology"
   | "audit"
   | "settings"
+  | "calendar"
+  | "kanban"
   | "profile";
 
 /* Sidebar order/labels per ChatGPT proposal, mapped to existing routes:
@@ -141,6 +151,8 @@ const NAV_GROUPS: { heading: string; items: NavItem[] }[] = [
   {
     heading: "التقارير والربط",
     items: [
+      { id: "kanban", label: "لوحة كانبان", subtitle: "تدخلات ومتابعات", icon: KanbanSquare, roles: STAFF },
+      { id: "calendar", label: "التقويم", subtitle: "مواعيد المتابعات", icon: CalendarDays, roles: STAFF },
       { id: "plan", label: "خطط التحسين", subtitle: "تدخل 3 أسابيع", icon: ClipboardList, roles: STAFF },
       { id: "reports", label: "التقارير", subtitle: "توليد ومشاركة", icon: FileText, roles: STAFF },
       { id: "sheets", label: "مزامنة جداول بيانات جوجل", subtitle: "مزامنة آمنة", icon: Sheet, roles: ["admin"] },
@@ -867,6 +879,10 @@ export default function App() {
                   }}
                 />
               )}
+
+              {activeTab === "kanban" && <KanbanPage canWrite={canWrite} />}
+
+              {activeTab === "calendar" && <CalendarPage />}
 
               {activeTab === "plan" && (
                 <ImprovementPlanPage
