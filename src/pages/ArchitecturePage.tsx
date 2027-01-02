@@ -1,10 +1,18 @@
+import { useRef } from "react";
 import {
+  BadgeCheck,
+  CalendarDays,
   Cloud,
   Database,
   FileArchive,
+  FolderDown,
   Gauge,
   HardDriveDownload,
+  History,
+  KanbanSquare,
   KeyRound,
+  Mail,
+  MonitorSmartphone,
   Network,
   Printer,
   Rocket,
@@ -16,10 +24,13 @@ import {
 import { BRAND } from "../lib/brand";
 
 /**
- * «معمارية النظام» — static, print-friendly architecture statement:
- * component diagram (SVG boxes + arrows), security layers, free-tier
- * limits (approximate — verify with each provider), scaling roadmap,
- * and backup/restore notes. No live data; safe for any staff role.
+ * «معمارية النظام» — architecture statement with a layered, animated
+ * CSS-3D component diagram (no library): users/RBAC → Lovable frontend
+ * (primary; Cloudflare Pages is a backup copy only) → Railway FastAPI →
+ * Apps Script + Google Sheet (جهات_الاتصال) / Drive reports / email codes
+ * from the admin (mj) account. Pointer parallax + flow animation are
+ * disabled under prefers-reduced-motion and in print. No live data;
+ * safe for any staff role.
  */
 
 function Section({
@@ -45,109 +56,317 @@ function Section({
   );
 }
 
-interface DiagramBox {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  title: string;
-  lines: string[];
-  fill: string;
-  stroke: string;
-  titleColor: string;
+/* Scoped diagram styles: 3D depth, glow, animated data flow.
+   Reduced-motion and print flatten everything to a static diagram. */
+const DIAGRAM_CSS = `
+.arch-scene { perspective: 1500px; }
+.arch-stack {
+  transform-style: preserve-3d;
+  transform: rotateX(var(--arch-rx, 5deg)) rotateY(var(--arch-ry, 0deg));
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+.arch-layer {
+  position: relative;
+  transform: translateZ(var(--arch-z, 0px));
+  transform-style: preserve-3d;
+  border-radius: 20px;
+}
+.arch-layer::after {
+  content: "";
+  position: absolute; inset: 0;
+  border-radius: inherit;
+  transform: translateZ(-14px) translateY(10px);
+  background: rgba(16, 43, 85, 0.16);
+  filter: blur(2px);
+  z-index: -1;
+}
+.arch-chip { transform: translateZ(30px); }
+.arch-float { animation: arch-float 6s ease-in-out infinite; }
+.arch-float-late { animation: arch-float 7s ease-in-out -3s infinite; }
+@keyframes arch-float {
+  0%, 100% { transform: translateZ(30px) translateY(0); }
+  50% { transform: translateZ(30px) translateY(-5px); }
+}
+.arch-glow { animation: arch-glow 3.2s ease-in-out infinite; }
+@keyframes arch-glow {
+  0%, 100% { box-shadow: 0 18px 42px -14px rgba(24,166,160,.45), 0 0 0 1px rgba(24,166,160,.35), 0 0 26px -4px rgba(24,166,160,.35); }
+  50% { box-shadow: 0 22px 48px -14px rgba(24,166,160,.6), 0 0 0 1px rgba(24,166,160,.55), 0 0 44px -2px rgba(24,166,160,.55); }
+}
+.arch-gold-glow { box-shadow: 0 20px 46px -16px rgba(16,43,85,.65), 0 0 34px -8px rgba(243,181,68,.5); }
+.arch-connector {
+  position: relative;
+  height: 58px;
+  transform: translateZ(10px);
+}
+.arch-connector::before {
+  content: "";
+  position: absolute; top: 0; bottom: 0; inset-inline-start: 50%;
+  width: 3px; margin-inline-start: -1.5px;
+  border-radius: 3px;
+  background: repeating-linear-gradient(to bottom, #18a6a0 0 7px, rgba(24,166,160,.15) 7px 14px);
+  background-size: 100% 28px;
+  animation: arch-dash 1.1s linear infinite;
+}
+@keyframes arch-dash { to { background-position-y: 28px; } }
+.arch-flow-dot {
+  position: absolute; top: 0; inset-inline-start: 50%;
+  width: 9px; height: 9px; margin-inline-start: -4.5px;
+  border-radius: 999px;
+  background: #f3b544;
+  box-shadow: 0 0 10px 2px rgba(243,181,68,.75);
+  animation: arch-flow 2.1s linear infinite;
+}
+@keyframes arch-flow {
+  0% { transform: translateY(-3px); opacity: 0; }
+  18% { opacity: 1; }
+  82% { opacity: 1; }
+  100% { transform: translateY(50px); opacity: 0; }
+}
+.arch-aurora {
+  position: absolute; border-radius: 999px; filter: blur(46px);
+  pointer-events: none; animation: arch-aurora 13s ease-in-out infinite;
+}
+@keyframes arch-aurora {
+  0%, 100% { transform: translate3d(0,0,0) scale(1); opacity: .55; }
+  50% { transform: translate3d(-26px,16px,0) scale(1.14); opacity: .85; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .arch-stack, .arch-layer, .arch-chip, .arch-connector { transform: none !important; }
+  .arch-float, .arch-float-late, .arch-glow, .arch-aurora,
+  .arch-connector::before, .arch-flow-dot { animation: none !important; }
+  .arch-flow-dot { opacity: 1; transform: translateY(24px); }
+}
+@media print {
+  .arch-stack, .arch-layer, .arch-chip, .arch-connector { transform: none !important; }
+  .arch-float, .arch-float-late, .arch-glow, .arch-aurora,
+  .arch-connector::before, .arch-flow-dot { animation: none !important; box-shadow: none !important; }
+  .arch-aurora, .arch-flow-dot, .arch-layer::after { display: none !important; }
+}
+`;
+
+function Chip({
+  icon: Icon,
+  label,
+  sub,
+  tone = "light",
+  float = false,
+}: {
+  icon?: typeof Network;
+  label: string;
+  sub?: string;
+  tone?: "light" | "navy" | "gold" | "dashed";
+  float?: boolean;
+}) {
+  const tones: Record<string, string> = {
+    light:
+      "border-teal-600/25 bg-white/90 text-navy-900 shadow-[0_10px_24px_-12px_rgba(16,43,85,.45)] dark:border-teal-400/30 dark:bg-slate-800/90 dark:text-white",
+    navy: "border-white/15 bg-white/10 text-white shadow-[0_10px_24px_-12px_rgba(0,0,0,.6)]",
+    gold: "border-gold-400/60 bg-gold-400/15 text-navy-900 dark:text-gold-400",
+    dashed:
+      "border-dashed border-slate-400/70 bg-transparent text-[#64748b] dark:border-slate-500 dark:text-slate-300",
+  };
+  return (
+    <span
+      className={`arch-chip ${float ? "arch-float" : ""} inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] font-extrabold ${tones[tone]}`}
+    >
+      {Icon ? <Icon className="h-4 w-4 shrink-0 text-teal-600 dark:text-teal-300" aria-hidden /> : null}
+      {label}
+      {sub ? <span className="text-[11px] font-bold opacity-70">{sub}</span> : null}
+    </span>
+  );
 }
 
-const BOXES: DiagramBox[] = [
-  { x: 590, y: 30, w: 190, h: 84, title: "المستخدمون", lines: ["إدارة · معلم · مرشد", "ولي أمر (ابنه فقط)"], fill: "#F7F9FC", stroke: "#cbd5e1", titleColor: "#102B55" },
-  { x: 350, y: 30, w: 190, h: 84, title: "الواجهة — Cloudflare Pages", lines: ["React عربي RTL + PWA", "ملفات ثابتة على CDN"], fill: "#e6f7f6", stroke: "#18A6A0", titleColor: "#12857f" },
-  { x: 110, y: 30, w: 190, h: 84, title: "الخادم — Railway FastAPI", lines: ["مصادقة · نماذج خطورة", "تقارير · تدقيق · تصدير"], fill: "#102B55", stroke: "#102B55", titleColor: "#F3B544" },
-  { x: 590, y: 190, w: 190, h: 84, title: "المصادقة", lines: ["رمز بريد لمرة واحدة", "جلسة موقعة + أدوار"], fill: "#fff7e6", stroke: "#F3B544", titleColor: "#92600a" },
-  { x: 350, y: 190, w: 190, h: 84, title: "Google Sheets + Apps Script", lines: ["بيانات الطلاب والنتائج", "مزامنة وبريد التقارير"], fill: "#eef4fb", stroke: "#2867C7", titleColor: "#1d4473" },
-  { x: 110, y: 190, w: 190, h: 84, title: "Google Drive", lines: ["تقارير PDF الشهرية", "مشاركة بالاسم لا برابط عام"], fill: "#eef4fb", stroke: "#2867C7", titleColor: "#1d4473" },
-  { x: 230, y: 340, w: 190, h: 84, title: "Gemini", lines: ["نصوص التقارير فقط", "إحصاءات مجهولة — بلا أسماء"], fill: "#f1eefc", stroke: "#7860D8", titleColor: "#654cc4" },
-];
+function Layer({
+  z,
+  className,
+  badge,
+  icon: Icon,
+  title,
+  subtitle,
+  dark = false,
+  children,
+}: {
+  z: number;
+  className: string;
+  badge: string;
+  icon: typeof Network;
+  title: string;
+  subtitle: string;
+  dark?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <div
+      className={`arch-layer border p-4 sm:p-5 ${className}`}
+      style={{ "--arch-z": `${z}px` } as React.CSSProperties}
+    >
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span
+          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-btn ${
+            dark ? "bg-gold-400 text-navy-900" : "bg-navy-900 text-gold-400"
+          }`}
+        >
+          <Icon className="h-5 w-5" aria-hidden />
+        </span>
+        <div className="min-w-0">
+          <p className={`font-display text-base font-extrabold sm:text-lg ${dark ? "text-white" : "text-navy-900 dark:text-white"}`}>
+            {title}
+          </p>
+          <p className={`text-[13px] font-semibold leading-snug ${dark ? "text-navy-100" : "text-[#64748b] dark:text-slate-300"}`}>
+            {subtitle}
+          </p>
+        </div>
+        <span
+          className={`ms-auto shrink-0 rounded-full px-2.5 py-1 text-[11px] font-extrabold ${
+            dark ? "bg-white/10 text-gold-400" : "bg-teal-50 text-teal-700 dark:bg-teal-400/10 dark:text-teal-300"
+          }`}
+        >
+          {badge}
+        </span>
+      </div>
+      <div className="mt-3.5 flex flex-wrap gap-2">{children}</div>
+    </div>
+  );
+}
 
-const ARROWS: { x1: number; y1: number; x2: number; y2: number; label: string; lx: number; ly: number }[] = [
-  { x1: 590, y1: 72, x2: 545, y2: 72, label: "HTTPS", lx: 567, ly: 62 },
-  { x1: 350, y1: 72, x2: 305, y2: 72, label: "API + رمز الجلسة", lx: 327, ly: 62 },
-  { x1: 205, y1: 114, x2: 205, y2: 185, label: "حفظ PDF", lx: 205, ly: 152 },
-  { x1: 300, y1: 114, x2: 400, y2: 185, label: "قراءة/كتابة", lx: 352, ly: 142 },
-  { x1: 160, y1: 114, x2: 640, y2: 185, label: "تحقق من الدور", lx: 430, ly: 128 },
-  { x1: 255, y1: 274, x2: 290, y2: 335, label: "ملخص مجهول", lx: 238, ly: 308 },
-];
+function Connector({ label }: { label: string }) {
+  return (
+    <div className="arch-connector" aria-hidden>
+      <span className="arch-flow-dot" />
+      <span className="arch-flow-dot" style={{ animationDelay: "0.7s" }} />
+      <span className="arch-flow-dot" style={{ animationDelay: "1.4s" }} />
+      <span className="absolute inset-inline-start-1/2 top-1/2 -translate-y-1/2 translate-x-3 whitespace-nowrap rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-extrabold text-teal-700 shadow-sm ring-1 ring-teal-600/20 dark:bg-slate-800 dark:text-teal-300">
+        {label}
+      </span>
+    </div>
+  );
+}
 
 function ArchitectureDiagram() {
+  const stackRef = useRef<HTMLDivElement>(null);
+
+  // Pointer parallax: gentle tilt toward the cursor; skipped entirely
+  // for reduced-motion users (CSS also flattens the scene for them).
+  const onMove = (event: React.MouseEvent<HTMLDivElement>) => {
+    const el = stackRef.current;
+    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const px = (event.clientX - rect.left) / rect.width - 0.5;
+    const py = (event.clientY - rect.top) / rect.height - 0.5;
+    el.style.setProperty("--arch-rx", `${5 - py * 7}deg`);
+    el.style.setProperty("--arch-ry", `${px * -7}deg`);
+  };
+  const onLeave = () => {
+    const el = stackRef.current;
+    if (!el) return;
+    el.style.setProperty("--arch-rx", "5deg");
+    el.style.setProperty("--arch-ry", "0deg");
+  };
+
   return (
     <figure>
-      <div className="overflow-x-auto">
-        <svg
-          viewBox="0 0 810 450"
-          className="mx-auto h-auto w-full max-w-3xl"
-          role="img"
-          aria-label="مخطط معمارية سند: المستخدمون يصلون عبر واجهة Cloudflare Pages إلى خادم FastAPI على Railway، المتصل بجداول بيانات جوجل وDrive وGemini والمصادقة"
-        >
-          <defs>
-            <marker id="arch-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-              <path d="M 0 0 L 10 5 L 0 10 z" fill="#64748b" />
-            </marker>
-          </defs>
-          {ARROWS.map((a) => (
-            <g key={a.label}>
-              <line
-                x1={a.x1}
-                y1={a.y1}
-                x2={a.x2}
-                y2={a.y2}
-                stroke="#94a3b8"
-                strokeWidth="1.8"
-                markerEnd="url(#arch-arrow)"
-              />
-              <text x={a.lx} y={a.ly} textAnchor="middle" fontSize="13" fontWeight="700" fill="#64748b">
-                {a.label}
-              </text>
-            </g>
-          ))}
-          {BOXES.map((box) => (
-            <g key={box.title}>
-              <rect
-                x={box.x}
-                y={box.y}
-                width={box.w}
-                height={box.h}
-                rx="14"
-                fill={box.fill}
-                stroke={box.stroke}
-                strokeWidth="1.8"
-              />
-              <text
-                x={box.x + box.w / 2}
-                y={box.y + 28}
-                textAnchor="middle"
-                fontSize="14"
-                fontWeight="800"
-                fill={box.titleColor}
-              >
-                {box.title}
-              </text>
-              {box.lines.map((line, i) => (
-                <text
-                  key={line}
-                  x={box.x + box.w / 2}
-                  y={box.y + 50 + i * 18}
-                  textAnchor="middle"
-                  fontSize="11.5"
-                  fill={box.fill === "#102B55" ? "#dce8f7" : "#475569"}
-                >
-                  {line}
-                </text>
-              ))}
-            </g>
-          ))}
-        </svg>
+      <style>{DIAGRAM_CSS}</style>
+      <div
+        className="arch-scene relative overflow-hidden rounded-[24px] bg-gradient-to-b from-[#eef4fb] via-white to-[#e6f7f6] px-3 py-6 dark:from-slate-900 dark:via-slate-900 dark:to-teal-950 sm:px-8"
+        onMouseMove={onMove}
+        onMouseLeave={onLeave}
+        role="img"
+        aria-label="مخطط معمارية سند بطبقات: المستخدمون بأدوارهم، ثم واجهة Lovable الأساسية ونسخة Cloudflare الاحتياطية، ثم خادم FastAPI على Railway، ثم Apps Script وجدول البيانات بورقة جهات الاتصال وتقارير Drive وبريد رموز الدخول من حساب الإدارة"
+      >
+        <div className="arch-aurora -top-10 start-6 h-44 w-44 bg-teal-400/40" aria-hidden />
+        <div className="arch-aurora bottom-0 end-4 h-40 w-40 bg-gold-400/40" style={{ animationDelay: "-6s" }} aria-hidden />
+        <div className="arch-stack relative mx-auto max-w-2xl" ref={stackRef}>
+          <Layer
+            z={70}
+            badge="صلاحيات حسب الدور RBAC"
+            icon={Users}
+            title="المستخدمون"
+            subtitle="كل دور يرى نطاقه فقط — مفروض على الخادم لا في الواجهة وحدها"
+            className="border-slate-300/80 bg-white/85 shadow-[0_18px_40px_-18px_rgba(16,43,85,.5)] backdrop-blur dark:border-slate-600 dark:bg-slate-800/85"
+          >
+            <Chip label="إدارة" sub="الكل" float />
+            <Chip label="مرشد" sub="الكل" />
+            <Chip label="معلم" sub="فصل واحد" />
+            <Chip label="ولي أمر" sub="ابنه فقط" />
+          </Layer>
+
+          <Connector label="HTTPS" />
+
+          <Layer
+            z={95}
+            badge="الواجهة الأساسية"
+            icon={MonitorSmartphone}
+            title="الواجهة — Lovable"
+            subtitle="تطبيق React عربي RTL قابل للتثبيت (PWA) — النشر الأساسي الذي يفتحه المستخدمون"
+            className="arch-glow border-teal-500/60 bg-gradient-to-bl from-white to-teal-50 dark:from-slate-800 dark:to-teal-950"
+          >
+            <Chip icon={ShieldCheck} label="إدارة المستخدمين والصلاحيات" float />
+            <Chip icon={CalendarDays} label="تقويم المتابعات" />
+            <Chip icon={KanbanSquare} label="لوحة كانبان — التدخلات" />
+            <Chip icon={BadgeCheck} label="إدخال الدرجات بتحقق مزدوج" />
+            <Chip icon={History} label="سجل التدقيق" />
+            <Chip icon={Cloud} label="Cloudflare Pages" sub="نسخة احتياطية فقط" tone="dashed" />
+          </Layer>
+
+          <Connector label="API + رمز جلسة موقعة" />
+
+          <Layer
+            z={55}
+            badge="قلب النظام"
+            icon={Server}
+            title="الخادم — Railway · FastAPI"
+            subtitle="كل طلب يمر هنا: الواجهة لا تصل إلى البيانات أو المفاتيح مباشرة"
+            dark
+            className="arch-gold-glow border-navy-900 bg-gradient-to-bl from-[#163a6e] to-navy-900"
+          >
+            <Chip label="مصادقة برمز بريد" tone="navy" float />
+            <Chip label="فرض الأدوار RBAC" tone="navy" />
+            <Chip label="نماذج خطورة" sub="أفقان" tone="navy" />
+            <Chip label="تقارير وتصدير" tone="navy" />
+            <Chip label="سجل تدقيق" tone="navy" />
+          </Layer>
+
+          <Connector label="قراءة / كتابة · حفظ PDF · بريد" />
+
+          <div className="grid gap-3 sm:grid-cols-2" style={{ transformStyle: "preserve-3d" }}>
+            <Layer
+              z={30}
+              badge="مصدر البيانات"
+              icon={Database}
+              title="Apps Script + Google Sheet"
+              subtitle="بيانات الطلاب والنتائج، وورقة «جهات_الاتصال» مصدر الأدوار وربط ولي الأمر"
+              className="border-[#2867C7]/40 bg-[#eef4fb]/95 shadow-[0_16px_36px_-16px_rgba(40,103,199,.55)] dark:bg-slate-800/95"
+            >
+              <Chip label="جهات_الاتصال" sub="الأدوار والصلاحيات" tone="gold" float />
+              <Chip label="مزامنة مع الخادم" />
+            </Layer>
+            <Layer
+              z={30}
+              badge="التقارير والبريد"
+              icon={FolderDown}
+              title="Google Drive + البريد"
+              subtitle="تقارير PDF الشهرية تُحفظ في Drive وتُشارك بالاسم لا برابط عام"
+              className="border-[#2867C7]/40 bg-[#eef4fb]/95 shadow-[0_16px_36px_-16px_rgba(40,103,199,.55)] dark:bg-slate-800/95"
+            >
+              <Chip icon={Mail} label="رموز الدخول من حساب الإدارة" float />
+              <span className="arch-chip inline-flex items-center rounded-full border border-gold-400/60 bg-gold-400/15 px-3 py-1.5 text-[12px] font-extrabold text-navy-900 dark:text-gold-400" dir="ltr">
+                mjgegvdj@gmail.com
+              </span>
+            </Layer>
+          </div>
+
+          <div className="mt-3 flex justify-center" style={{ transformStyle: "preserve-3d" }}>
+            <span className="arch-chip arch-float-late inline-flex items-center gap-1.5 rounded-full border border-[#7860D8]/40 bg-[#f1eefc]/95 px-3.5 py-1.5 text-[13px] font-extrabold text-[#654cc4] shadow-[0_12px_28px_-12px_rgba(120,96,216,.6)] dark:bg-slate-800 dark:text-[#c4b5f5]">
+              <Sparkles className="h-4 w-4" aria-hidden />
+              Gemini — نصوص التقارير من إحصاءات مجهولة فقط، بلا أسماء أو صور
+            </span>
+          </div>
+        </div>
       </div>
       <figcaption className="mt-2 text-center text-[13px] font-semibold leading-relaxed text-[#64748b]">
-        كل طلب يمر بالخادم: الواجهة لا تصل إلى البيانات أو المفاتيح مباشرة،
-        وGemini لا يستقبل أسماء أو صور طلاب أبدًا.
+        الواجهة الأساسية على Lovable، وCloudflare Pages نسخة احتياطية فقط.
+        كل طلب يمر بخادم Railway، وGemini لا يستقبل أسماء أو صور طلاب أبدًا.
       </figcaption>
     </figure>
   );
@@ -156,11 +375,15 @@ function ArchitectureDiagram() {
 const SECURITY_LAYERS: { title: string; body: string }[] = [
   {
     title: "المصادقة برمز لمرة واحدة",
-    body: "الدخول برمز يُرسل إلى البريد المسجل لدى المدرسة، ثم جلسة موقعة قصيرة العمر. لا كلمات مرور مخزنة، ولا دخول لغير المسجلين في جهات الاتصال.",
+    body: "الدخول برمز يُرسل من حساب الإدارة mjgegvdj@gmail.com إلى البريد المسجل في ورقة «جهات_الاتصال»، ثم جلسة موقعة قصيرة العمر. لا كلمات مرور مخزنة، ولا دخول لغير المسجلين في جهات الاتصال.",
   },
   {
-    title: "صلاحيات حسب الدور على الخادم",
-    body: "الإدارة والمعلم والمرشد وولي الأمر أدوار مفروضة في الخادم لا في الواجهة فقط: ولي الأمر يرى ابنه وحده، والمعلم فصله، والتصدير البحثي والنشر للإدارة فقط.",
+    title: "صلاحيات حسب الدور على الخادم (RBAC)",
+    body: "الإدارة والمعلم والمرشد وولي الأمر أدوار مفروضة في الخادم لا في الواجهة فقط، وتُدار من صفحة «إدارة المستخدمين والصلاحيات» (للإدارة فقط) حيث يُشتق النطاق من الدور: إدارة ومرشد = الكل، معلم = فصل واحد، ولي أمر = ابنه وحده. التصدير البحثي والنشر للإدارة فقط.",
+  },
+  {
+    title: "تحقق مزدوج من الدرجات قبل الحفظ",
+    body: "إدخال درجات المواد يمر بتحقق مزدوج من القيم قبل الحفظ، فلا تصل درجة خاطئة إلى النماذج أو التقارير بصمت.",
   },
   {
     title: "معرّفات مجهولة مفتاحًا للطالب",
@@ -176,7 +399,7 @@ const SECURITY_LAYERS: { title: string; body: string }[] = [
   },
   {
     title: "سجل تدقيق وتحقق عام آمن",
-    body: "الإجراءات الحساسة (تصدير، دورة شهرية، تغييرات) تُسجَّل في سجل التدقيق. والتحقق من التقرير برمز QR يؤكد الأصالة ورقم التقرير فقط، دون أي بيانات طالب.",
+    body: "الإجراءات الحساسة (تصدير، دورة شهرية، تغييرات صلاحيات) تُسجَّل في سجل التدقيق وتُراجع من صفحته. والتحقق من التقرير برمز QR يؤكد الأصالة ورقم التقرير فقط، دون أي بيانات طالب.",
   },
   {
     title: "الإنسان في الحلقة",
@@ -186,8 +409,13 @@ const SECURITY_LAYERS: { title: string; body: string }[] = [
 
 const FREE_TIER_ROWS: { service: string; role: string; limit: string }[] = [
   {
+    service: "Lovable",
+    role: "استضافة الواجهة الأساسية (النشر الذي يفتحه المستخدمون)",
+    limit: "حدود النشر والنطاق ورصيد التحرير حسب خطة الحساب وتتغير بقرار المزود؛ الكود محفوظ في Git فلا يُحتجز النظام لدى مزود واحد.",
+  },
+  {
     service: "Cloudflare Pages",
-    role: "استضافة الواجهة (ملفات ثابتة + CDN)",
+    role: "نسخة احتياطية فقط من الواجهة (ليست النشر الأساسي)",
     limit: "الباقة المجانية سخية للمواقع الثابتة: طلبات وعرض نطاق واسعان، وحدّ عملي على عدد عمليات النشر شهريًا (نحو 500).",
   },
   {
@@ -197,7 +425,7 @@ const FREE_TIER_ROWS: { service: string; role: string; limit: string }[] = [
   },
   {
     service: "Google Apps Script + MailApp",
-    role: "المزامنة مع الجداول وإرسال بريد التقارير",
+    role: "المزامنة مع الجداول وإرسال رموز الدخول وبريد التقارير من حساب الإدارة",
     limit: "حصص يومية للتنفيذ والبريد: MailApp نحو 100 رسالة/يوم لحساب Gmail عادي ونحو 1,500 لحساب Workspace — حدّ فعلي لحجم الدفعة الشهرية.",
   },
   {
@@ -215,7 +443,7 @@ const FREE_TIER_ROWS: { service: string; role: string; limit: string }[] = [
 const ROADMAP: { phase: string; body: string }[] = [
   {
     phase: "المرحلة الحالية — مدرسة واحدة",
-    body: "جداول بيانات مصدرًا للبيانات، خادم واحد، دورة شهرية مقسمة دفعات. كافية لدفعة بمئات الطلاب مع مراقبة الحصص.",
+    body: "واجهة Lovable أساسية ونسخة Cloudflare احتياطية، جداول بيانات مصدرًا للبيانات، خادم واحد، دورة شهرية مقسمة دفعات. كافية لدفعة بمئات الطلاب مع مراقبة الحصص.",
   },
   {
     phase: "نمو داخل المدرسة",
@@ -240,9 +468,11 @@ export function ArchitecturePage() {
             <Network className="h-6 w-6 text-gold-400" aria-hidden /> معمارية النظام
           </h2>
           <p className="mt-1 max-w-3xl text-sm leading-relaxed text-navy-100">
-            كيف بُني {BRAND.name} ({BRAND.tagline}): المكونات واتصالاتها، طبقات
-            الأمان، حدود الباقات المجانية بصراحة، وخارطة التوسع والنسخ الاحتياطي.
-            صُممت الصفحة لتُطبع وتُرفق بأي عرض أو تقرير رسمي.
+            كيف بُني {BRAND.name} ({BRAND.tagline}): واجهة أساسية على Lovable
+            (وCloudflare نسخة احتياطية فقط)، خادم FastAPI على Railway، وبيانات
+            في Google Sheet عبر Apps Script — مع طبقات الأمان، حدود الباقات
+            المجانية بصراحة، وخارطة التوسع والنسخ الاحتياطي. صُممت الصفحة
+            لتُطبع وتُرفق بأي عرض أو تقرير رسمي.
           </p>
           <button
             type="button"
@@ -258,27 +488,39 @@ export function ArchitecturePage() {
         <ArchitectureDiagram />
         <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <li className="flex gap-2">
-            <Cloud className="mt-0.5 h-4 w-4 shrink-0 text-teal-600" aria-hidden />
+            <MonitorSmartphone className="mt-0.5 h-4 w-4 shrink-0 text-teal-600" aria-hidden />
             <span>
-              <strong className="text-navy-900">الواجهة:</strong> تطبيق React عربي
-              RTL يعمل كتطبيق قابل للتثبيت (PWA)، يُنشر ملفات ثابتة على Cloudflare
-              Pages ويُقدَّم من أقرب نقطة CDN.
+              <strong className="text-navy-900">الواجهة الأساسية — Lovable:</strong>{" "}
+              تطبيق React عربي RTL يعمل كتطبيق قابل للتثبيت (PWA)، ويضم إدارة
+              المستخدمين والصلاحيات، تقويم المتابعات، لوحة كانبان للتدخلات،
+              إدخال الدرجات بتحقق مزدوج، وسجل التدقيق. نسخة Cloudflare Pages
+              احتياطية فقط، ليست النشر الأساسي.
             </span>
           </li>
           <li className="flex gap-2">
             <Server className="mt-0.5 h-4 w-4 shrink-0 text-teal-600" aria-hidden />
             <span>
               <strong className="text-navy-900">الخادم:</strong> FastAPI على Railway
-              يحمل نماذج الخطورة (أفقان: مبكر ومتأخر)، ويفرض المصادقة والأدوار،
-              ويولّد التقارير والتصديرات.
+              يحمل نماذج الخطورة (أفقان: مبكر ومتأخر)، ويفرض المصادقة والأدوار
+              (RBAC)، ويولّد التقارير والتصديرات ويسجّل التدقيق.
             </span>
           </li>
           <li className="flex gap-2">
             <Database className="mt-0.5 h-4 w-4 shrink-0 text-teal-600" aria-hidden />
             <span>
-              <strong className="text-navy-900">البيانات:</strong> Google Sheets
-              عبر Apps Script مصدرًا عمليًا يحرره فريق المدرسة، وDrive لحفظ تقارير
-              PDF ومشاركتها بالاسم.
+              <strong className="text-navy-900">البيانات:</strong> Google Sheet عبر
+              Apps Script مصدرًا عمليًا يحرره فريق المدرسة، وورقة «جهات_الاتصال»
+              مصدر الأدوار وربط ولي الأمر بابنه، وDrive لحفظ تقارير PDF
+              ومشاركتها بالاسم.
+            </span>
+          </li>
+          <li className="flex gap-2">
+            <Mail className="mt-0.5 h-4 w-4 shrink-0 text-teal-600" aria-hidden />
+            <span>
+              <strong className="text-navy-900">البريد:</strong> رموز الدخول
+              والتقارير تُرسل من حساب الإدارة{" "}
+              <span dir="ltr" className="font-bold">mjgegvdj@gmail.com</span> عبر
+              Apps Script، فلا يصل رمز إلا لبريد مسجل في جهات الاتصال.
             </span>
           </li>
           <li className="flex gap-2">
@@ -287,6 +529,14 @@ export function ArchitecturePage() {
               <strong className="text-navy-900">التوليد:</strong> Gemini يكتب نصوص
               التقارير من إحصاءات مجهولة فقط، مع قالب احتياطي محلي عند تعذره أو
               بلوغ حصته.
+            </span>
+          </li>
+          <li className="flex gap-2">
+            <Cloud className="mt-0.5 h-4 w-4 shrink-0 text-teal-600" aria-hidden />
+            <span>
+              <strong className="text-navy-900">الاحتياطي:</strong> نسخة الواجهة
+              على Cloudflare Pages جاهزة كبديل عند تعذر النشر الأساسي، والكود في
+              Git فلا يُحتجز النظام لدى مزود واحد.
             </span>
           </li>
         </ul>
@@ -362,16 +612,17 @@ export function ArchitecturePage() {
             <Users className="mt-0.5 h-4 w-4 shrink-0 text-teal-600" aria-hidden />
             <span>
               <strong className="text-navy-900">جهات الاتصال والصلاحيات:</strong>{" "}
-              ورقة جهات الاتصال هي مصدر الأدوار والربط بولي الأمر؛ أي استعادة تبدأ
-              منها ثم مزامنة الصلاحيات من النظام.
+              ورقة «جهات_الاتصال» هي مصدر الأدوار والربط بولي الأمر؛ أي استعادة
+              تبدأ منها ثم مزامنة الصلاحيات من النظام.
             </span>
           </li>
           <li className="flex gap-2.5">
             <Server className="mt-0.5 h-4 w-4 shrink-0 text-teal-600" aria-hidden />
             <span>
               <strong className="text-navy-900">الكود والنماذج:</strong> الواجهة
-              والخادم وملفات النماذج في مستودعات Git؛ إعادة النشر من المستودع
-              تستعيد النظام كاملًا على أي حساب استضافة جديد.
+              (أساسية على Lovable ونسخة احتياطية على Cloudflare Pages) والخادم
+              وملفات النماذج في مستودعات Git؛ إعادة النشر من المستودع تستعيد
+              النظام كاملًا على أي حساب استضافة جديد.
             </span>
           </li>
           <li className="flex gap-2.5">
