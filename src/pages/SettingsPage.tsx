@@ -316,7 +316,7 @@ export function SettingsPage({
                   )
                   .map(([key, value]) => (
                     <div key={key} className="rounded-btn bg-white/80 px-3 py-2">
-                      <dt className="text-[11px] font-bold text-[#64748b]">{dataKeyLabelAr(key)}</dt>
+                      <dt className="text-[13px] font-bold text-[#64748b]">{dataKeyLabelAr(key)}</dt>
                       <dd className="truncate text-sm font-extrabold text-navy-900">
                         {summaryValueAr(key, value)}
                       </dd>
@@ -329,7 +329,7 @@ export function SettingsPage({
                 </summary>
                 <pre
                   dir="ltr"
-                  className="mt-1 max-h-56 overflow-auto rounded-btn bg-white p-3 text-left text-[11px] ring-1 ring-emerald-200"
+                  className="mt-1 max-h-56 overflow-auto rounded-btn bg-white p-3 text-left text-[13px] ring-1 ring-emerald-200"
                 >
                   {JSON.stringify(localizeDataForDisplay(runSummary), null, 2)}
                 </pre>
@@ -361,7 +361,7 @@ export function SettingsPage({
             />
             إخفاء هوية الطلاب (معرّفات مستعارة)
             {!pseudonymize && (
-              <span className="rounded-full bg-rose-50 px-2.5 py-0.5 text-[11px] font-extrabold text-rose-700 ring-1 ring-rose-200">
+              <span className="rounded-full bg-rose-50 px-2.5 py-0.5 text-[13px] font-extrabold text-rose-700 ring-1 ring-rose-200">
                 متوقف — بيانات قابلة للتعريف
               </span>
             )}

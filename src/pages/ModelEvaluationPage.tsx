@@ -64,7 +64,7 @@ function MetricBars({ model }: { model: EvaluatedModel }) {
           <li key={key}>
             <div className="mb-1 flex flex-wrap items-baseline gap-2 text-sm">
               <span className="font-bold text-[#172033]">{labelAr}</span>
-              <span className="text-[11px] font-semibold text-[#64748b]">{hintAr}</span>
+              <span className="text-[13px] font-semibold text-[#64748b]">{hintAr}</span>
               <span className="ms-auto font-extrabold text-navy-900 ltr-num">
                 {formatPercent(model[key] as number | null | undefined)}
               </span>
@@ -124,7 +124,7 @@ function ConfusionMatrixGrid({ model }: { model: EvaluatedModel }) {
   ];
   return (
     <div>
-      <div className="mb-2 grid grid-cols-2 gap-2 text-center text-[11px] font-extrabold text-[#64748b]">
+      <div className="mb-2 grid grid-cols-2 gap-2 text-center text-[13px] font-extrabold text-[#64748b]">
         <span>تنبؤ النموذج: خطورة</span>
         <span>تنبؤ النموذج: لا خطورة</span>
       </div>
@@ -133,11 +133,11 @@ function ConfusionMatrixGrid({ model }: { model: EvaluatedModel }) {
           <div key={cell.title} className={`rounded-2xl p-3 ring-1 ${cell.tone}`}>
             <p className="text-2xl font-extrabold ltr-num">{cell.value ?? "—"}</p>
             <p className="text-xs font-extrabold">{cell.title}</p>
-            <p className="mt-0.5 text-[11px] leading-relaxed opacity-80">{cell.desc}</p>
+            <p className="mt-0.5 text-[13px] leading-relaxed opacity-80">{cell.desc}</p>
           </div>
         ))}
       </div>
-      <p className="mt-2 text-[11px] font-semibold text-[#64748b]">
+      <p className="mt-2 text-[13px] font-semibold text-[#64748b]">
         الصف الأول: تعثر فعليًا · الصف الثاني: لم يتعثر. الأعداد من مجموعة الاختبار
         المحجوبة عن التدريب.
       </p>
@@ -189,10 +189,10 @@ function CalibrationCurve({ bins }: { bins: CalibrationBin[] }) {
             <g key={v}>
               <line x1={sx(v)} y1={sy(0)} x2={sx(v)} y2={sy(1)} stroke="#e5eaf1" strokeWidth="1" />
               <line x1={sx(0)} y1={sy(v)} x2={sx(1)} y2={sy(v)} stroke="#e5eaf1" strokeWidth="1" />
-              <text x={sx(v)} y={H - PAD + 16} textAnchor="middle" fontSize="10" fill="#64748b">
+              <text x={sx(v)} y={H - PAD + 16} textAnchor="middle" fontSize="13" fill="#64748b">
                 {Math.round(v * 100)}%
               </text>
-              <text x={PAD - 6} y={sy(v) + 3} textAnchor="end" fontSize="10" fill="#64748b">
+              <text x={PAD - 6} y={sy(v) + 3} textAnchor="end" fontSize="13" fill="#64748b">
                 {Math.round(v * 100)}%
               </text>
             </g>
@@ -217,7 +217,7 @@ function CalibrationCurve({ bins }: { bins: CalibrationBin[] }) {
           ))}
         </svg>
       </div>
-      <figcaption className="mt-1 text-center text-[11px] font-semibold leading-relaxed text-[#64748b]">
+      <figcaption className="mt-1 text-center text-[13px] font-semibold leading-relaxed text-[#64748b]">
         المحور الأفقي: الاحتمال الذي توقعه النموذج · العمودي: نسبة التعثر المشاهدة
         فعليًا. الخط الذهبي المتقطع = معايرة مثالية؛ كلما اقترب المنحنى الأخضر منه
         كان «احتمال 70%» يعني فعلًا نحو 70%.

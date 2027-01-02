@@ -64,11 +64,14 @@ export function LogoLockup({
   nameClassName = "text-base",
   showTagline = true,
   centered = false,
+  light = false,
 }: {
   markClassName?: string;
   nameClassName?: string;
   showTagline?: boolean;
   centered?: boolean;
+  /** On navy/dark surfaces: white name, pale teal tagline. */
+  light?: boolean;
 }) {
   return (
     <span
@@ -77,12 +80,18 @@ export function LogoLockup({
       <LogoMark className={`${markClassName} shrink-0`} />
       <span className="min-w-0">
         <span
-          className={`block truncate font-display font-extrabold tracking-tight text-navy-900 dark:text-zinc-100 ${nameClassName}`}
+          className={`block truncate font-display font-extrabold ${
+            light ? "text-white" : "text-navy-900 dark:text-white"
+          } ${nameClassName}`}
         >
           {BRAND.name}
         </span>
         {showTagline && (
-          <span className="block truncate text-[11px] font-semibold text-teal-700 dark:text-teal-100">
+          <span
+            className={`hidden truncate text-[13px] font-semibold min-[480px]:block ${
+              light ? "text-teal-100" : "text-teal-700 dark:text-teal-200"
+            }`}
+          >
             {BRAND.tagline}
           </span>
         )}

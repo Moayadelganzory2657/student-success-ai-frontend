@@ -82,7 +82,7 @@ function ArchitectureDiagram() {
       <div className="overflow-x-auto">
         <svg
           viewBox="0 0 810 450"
-          className="mx-auto w-full min-w-[640px] max-w-3xl"
+          className="mx-auto h-auto w-full max-w-3xl"
           role="img"
           aria-label="مخطط معمارية سند: المستخدمون يصلون عبر واجهة Cloudflare Pages إلى خادم FastAPI على Railway، المتصل بجداول بيانات جوجل وDrive وGemini والمصادقة"
         >
@@ -102,7 +102,7 @@ function ArchitectureDiagram() {
                 strokeWidth="1.8"
                 markerEnd="url(#arch-arrow)"
               />
-              <text x={a.lx} y={a.ly} textAnchor="middle" fontSize="11" fontWeight="700" fill="#64748b">
+              <text x={a.lx} y={a.ly} textAnchor="middle" fontSize="13" fontWeight="700" fill="#64748b">
                 {a.label}
               </text>
             </g>
@@ -145,7 +145,7 @@ function ArchitectureDiagram() {
           ))}
         </svg>
       </div>
-      <figcaption className="mt-2 text-center text-[11px] font-semibold leading-relaxed text-[#64748b]">
+      <figcaption className="mt-2 text-center text-[13px] font-semibold leading-relaxed text-[#64748b]">
         كل طلب يمر بالخادم: الواجهة لا تصل إلى البيانات أو المفاتيح مباشرة،
         وGemini لا يستقبل أسماء أو صور طلاب أبدًا.
       </figcaption>
@@ -314,7 +314,7 @@ export function ArchitecturePage() {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[620px] text-sm">
             <thead>
-              <tr className="text-right text-[11px] font-bold text-[#64748b]">
+              <tr className="text-right text-[13px] font-bold text-[#64748b]">
                 <th className="pb-2 font-bold">الخدمة</th>
                 <th className="pb-2 font-bold">دورها في سند</th>
                 <th className="pb-2 font-bold">الحد العملي التقريبي</th>

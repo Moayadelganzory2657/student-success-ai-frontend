@@ -211,7 +211,7 @@ export function StudentExplainWhatIf({
                       <span className="font-bold text-[#172033]">
                         {driver.label_ar || featureLabelAr(driver.feature)}
                       </span>
-                      <span className="rounded-full bg-[#f5f7fb] px-2 py-0.5 text-[11px] font-bold text-[#475569] ring-1 ring-[#e5eaf1]">
+                      <span className="rounded-full bg-[#f5f7fb] px-2 py-0.5 text-[13px] font-bold text-[#475569] ring-1 ring-[#e5eaf1]">
                         القيمة الحالية: {valueLabelAr(driver.value)}
                       </span>
                       <span
@@ -299,7 +299,7 @@ export function StudentExplainWhatIf({
                   className="mb-1 flex items-center gap-2 text-sm font-bold text-[#172033]"
                 >
                   {def.labelAr}
-                  <span className="text-[11px] font-semibold text-[#64748b]">({def.rangeAr})</span>
+                  <span className="text-[13px] font-semibold text-[#64748b]">({def.rangeAr})</span>
                   <span
                     className={`ms-auto rounded-full px-2.5 py-0.5 text-xs font-extrabold ring-1 ltr-num ${
                       changed
@@ -332,12 +332,12 @@ export function StudentExplainWhatIf({
         <div className="mt-5 rounded-2xl bg-navy-900 p-4 text-white" aria-live="polite">
           <div className="flex flex-wrap items-center gap-3">
             <div>
-              <p className="text-[11px] font-bold text-navy-100">الخطورة الحالية</p>
+              <p className="text-[13px] font-bold text-navy-100">الخطورة الحالية</p>
               <p className="text-xl font-extrabold ltr-num">{beforeRisk.toFixed(1)}%</p>
             </div>
             <span className="text-navy-100" aria-hidden>←</span>
             <div>
-              <p className="text-[11px] font-bold text-navy-100">بعد المحاكاة</p>
+              <p className="text-[13px] font-bold text-navy-100">بعد المحاكاة</p>
               <p className="text-xl font-extrabold ltr-num">
                 {simLoading
                   ? "…"

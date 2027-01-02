@@ -127,7 +127,7 @@ export function ManagementQa() {
                         </summary>
                         <pre
                           dir="ltr"
-                          className="mt-1 max-h-48 overflow-auto rounded-btn bg-white p-3 text-left text-[11px] ring-1 ring-[#e5eaf1]"
+                          className="mt-1 max-h-48 overflow-auto rounded-btn bg-white p-3 text-left text-[13px] ring-1 ring-[#e5eaf1]"
                         >
                           {JSON.stringify(localizeDataForDisplay(turn.response.data), null, 2)}
                         </pre>

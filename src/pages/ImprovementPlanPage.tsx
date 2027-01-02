@@ -161,13 +161,13 @@ export function ImprovementPlanPage({
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-zinc-900 text-xs font-extrabold text-white ltr-num">
                   {idx + 1}
                 </span>
-                <span className="text-[11px] font-semibold text-emerald-800">
+                <span className="text-[13px] font-semibold text-emerald-800">
                   {stageLabelAr(stage.stage_key)}
                 </span>
               </div>
               <h4 className="mt-2 text-sm font-bold text-zinc-950">{stage.title_ar}</h4>
               <p className="mt-1.5 text-xs leading-relaxed text-slate-700">{stage.summary_ar}</p>
-              <p className="mt-2 text-[11px] font-semibold text-slate-500">
+              <p className="mt-2 text-[13px] font-semibold text-slate-500">
                 المرجع: {stage.course_reference}
               </p>
             </div>
@@ -192,7 +192,7 @@ export function ImprovementPlanPage({
                   {act.source_ids.map((sid) => (
                     <span
                       key={sid}
-                      className="rounded bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-900 ltr-num"
+                      className="rounded bg-emerald-50 px-2 py-0.5 text-[13px] font-bold text-emerald-900 ltr-num"
                     >
                       {sid}
                     </span>
@@ -260,7 +260,7 @@ export function ImprovementPlanPage({
               >
                 <div>
                   <div className="font-bold text-zinc-900">{kpi.metric_ar}</div>
-                  <div className="text-[11px] text-slate-500">المدة: {kpi.timeline}</div>
+                  <div className="text-[13px] text-slate-500">المدة: {kpi.timeline}</div>
                 </div>
                 <div className="flex items-center gap-2 ltr-num">
                   <span className="rounded bg-slate-200 px-2 py-0.5 text-slate-700">
@@ -292,7 +292,7 @@ export function ImprovementPlanPage({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-bold text-zinc-900">{rec.category_ar}</span>
                   <span
-                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                    className={`rounded-full px-2 py-0.5 text-[13px] font-bold ${
                       rec.domain === "social_work"
                         ? "bg-indigo-50 text-indigo-800"
                         : "bg-emerald-50/70 text-emerald-900"
@@ -302,7 +302,7 @@ export function ImprovementPlanPage({
                   </span>
                 </div>
                 <p className="mt-1.5 leading-relaxed text-slate-700">{rec.detail_ar}</p>
-                <div className="mt-1.5 text-[11px] font-semibold text-slate-500">
+                <div className="mt-1.5 text-[13px] font-semibold text-slate-500">
                   الإطار: {rec.framework_name_ar} | المراجع:{" "}
                   <span className="ltr-num">{rec.source_ids.join(", ")}</span>
                 </div>
@@ -327,7 +327,7 @@ export function ImprovementPlanPage({
                 {c.source_id}
               </span>
               <span className="ltr-num">{c.citation_apa}</span>
-              <div className="mt-1 text-[11px] text-emerald-900 ltr-num">
+              <div className="mt-1 text-[13px] text-emerald-900 ltr-num">
                 المسار المحلي: {c.local_file}
               </div>
             </li>

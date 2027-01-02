@@ -161,7 +161,7 @@ export function FairnessSection({ cohortStudents }: { cohortStudents: CohortStud
                   </h4>
                   {typeof ratio === "number" && (
                     <span
-                      className={`ms-auto rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ring-1 ${
+                      className={`ms-auto rounded-full px-2.5 py-0.5 text-[13px] font-extrabold ring-1 ${
                         flagged
                           ? "bg-amber-50 text-amber-800 ring-amber-200"
                           : "bg-teal-50 text-teal-700 ring-teal-100"
@@ -176,7 +176,7 @@ export function FairnessSection({ cohortStudents }: { cohortStudents: CohortStud
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[320px] text-sm">
                     <thead>
-                      <tr className="text-right text-[11px] font-bold text-[#64748b]">
+                      <tr className="text-right text-[13px] font-bold text-[#64748b]">
                         <th className="pb-2 font-bold">الفئة</th>
                         <th className="pb-2 font-bold">العدد</th>
                         <th className="pb-2 font-bold">خطورة عالية</th>
@@ -416,7 +416,7 @@ export function InterventionImpactSection() {
               </h4>
               <table className="w-full min-w-[360px] text-sm">
                 <thead>
-                  <tr className="text-right text-[11px] font-bold text-[#64748b]">
+                  <tr className="text-right text-[13px] font-bold text-[#64748b]">
                     <th className="pb-2 font-bold">حالة الخطة</th>
                     <th className="pb-2 font-bold">عدد الطلاب</th>
                     <th className="pb-2 font-bold">متوسط تغيّر الخطورة</th>

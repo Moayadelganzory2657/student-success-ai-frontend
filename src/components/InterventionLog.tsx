@@ -96,7 +96,7 @@ export function InterventionLog({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-sm font-extrabold text-[#172033]">{row.action}</span>
                 {(row.created_at || row.created_by) && (
-                  <span className="text-[11px] font-semibold text-[#64748b]">
+                  <span className="text-[13px] font-semibold text-[#64748b]">
                     {formatDate(row.created_at)}
                     {row.created_by ? ` · ${row.created_by}` : ""}
                   </span>

@@ -52,7 +52,7 @@ export function StudentAvatar({
 }) {
   const photo = studentPhoto(student);
   const dims =
-    size === "lg" ? "h-20 w-20 text-2xl rounded-2xl" : size === "sm" ? "h-9 w-9 text-xs rounded-xl" : "h-11 w-11 text-sm rounded-xl";
+    size === "lg" ? "h-24 w-24 text-3xl rounded-[22px]" : size === "sm" ? "h-11 w-11 text-sm rounded-xl" : "h-14 w-14 text-lg rounded-2xl";
   if (/^https:\/\//.test(photo)) {
     return (
       <img
@@ -78,14 +78,14 @@ const PILL_TONES: Record<PillTone, string> = {
   mint: "bg-emerald-50 text-emerald-700 ring-emerald-200",
   amber: "bg-amber-50 text-amber-700 ring-amber-200",
   rose: "bg-rose-50 text-rose-700 ring-rose-200",
-  lavender: "bg-indigo-50 text-indigo-700 ring-indigo-200",
+  lavender: "bg-ai-50 text-ai-700 ring-ai-100",
   slate: "bg-slate-100 text-slate-600 ring-slate-200",
 };
 
 export function StatusPill({ tone, children }: { tone: PillTone; children: ReactNode }) {
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ring-1 ${PILL_TONES[tone]}`}
+      className={`inline-flex min-h-[28px] items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-bold ring-1 ${PILL_TONES[tone]}`}
     >
       {children}
     </span>
@@ -107,24 +107,24 @@ export interface KpiCardData {
  *  top-right (RTL start), big navy number, muted label, progress bar. */
 export function KpiCard({ label, value, badge, badgeTone, icon, progressPct, barClass, hint }: KpiCardData) {
   return (
-    <div className="editorial-card p-5">
+    <div className="editorial-card tilt-card p-6">
       <div className="flex items-start justify-between">
-        <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-teal-50 text-teal-600 ring-1 ring-teal-100">
+        <span className="flex h-[52px] w-[52px] items-center justify-center rounded-2xl bg-teal-50 text-teal-700 ring-1 ring-teal-100 [&>svg]:h-7 [&>svg]:w-7">
           {icon}
         </span>
         <StatusPill tone={badgeTone}>{badge}</StatusPill>
       </div>
-      <div className="mt-4 text-3xl font-extrabold text-navy-900 ltr-num dark:text-zinc-50">
+      <div className="mt-5 font-display text-4xl font-extrabold text-navy-900 ltr-num dark:text-white">
         {value}
       </div>
-      <div className="mt-1 text-sm text-[#64748b]">{label}</div>
-      <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100">
+      <div className="mt-1.5 text-base font-bold text-[var(--text-secondary)]">{label}</div>
+      <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-[var(--surface-elevated)]">
         <div
           className={`risk-bar-fill h-full rounded-full ${barClass}`}
           style={{ width: `${Math.max(0, Math.min(100, progressPct))}%` }}
         />
       </div>
-      {hint && <div className="mt-2 text-[11px] text-[#64748b]">{hint}</div>}
+      {hint && <div className="mt-2.5 text-sm font-semibold text-[var(--text-secondary)]">{hint}</div>}
     </div>
   );
 }
@@ -138,17 +138,17 @@ const TILE_TONES: Record<ExecTile["tone"], string> = {
   blue: "bg-[#eaf1fb] text-navy-900",
   mint: "bg-[#e6f7f1] text-emerald-900",
   cream: "bg-[#fdf3e0] text-amber-900",
-  lavender: "bg-[#eef0fe] text-indigo-900",
+  lavender: "bg-[#eef0fe] text-ai-700",
 };
 
 /** Executive summary 2x2 pastel tiles (pale blue / mint / cream / lavender). */
 export function ExecutiveTiles({ tiles }: { tiles: ExecTile[] }) {
   return (
-    <div className="grid grid-cols-2 gap-3">
+    <div className="grid grid-cols-2 gap-4">
       {tiles.slice(0, 4).map((tile) => (
-        <div key={tile.label} className={`rounded-2xl p-4 ${TILE_TONES[tile.tone]}`}>
-          <div className="text-2xl font-extrabold ltr-num">{tile.value}</div>
-          <div className="mt-1 text-xs font-semibold opacity-70">{tile.label}</div>
+        <div key={tile.label} className={`rounded-[20px] p-5 ${TILE_TONES[tile.tone]}`}>
+          <div className="font-display text-3xl font-extrabold ltr-num">{tile.value}</div>
+          <div className="mt-1.5 text-sm font-bold opacity-80">{tile.label}</div>
         </div>
       ))}
     </div>
@@ -172,8 +172,8 @@ export function planStatus(st: CohortStudentItem): { label: string; tone: PillTo
   return { label: "متابعة دورية", tone: "mint" };
 }
 
-/** Student table per proposal: photo+name, unique ID, class badge, average,
- *  risk pill, change arrow, plan status, action; row click = full profile. */
+/** Student table: stacked cards on small screens; large table with sticky
+ *  first column + controlled horizontal scroll from md up. */
 export function StudentTable({
   students,
   onOpenProfile,
@@ -185,108 +185,170 @@ export function StudentTable({
 }) {
   if (!students.length) {
     return (
-      <div className="rounded-card border border-dashed border-[#e5eaf1] bg-white p-8 text-center text-sm text-[#64748b]">
-        لا يوجد طلاب مطابقون بعد — استورد من جداول بيانات جوجل أو أدخل بيانات طالب.
+      <div className="rounded-card border border-dashed border-[var(--border-hairline)] bg-[var(--surface-card)] p-10 text-center">
+        <p className="text-lg font-extrabold">لا يوجد طلاب مطابقون بعد</p>
+        <p className="mt-2 text-base text-[var(--text-secondary)]">
+          استورد من جداول بيانات جوجل أو أدخل بيانات طالب لبدء المتابعة.
+        </p>
       </div>
     );
   }
   return (
-    <div className="overflow-x-auto rounded-card border border-[#e5eaf1] bg-white shadow-card">
-      <table className="w-full text-right text-[13px]">
-        <thead>
-          <tr className="border-b border-[#e5eaf1] bg-[#f5f7fb] text-[#64748b]">
-            <th className="px-4 py-3 font-bold">الطالب</th>
-            <th className="px-4 py-3 font-bold">المعرّف المميز</th>
-            <th className="px-4 py-3 font-bold">الفصل</th>
-            <th className="px-4 py-3 font-bold">المعدل</th>
-            <th className="px-4 py-3 font-bold">مؤشر الخطورة</th>
-            <th className="px-4 py-3 font-bold">التغيّر</th>
-            <th className="px-4 py-3 font-bold">خطة التحسين</th>
-            <th className="px-4 py-3 font-bold">الإجراء</th>
-          </tr>
-        </thead>
-        <tbody>
-          {students.map((st) => {
-            const avg = averagePct(st);
-            const delta = changeDelta(st);
-            const plan = planStatus(st);
-            return (
-              <tr
-                key={`${st.student_id}-${st.subject}`}
-                onClick={() => onOpenProfile(st)}
-                className="cursor-pointer border-b border-slate-100 transition hover:bg-teal-50/50"
-              >
-                <td className="px-4 py-3">
-                  <span className="flex items-center gap-3">
-                    <StudentAvatar student={st} size="sm" />
-                    <span className="min-w-0">
-                      <span className="block truncate font-bold text-[#172033]">
-                        {studentName(st)}
-                      </span>
-                      <span className="block text-[11px] text-[#64748b]">{subjectLabelAr(st.subject)}</span>
-                    </span>
+    <>
+      {/* Mobile / small tablet: stacked student cards */}
+      <ul className="space-y-4 md:hidden">
+        {students.map((st) => {
+          const avg = averagePct(st);
+          const delta = changeDelta(st);
+          const plan = planStatus(st);
+          return (
+            <li key={`${st.student_id}-${st.subject}`} className="editorial-card p-5">
+              <div className="flex items-start gap-3.5">
+                <StudentAvatar student={st} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-lg font-extrabold">{studentName(st)}</p>
+                  <p className="text-sm font-semibold text-[var(--text-secondary)]">
+                    <span className="ltr-num">{st.student_id}</span> · {subjectLabelAr(st.subject)} ·{" "}
+                    {classLabelAr(studentClass(st))}
+                  </p>
+                </div>
+              </div>
+              <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2.5 text-sm font-bold">
+                <RiskBadge level={st.risk_level} percent={st.risk_percent} />
+                <span>
+                  المعدل: <span className="ltr-num">{avg !== null ? `${avg}%` : "—"}</span>
+                </span>
+                <span>
+                  التغيّر:{" "}
+                  <span className="ltr-num">
+                    {delta === null ? "—" : `${delta >= 0 ? "+" : ""}${delta}%`}
                   </span>
-                </td>
-                <td className="px-4 py-3 font-semibold text-navy-900 ltr-num">{st.student_id}</td>
-                <td className="px-4 py-3">
-                  <StatusPill tone="slate">{classLabelAr(studentClass(st))}</StatusPill>
-                </td>
-                <td className="px-4 py-3 font-bold ltr-num">
-                  {avg !== null ? `${avg}%` : "—"}
-                </td>
-                <td className="px-4 py-3">
-                  <RiskBadge level={st.risk_level} percent={st.risk_percent} />
-                </td>
-                <td className="px-4 py-3">
-                  {delta === null ? (
-                    <span className="inline-flex items-center gap-1 text-[#64748b]">
-                      <Minus className="h-3.5 w-3.5" /> —
+                </span>
+                <StatusPill tone={plan.tone}>{plan.label}</StatusPill>
+              </div>
+              <div className="mt-4 grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => onOpenProfile(st)}
+                  className="min-h-[48px] rounded-btn bg-navy-900 px-4 text-base font-extrabold text-white hover:bg-teal-600"
+                >
+                  عرض الملف
+                </button>
+                {onOpenPlan && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenPlan(st)}
+                    className="min-h-[48px] rounded-btn border border-[var(--border-hairline)] bg-[var(--surface-card)] px-4 text-base font-extrabold hover:border-teal-600 hover:text-teal-700"
+                  >
+                    خطة التحسين
+                  </button>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+
+      {/* md+: large table, sticky student column, controlled scroll */}
+      <div className="hidden overflow-x-auto rounded-card border border-[var(--border-hairline)] bg-[var(--surface-card)] shadow-card md:block">
+        <table className="w-full min-w-[1100px] text-right">
+          <thead>
+            <tr className="border-b border-[var(--border-hairline)] bg-[var(--surface-elevated)] text-[var(--text-secondary)]">
+              <th className="sticky right-0 z-[3] bg-[var(--surface-elevated)] px-5 py-3">الطالب</th>
+              <th className="px-4 py-3">المعرّف</th>
+              <th className="px-4 py-3">الفصل</th>
+              <th className="px-4 py-3">المعدل</th>
+              <th className="px-4 py-3">مؤشر الخطورة</th>
+              <th className="px-4 py-3">التغيّر</th>
+              <th className="px-4 py-3">خطة التحسين</th>
+              <th className="px-5 py-3">الإجراء</th>
+            </tr>
+          </thead>
+          <tbody>
+            {students.map((st) => {
+              const avg = averagePct(st);
+              const delta = changeDelta(st);
+              const plan = planStatus(st);
+              return (
+                <tr
+                  key={`${st.student_id}-${st.subject}`}
+                  onClick={() => onOpenProfile(st)}
+                  className="cursor-pointer border-b border-[var(--border-hairline)] transition hover:bg-teal-50/60 dark:hover:bg-teal-600/10"
+                >
+                  <td className="sticky right-0 z-[1] bg-[var(--surface-card)] px-5 py-3">
+                    <span className="flex items-center gap-3.5">
+                      <StudentAvatar student={st} size="sm" />
+                      <span className="min-w-0">
+                        <span className="block max-w-[220px] truncate text-base font-extrabold">
+                          {studentName(st)}
+                        </span>
+                        <span className="block text-sm font-semibold text-[var(--text-secondary)]">
+                          {subjectLabelAr(st.subject)}
+                        </span>
+                      </span>
                     </span>
-                  ) : delta >= 0 ? (
-                    <span className="inline-flex items-center gap-1 font-bold text-emerald-700 ltr-num">
-                      <ArrowUpRight className="h-4 w-4" /> +{delta}%
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1 font-bold text-rose-700 ltr-num">
-                      <ArrowDownRight className="h-4 w-4" /> {delta}%
-                    </span>
-                  )}
-                </td>
-                <td className="px-4 py-3">
-                  <StatusPill tone={plan.tone}>{plan.label}</StatusPill>
-                </td>
-                <td className="px-4 py-3">
-                  <span className="flex gap-1.5">
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onOpenProfile(st);
-                      }}
-                      className="rounded-btn bg-navy-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-teal-600"
-                    >
-                      عرض الملف
-                    </button>
-                    {onOpenPlan && (
+                  </td>
+                  <td className="px-4 py-3 font-bold ltr-num">{st.student_id}</td>
+                  <td className="px-4 py-3">
+                    <StatusPill tone="slate">{classLabelAr(studentClass(st))}</StatusPill>
+                  </td>
+                  <td className="px-4 py-3 text-base font-extrabold ltr-num">
+                    {avg !== null ? `${avg}%` : "—"}
+                  </td>
+                  <td className="px-4 py-3">
+                    <RiskBadge level={st.risk_level} percent={st.risk_percent} />
+                  </td>
+                  <td className="px-4 py-3">
+                    {delta === null ? (
+                      <span className="inline-flex items-center gap-1 font-semibold text-[var(--text-secondary)]">
+                        <Minus className="h-4 w-4" /> —
+                      </span>
+                    ) : delta >= 0 ? (
+                      <span className="inline-flex items-center gap-1 font-extrabold text-teal-700 ltr-num dark:text-teal-200">
+                        <ArrowUpRight className="h-5 w-5" /> +{delta}%
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 font-extrabold text-rose-700 ltr-num dark:text-rose-300">
+                        <ArrowDownRight className="h-5 w-5" /> {delta}%
+                      </span>
+                    )}
+                  </td>
+                  <td className="px-4 py-3">
+                    <StatusPill tone={plan.tone}>{plan.label}</StatusPill>
+                  </td>
+                  <td className="px-5 py-3">
+                    <span className="flex gap-2">
                       <button
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          onOpenPlan(st);
+                          onOpenProfile(st);
                         }}
-                        className="rounded-btn border border-[#e5eaf1] bg-white px-3 py-1.5 text-xs font-bold text-navy-900 hover:border-teal-600 hover:text-teal-700"
+                        className="min-h-[44px] rounded-btn bg-navy-900 px-4 text-sm font-extrabold text-white hover:bg-teal-600"
                       >
-                        الخطة
+                        عرض الملف
                       </button>
-                    )}
-                  </span>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+                      {onOpenPlan && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onOpenPlan(st);
+                          }}
+                          className="min-h-[44px] rounded-btn border border-[var(--border-hairline)] bg-[var(--surface-card)] px-4 text-sm font-extrabold hover:border-teal-600 hover:text-teal-700"
+                        >
+                          الخطة
+                        </button>
+                      )}
+                    </span>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </>
   );
 }
 
@@ -330,7 +392,7 @@ export function StudentSuccessCenter({
       tab: "students",
     },
     {
-      icon: <FileCheck2 className="h-5 w-5 text-indigo-600" />,
+      icon: <FileCheck2 className="h-5 w-5 text-ai-600" />,
       title: "التقارير الشهرية",
       desc: `${data.reportsReady} تقريرًا جاهزًا للمراجعة قبل الإرسال`,
       pill: "مجدول",
@@ -348,39 +410,39 @@ export function StudentSuccessCenter({
   ];
   return (
     <section className="editorial-card overflow-hidden">
-      <div className="flex items-center justify-between bg-navy-900 px-5 py-4 text-white">
+      <div className="flex items-center justify-between gap-3 bg-gradient-to-l from-navy-900 to-navy-800 px-6 py-5 text-white">
         <div>
-          <h3 className="text-base font-extrabold">مركز نجاح الطالب</h3>
-          <p className="text-xs text-slate-300">ما يحتاجه النظام اليوم لمتابعة الطلاب</p>
+          <h3 className="font-display text-xl font-extrabold">مركز نجاح الطالب</h3>
+          <p className="mt-0.5 text-sm font-semibold text-white/75">ما يحتاجه النظام اليوم لمتابعة الطلاب</p>
         </div>
         <StatusPill tone="mint">مباشر</StatusPill>
       </div>
-      <div className="grid grid-cols-2 gap-3 p-5 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 p-6 lg:grid-cols-4">
         {kpis.map((kpi) => (
-          <div key={kpi.label} className="rounded-2xl bg-[#f5f7fb] p-4 text-center ring-1 ring-[#e5eaf1]">
-            <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-teal-600 ring-1 ring-teal-100">
+          <div key={kpi.label} className="rounded-[20px] bg-[var(--surface-elevated)] p-5 text-center ring-1 ring-[var(--border-hairline)]">
+            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-teal-50 text-teal-700 ring-1 ring-teal-100 [&>svg]:h-6 [&>svg]:w-6">
               {kpi.icon}
             </span>
-            <div className="mt-2 text-2xl font-extrabold text-navy-900 ltr-num">{kpi.value}</div>
-            <div className="text-xs font-semibold text-[#64748b]">{kpi.label}</div>
+            <div className="mt-2.5 font-display text-3xl font-extrabold ltr-num">{kpi.value}</div>
+            <div className="mt-1 text-sm font-bold text-[var(--text-secondary)]">{kpi.label}</div>
           </div>
         ))}
       </div>
-      <div className="space-y-2 px-5 pb-5">
-        <h4 className="text-sm font-extrabold text-navy-900">ماذا يحتاج النظام اليوم؟</h4>
+      <div className="space-y-3 px-6 pb-6">
+        <h4 className="text-lg font-extrabold">ماذا يحتاج النظام اليوم؟</h4>
         {rows.map((row) => (
           <button
             key={row.title}
             type="button"
             onClick={() => onNavigate(row.tab)}
-            className="flex w-full items-center gap-3 rounded-2xl border border-[#e5eaf1] bg-white px-4 py-3 text-right transition hover:border-teal-600/50 hover:bg-teal-50/40"
+            className="flex min-h-[64px] w-full items-center gap-3.5 rounded-[18px] border border-[var(--border-hairline)] bg-[var(--surface-card)] px-4 py-3.5 text-right transition hover:border-teal-600/60 hover:bg-teal-50/50 dark:hover:bg-teal-600/10"
           >
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#f5f7fb] ring-1 ring-[#e5eaf1]">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[var(--surface-elevated)] ring-1 ring-[var(--border-hairline)] [&>svg]:h-6 [&>svg]:w-6">
               {row.icon}
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-sm font-bold text-[#172033]">{row.title}</span>
-              <span className="block truncate text-xs text-[#64748b]">{row.desc}</span>
+              <span className="block text-base font-extrabold">{row.title}</span>
+              <span className="block text-sm font-semibold leading-relaxed text-[var(--text-secondary)]">{row.desc}</span>
             </span>
             <StatusPill tone={row.tone}>{row.pill}</StatusPill>
           </button>
@@ -401,7 +463,7 @@ export function ProgressChart({
 }) {
   if (points.length < 2) {
     return (
-      <div className="rounded-2xl bg-[#f5f7fb] p-4 text-sm text-[#64748b] ring-1 ring-[#e5eaf1]">
+      <div className="rounded-[18px] bg-[var(--surface-elevated)] p-5 text-base font-semibold leading-relaxed text-[var(--text-secondary)] ring-1 ring-[var(--border-hairline)]">
         يظهر رسم التقدم بعد توفر قياسين على الأقل (الفترة الأولى ثم الثانية، أو تقارير شهرية متتالية).
       </div>
     );
@@ -424,7 +486,7 @@ export function ProgressChart({
           return (
             <g key={v}>
               <line x1={pad} x2={width - pad} y1={y} y2={y} stroke="#e5eaf1" strokeWidth="1" />
-              <text x={width - pad + 6} y={y + 4} fontSize="10" fill="#64748b">{v}%</text>
+              <text x={width - pad + 6} y={y + 4} fontSize="13" fill="#64748b">{v}%</text>
             </g>
           );
         })}
@@ -432,17 +494,17 @@ export function ProgressChart({
         {coords.map((c) => (
           <g key={c.label}>
             <circle cx={c.x} cy={c.y} r="5" fill="#102b55" stroke="#fff" strokeWidth="2" />
-            <text x={c.x} y={c.y - 12} textAnchor="middle" fontSize="12" fontWeight="700" fill="#102b55">
+            <text x={c.x} y={c.y - 12} textAnchor="middle" fontSize="13" fontWeight="700" fill="#102b55">
               {c.value}%
             </text>
-            <text x={c.x} y={height - 10} textAnchor="middle" fontSize="11" fill="#64748b">
+            <text x={c.x} y={height - 10} textAnchor="middle" fontSize="13" fill="#64748b">
               {c.label}
             </text>
           </g>
         ))}
       </svg>
       {insight && (
-        <div className="mt-2 rounded-2xl bg-[#e6f7f1] px-4 py-3 text-sm font-semibold text-emerald-900 ring-1 ring-emerald-200">
+        <div className="mt-3 rounded-[18px] bg-teal-50 px-5 py-4 text-base font-bold leading-relaxed text-teal-900 ring-1 ring-teal-100 dark:bg-teal-600/12 dark:text-teal-100">
           {insight}
         </div>
       )}

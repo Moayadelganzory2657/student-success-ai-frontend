@@ -196,7 +196,7 @@ export function SourcesPage() {
                 >
                   <div className="mb-2 flex items-center gap-2">
                     <span
-                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${TYPE_STYLES[source.type]}`}
+                      className={`rounded-full px-2.5 py-0.5 text-[13px] font-extrabold ${TYPE_STYLES[source.type]}`}
                     >
                       {source.type}
                     </span>

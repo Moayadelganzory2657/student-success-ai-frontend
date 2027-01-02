@@ -286,7 +286,7 @@ export function ReportsPage({
             <KeyRound className="h-4 w-4 text-emerald-800" />
             إعداد مزوّد الذكاء الاصطناعي (اختياري)
           </div>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">المزوّد</label>
               <select
@@ -415,7 +415,7 @@ export function ReportsPage({
               onClick={() =>
                 downloadTextFile(
                   report.report_markdown,
-                  `riyadh_schools_${audience}_${activeHorizon}.md`
+                  `sanad_${audience}_${activeHorizon}.md`
                 )
               }
               className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-900"
@@ -434,7 +434,7 @@ export function ReportsPage({
           <div className="editorial-card overflow-hidden p-6 sm:p-8">
             <div className="no-print mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 pb-4">
               <div>
-                <p className="text-xs font-semibold tracking-wide text-emerald-800">
+                <p className="text-xs font-semibold text-emerald-800">
                   تقرير استشاري منسّق
                 </p>
                 <p className="text-xs text-zinc-500">

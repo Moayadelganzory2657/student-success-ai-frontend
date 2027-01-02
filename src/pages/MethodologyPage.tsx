@@ -98,7 +98,7 @@ export function MethodologyPage() {
             <h4 className="mb-1.5 mt-3 text-sm font-extrabold text-navy-900">{group}</h4>
             <table className="w-full min-w-[520px] text-sm">
               <thead>
-                <tr className="text-right text-[11px] font-bold text-[#64748b]">
+                <tr className="text-right text-[13px] font-bold text-[#64748b]">
                   <th className="pb-1.5 font-bold">المتغير</th>
                   <th className="pb-1.5 font-bold">النوع</th>
                   <th className="pb-1.5 font-bold">المدى</th>

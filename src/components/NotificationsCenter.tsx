@@ -121,11 +121,11 @@ export function NotificationsCenter({
         aria-expanded={open}
         aria-label={`مركز الإشعارات: ${alerts.length} تنبيهًا`}
         title="مركز الإشعارات"
-        className="relative inline-flex h-9 w-9 items-center justify-center rounded-btn border border-[#e5eaf1] bg-white text-navy-900 hover:text-teal-700"
+        className="relative inline-flex h-12 w-12 items-center justify-center rounded-btn border border-[var(--border-hairline)] bg-[var(--surface-card)] hover:text-teal-700"
       >
-        <Bell className="h-4 w-4" />
+        <Bell className="h-6 w-6" />
         {alerts.length > 0 && (
-          <span className="absolute -left-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-extrabold text-white ltr-num">
+          <span className="absolute -left-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-600 px-1 text-[13px] font-extrabold text-white ltr-num">
             {alerts.length}
           </span>
         )}
@@ -135,22 +135,22 @@ export function NotificationsCenter({
         <div
           role="dialog"
           aria-label="مركز الإشعارات"
-          className="absolute left-0 top-11 z-50 w-[min(92vw,24rem)] overflow-hidden rounded-card border border-[#e5eaf1] bg-white shadow-lift"
+          className="absolute left-0 top-[54px] z-50 w-[min(92vw,26rem)] overflow-hidden rounded-card border border-[var(--border-hairline)] bg-[var(--surface-card)] shadow-lift"
         >
-          <div className="bg-navy-900 px-4 py-3 text-white">
-            <p className="text-sm font-extrabold">مركز الإشعارات</p>
-            <p className="text-xs text-slate-300">
+          <div className="bg-gradient-to-l from-navy-900 to-navy-800 px-5 py-4 text-white">
+            <p className="font-display text-lg font-extrabold">مركز الإشعارات</p>
+            <p className="mt-0.5 text-sm font-semibold text-white/75">
               {alerts.length} تنبيهًا من بيانات الطلاب الحالية
             </p>
           </div>
-          <div className="flex flex-wrap gap-1.5 border-b border-[#e5eaf1] px-3 py-2.5">
+          <div className="flex flex-wrap gap-2 border-b border-[var(--border-hairline)] px-4 py-3">
             <button
               type="button"
               onClick={() => setFilter("all")}
-              className={`rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 ${
+              className={`min-h-[40px] rounded-full px-3.5 py-1.5 text-sm font-extrabold ring-1 ${
                 filter === "all"
                   ? "bg-navy-900 text-white ring-navy-900"
-                  : "bg-white text-[#64748b] ring-[#e5eaf1]"
+                  : "bg-[var(--surface-card)] text-[var(--text-secondary)] ring-[var(--border-hairline)]"
               }`}
             >
               الكل ({alerts.length})
@@ -160,10 +160,10 @@ export function NotificationsCenter({
                 key={kind}
                 type="button"
                 onClick={() => setFilter(kind)}
-                className={`rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 ${
+                className={`min-h-[40px] rounded-full px-3.5 py-1.5 text-sm font-extrabold ring-1 ${
                   filter === kind
                     ? "bg-navy-900 text-white ring-navy-900"
-                    : "bg-white text-[#64748b] ring-[#e5eaf1]"
+                    : "bg-[var(--surface-card)] text-[var(--text-secondary)] ring-[var(--border-hairline)]"
                 }`}
               >
                 {KIND_META[kind].label} ({counts[kind]})
@@ -172,7 +172,7 @@ export function NotificationsCenter({
           </div>
           <div className="max-h-96 overflow-y-auto">
             {visible.length === 0 ? (
-              <p className="px-4 py-8 text-center text-sm text-[#64748b]">
+              <p className="px-5 py-10 text-center text-base font-semibold leading-relaxed text-[var(--text-secondary)]">
                 لا تنبيهات حاليًا — كل الطلاب ضمن النطاق الآمن أو لم تُحمَّل البيانات بعد.
               </p>
             ) : (
@@ -187,18 +187,18 @@ export function NotificationsCenter({
                           setOpen(false);
                           onOpenProfile(alert.student);
                         }}
-                        className="flex w-full items-start gap-3 px-4 py-3 text-right transition hover:bg-teal-50/50"
+                        className="flex min-h-[64px] w-full items-start gap-3.5 px-4 py-3.5 text-right transition hover:bg-teal-50/60 dark:hover:bg-teal-600/10"
                       >
                         <span
-                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ring-1 ${KIND_META[alert.kind].classes}`}
+                          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ring-1 ${KIND_META[alert.kind].classes}`}
                         >
-                          <Icon className="h-4 w-4" />
+                          <Icon className="h-5 w-5" />
                         </span>
                         <span className="min-w-0">
-                          <span className="block truncate text-[13px] font-bold text-[#172033]">
+                          <span className="block text-base font-extrabold leading-snug">
                             {alert.title}
                           </span>
-                          <span className="block text-xs leading-relaxed text-[#64748b]">
+                          <span className="mt-0.5 block text-sm font-semibold leading-relaxed text-[var(--text-secondary)]">
                             {alert.desc}
                           </span>
                         </span>

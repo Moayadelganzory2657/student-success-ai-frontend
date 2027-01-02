@@ -169,7 +169,7 @@ export function AuditLogPage() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] text-sm">
               <thead>
-                <tr className="text-right text-[11px] font-bold text-[#64748b]">
+                <tr className="text-right text-[13px] font-bold text-[#64748b]">
                   <th className="pb-2 font-bold">الوقت</th>
                   <th className="pb-2 font-bold">المنفِّذ</th>
                   <th className="pb-2 font-bold">الدور</th>
@@ -192,7 +192,7 @@ export function AuditLogPage() {
                     </td>
                     <td className="py-2.5">{roleLabelAr(entry.role)}</td>
                     <td className="py-2.5">
-                      <span className="rounded-full bg-navy-50 px-2.5 py-0.5 text-[11px] font-extrabold text-navy-800 ring-1 ring-navy-100">
+                      <span className="rounded-full bg-navy-50 px-2.5 py-0.5 text-[13px] font-extrabold text-navy-800 ring-1 ring-navy-100">
                         {auditActionLabelAr(entry.action)}
                       </span>
                     </td>

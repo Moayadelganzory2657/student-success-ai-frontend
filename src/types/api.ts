@@ -582,14 +582,14 @@ export interface ModelEvaluationResponse {
      deliberately permissive: the UI normalizes defensively and shows an
      honest empty state when a block is absent. */
   cross_validation?: CrossValidationBlock | null;
-  baselines?: BaselineResult[] | null;
+  baselines?: BaselineResult[] | Record<string, unknown> | null;
   threshold_sweep?: ThresholdSweepBlock | ThresholdSweepPoint[] | null;
 }
 
 export interface HorizonEvaluation {
   models?: Record<string, EvaluatedModel> | null;
   cross_validation?: CrossValidationBlock | null;
-  baselines?: BaselineResult[] | null;
+  baselines?: BaselineResult[] | Record<string, unknown> | null;
   threshold_sweep?: ThresholdSweepBlock | ThresholdSweepPoint[] | null;
 }
 
@@ -670,6 +670,8 @@ export interface ThresholdSweepPoint {
 export interface ThresholdSweepBlock {
   points?: ThresholdSweepPoint[] | null;
   sweep?: ThresholdSweepPoint[] | null;
+  rows?: ThresholdSweepPoint[] | null;
+  horizons?: Record<string, ThresholdSweepBlock> | null;
   horizon?: string | null;
   production_threshold?: number | null;
   recommended_min?: number | null;

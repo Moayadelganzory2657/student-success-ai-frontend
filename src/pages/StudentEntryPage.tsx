@@ -297,7 +297,7 @@ export function StudentEntryPage({
                     />
                   )}
                   {meta.help_ar && (
-                    <p className="mt-0.5 text-[11px] text-slate-500">{meta.help_ar}</p>
+                    <p className="mt-0.5 text-[13px] text-slate-500">{meta.help_ar}</p>
                   )}
                 </div>
               );

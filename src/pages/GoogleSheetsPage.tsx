@@ -400,9 +400,9 @@ export function GoogleSheetsPage({
             onChange={(e) => setTestEmails(e.target.value)}
             disabled={!testMode}
             placeholder="test@example.com, ..."
-            className="min-w-[320px] flex-1 rounded-btn border border-slate-300 bg-white px-3 py-2 text-xs ltr-num disabled:opacity-50"
+            className="min-w-0 w-full flex-1 rounded-btn border border-slate-300 bg-white px-3 py-2 text-xs ltr-num disabled:opacity-50"
           />
-          <span className="text-[11px] text-slate-500">
+          <span className="text-[13px] text-slate-500">
             الصلاحيات والإرسال يعتمدان على ورقة «جهات_الاتصال» في جدول البيانات.
           </span>
         </div>
@@ -519,7 +519,7 @@ export function GoogleSheetsPage({
                 onClick={() =>
                   downloadBase64File(
                     exportRes.csv_fallback_base64!,
-                    `riyadh_schools_sync_${activeHorizon}.csv`,
+                    `sanad_sync_${activeHorizon}.csv`,
                     "text/csv;charset=utf-8"
                   )
                 }
@@ -536,7 +536,7 @@ export function GoogleSheetsPage({
                 onClick={() =>
                   downloadBase64File(
                     exportRes.xlsx_fallback_base64!,
-                    `riyadh_schools_sync_${activeHorizon}.xlsx`,
+                    `sanad_sync_${activeHorizon}.xlsx`,
                     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                   )
                 }

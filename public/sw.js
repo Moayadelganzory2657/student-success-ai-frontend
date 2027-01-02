@@ -2,7 +2,7 @@
  * Caches ONLY the app shell and static assets.
  * API traffic (including auth) is always network-only and never cached,
  * so no student data or tokens ever land in Cache Storage. */
-const CACHE_NAME = "sanad-shell-v2";
+const CACHE_NAME = "sanad-shell-v10";
 const APP_SHELL = [
   "/",
   "/index.html",
@@ -40,6 +40,9 @@ self.addEventListener("fetch", (event) => {
 
   // API + auth: network only, never cached (same-origin or cross-origin API).
   if (url.pathname.includes("/api/")) return;
+
+  // Videos: network only (range requests + never serve a stale poster/video).
+  if (url.pathname.endsWith(".mp4")) return;
 
   // Cross-origin (fonts etc.): let the browser handle it.
   if (url.origin !== self.location.origin) return;

@@ -215,7 +215,7 @@ export function StudentProfilePage({
               ["الغياب", student.absences ?? "—"],
             ].map(([label, value]) => (
               <div key={label} className="rounded-2xl bg-[#f5f7fb] p-3 ring-1 ring-[#e5eaf1]">
-                <dt className="text-[11px] font-bold text-[#64748b]">{label}</dt>
+                <dt className="text-[13px] font-bold text-[#64748b]">{label}</dt>
                 <dd className="text-lg font-extrabold text-navy-900 ltr-num">{value}</dd>
               </div>
             ))}

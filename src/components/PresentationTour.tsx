@@ -210,7 +210,7 @@ export function PresentationTour({
         className="w-full max-w-3xl rounded-3xl bg-navy-900/95 p-5 text-white shadow-2xl ring-1 ring-white/15 backdrop-blur outline-none"
       >
         <div className="mb-3 flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-gold-400 px-3 py-1 text-[11px] font-extrabold text-navy-900">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-gold-400 px-3 py-1 text-[13px] font-extrabold text-navy-900">
             <Presentation className="h-3.5 w-3.5" aria-hidden /> جولة عرض
           </span>
           <span className="text-xs font-bold text-navy-100">
@@ -251,7 +251,7 @@ export function PresentationTour({
             {examples.map(({ label, student, tone }) => (
               <li
                 key={label}
-                className={`rounded-full px-3 py-1 text-[11px] font-extrabold ring-1 ${tone}`}
+                className={`rounded-full px-3 py-1 text-[13px] font-extrabold ring-1 ${tone}`}
               >
                 خطورة {label}: {studentName(student as CohortStudentItem)} ·{" "}
                 <span className="ltr-num">
@@ -298,7 +298,7 @@ export function PresentationTour({
               />
             ))}
           </div>
-          <span className="hidden text-[11px] font-semibold text-navy-100 lg:inline">
+          <span className="hidden text-[13px] font-semibold text-navy-100 lg:inline">
             الأسهم للتنقل · Esc للإنهاء
           </span>
         </div>

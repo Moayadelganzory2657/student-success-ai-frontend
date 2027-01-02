@@ -1,8 +1,8 @@
 {
-  "name": "riyadh-schools-ai-frontend",
+  "name": "sanad-frontend",
   "private": true,
   "version": "2.0.0",
-  "description": "Lovable-ready Arabic RTL React/TypeScript frontend for Riyadh Schools AI Student Success & Early Intervention System",
+  "description": "Arabic RTL React/TypeScript frontend for Sanad (سند) Student Success & Early Intervention System",
   "type": "module",
   "scripts": {
     "dev": "vite",

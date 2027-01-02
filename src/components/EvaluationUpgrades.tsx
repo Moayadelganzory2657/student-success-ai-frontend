@@ -297,7 +297,7 @@ export function CrossValidationSection({
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[520px] text-sm">
                   <thead>
-                    <tr className="text-right text-[11px] font-bold text-[#64748b]">
+                    <tr className="text-right text-[13px] font-bold text-[#64748b]">
                       <th className="pb-2 font-bold">المقياس</th>
                       <th className="pb-2 font-bold">المتوسط ± الانحراف</th>
                       <th className="pb-2 font-bold">فترة الثقة (Bootstrap)</th>
@@ -360,8 +360,19 @@ function baselineRows(
   horizon: HorizonType
 ): BaselineRow[] {
   if (!data) return [];
-  const horizonList = data.horizons?.[horizon]?.baselines ?? [];
-  const topList = (data.baselines ?? []).filter(
+  // Live backend shape: baselines = {note_ar, horizons:{early:{dummy_majority:{...}}}}
+  const toList = (raw: unknown): BaselineResult[] => {
+    if (Array.isArray(raw)) return raw as BaselineResult[];
+    if (!isRecord(raw)) return [];
+    const perHorizon = isRecord(raw.horizons) ? raw.horizons[horizon] : raw[horizon];
+    const block = isRecord(perHorizon) ? perHorizon : raw;
+    return Object.entries(block)
+      .filter(([, v]) => isRecord(v) && METRIC_KEYS.some((k) => num((v as Record<string,unknown>)[k]) !== null))
+      .map(([key, v]) => ({ ...(v as Record<string, unknown>), key, name: key,
+        note_ar: (v as Record<string,unknown>).rule_ar ?? (v as Record<string,unknown>).note_ar } as BaselineResult));
+  };
+  const horizonList = toList(data.horizons?.[horizon]?.baselines);
+  const topList = toList(data.baselines).filter(
     (b) => !b.horizon || String(b.horizon).toLowerCase() === horizon
   );
   const source: BaselineResult[] = horizonList.length > 0 ? horizonList : topList;
@@ -470,7 +481,7 @@ export function BaselinesSection({
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] text-sm">
               <thead>
-                <tr className="text-right text-[11px] font-bold text-[#64748b]">
+                <tr className="text-right text-[13px] font-bold text-[#64748b]">
                   <th className="pb-2 font-bold">الأسلوب</th>
                   {METRIC_KEYS.map((k) => (
                     <th key={k} className="pb-2 font-bold">{METRIC_LABELS[k]}</th>
@@ -491,12 +502,12 @@ export function BaselinesSection({
                       <td className="py-2.5 font-semibold text-[#172033]">
                         {row.labelAr}
                         {row.isModel && (
-                          <span className="ms-2 rounded-full bg-navy-900 px-2 py-0.5 text-[10px] font-extrabold text-white">
+                          <span className="ms-2 rounded-full bg-navy-900 px-2 py-0.5 text-[13px] font-extrabold text-white">
                             النموذج
                           </span>
                         )}
                         {row.noteAr && (
-                          <span className="block text-[11px] font-semibold text-[#64748b]">
+                          <span className="block text-[13px] font-semibold text-[#64748b]">
                             {row.noteAr}
                           </span>
                         )}
@@ -582,10 +593,13 @@ function extractSweep(
 ): SweepData {
   const empty: SweepData = { points: [], production: null, recommended: null, explanationAr: null };
   if (!data) return empty;
-  const raw = data.horizons?.[horizon]?.threshold_sweep ?? data.threshold_sweep;
-  if (!raw) return empty;
+  const rawTop = data.horizons?.[horizon]?.threshold_sweep ?? data.threshold_sweep;
+  if (!rawTop) return empty;
+  // Live shape: {note_ar, horizons:{early:{rows:[...], recommended_range:[..]}}}
+  const raw = !Array.isArray(rawTop) && isRecord(rawTop) && isRecord(rawTop.horizons) && isRecord(rawTop.horizons[horizon])
+    ? rawTop.horizons[horizon] : rawTop;
   const block = Array.isArray(raw) ? null : raw;
-  let points = (Array.isArray(raw) ? raw : block?.points ?? block?.sweep ?? []).filter(
+  let points = (Array.isArray(raw) ? raw : block?.points ?? block?.sweep ?? block?.rows ?? []).filter(
     (p) => p && num(p.threshold) !== null
   );
   const horizonPoints = points.filter(
@@ -697,7 +711,7 @@ export function ThresholdSection({
               عتبة الإنذار التجريبية:
               <span className="ltr-num text-lg">{threshold.toFixed(2)}</span>
               {sweep.recommended && (
-                <span className="rounded-full bg-teal-50 px-2.5 py-0.5 text-[11px] font-extrabold text-teal-700 ring-1 ring-teal-100">
+                <span className="rounded-full bg-teal-50 px-2.5 py-0.5 text-[13px] font-extrabold text-teal-700 ring-1 ring-teal-100">
                   النطاق الموصى به:{" "}
                   <span className="ltr-num">
                     {sweep.recommended[0].toFixed(2)} – {sweep.recommended[1].toFixed(2)}
@@ -705,7 +719,7 @@ export function ThresholdSection({
                 </span>
               )}
               {sweep.production !== null && (
-                <span className="rounded-full bg-navy-50 px-2.5 py-0.5 text-[11px] font-extrabold text-navy-800 ring-1 ring-navy-100">
+                <span className="rounded-full bg-navy-50 px-2.5 py-0.5 text-[13px] font-extrabold text-navy-800 ring-1 ring-navy-100">
                   عتبة الإنتاج الحالية: <span className="ltr-num">{sweep.production.toFixed(2)}</span>
                 </span>
               )}
@@ -721,7 +735,7 @@ export function ThresholdSection({
               aria-label="عتبة الإنذار التجريبية من 0.30 إلى 0.90"
               className="w-full accent-teal-600"
             />
-            <div className="flex justify-between text-[11px] font-bold text-[#64748b]">
+            <div className="flex justify-between text-[13px] font-bold text-[#64748b]">
               <span>0.30 — إنذار أبكر وأوسع</span>
               <span className="ltr-num">0.60</span>
               <span>0.90 — إنذار أضيق وأدق</span>
@@ -778,13 +792,13 @@ export function ThresholdSection({
               {[0, 25, 50, 75, 100].map((v) => (
                 <g key={v}>
                   <line x1={sx(0.3)} y1={sy(v)} x2={sx(0.9)} y2={sy(v)} stroke="#e5eaf1" />
-                  <text x={PAD - 6} y={sy(v) + 3} textAnchor="end" fontSize="10" fill="#64748b">
+                  <text x={PAD - 6} y={sy(v) + 3} textAnchor="end" fontSize="13" fill="#64748b">
                     {v}%
                   </text>
                 </g>
               ))}
               {[0.3, 0.45, 0.6, 0.75, 0.9].map((t) => (
-                <text key={t} x={sx(t)} y={H - PAD + 16} textAnchor="middle" fontSize="10" fill="#64748b">
+                <text key={t} x={sx(t)} y={H - PAD + 16} textAnchor="middle" fontSize="13" fill="#64748b">
                   {t.toFixed(2)}
                 </text>
               ))}
@@ -811,7 +825,7 @@ export function ThresholdSection({
               />
             </svg>
           </div>
-          <p className="text-center text-[11px] font-semibold text-[#64748b]">
+          <p className="text-center text-[13px] font-semibold text-[#64748b]">
             <span className="font-extrabold text-navy-600">— الضبط</span>{" "}
             <span className="font-extrabold text-rose-600">— الاستدعاء</span>{" "}
             <span className="font-extrabold text-teal-700">- - F1</span>{" "}
@@ -913,7 +927,7 @@ export function DriftSection() {
                 <li key={`${feature.feature ?? label}-${i}`}>
                   <div className="mb-1 flex flex-wrap items-center gap-2 text-sm">
                     <span className="font-bold text-[#172033]">{label}</span>
-                    <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ring-1 ${tone.pill}`}>
+                    <span className={`rounded-full px-2.5 py-0.5 text-[13px] font-extrabold ring-1 ${tone.pill}`}>
                       {feature.status_ar || tone.fallbackAr}
                     </span>
                     <span className="ms-auto font-extrabold text-navy-900 ltr-num">
@@ -934,7 +948,7 @@ export function DriftSection() {
               );
             })}
           </ul>
-          <div className="flex justify-between text-[11px] font-bold text-[#64748b]">
+          <div className="flex justify-between text-[13px] font-bold text-[#64748b]">
             <span>0 — لا انحراف</span>
             <span className="ltr-num">0.10</span>
             <span className="ltr-num">0.25</span>
@@ -1139,7 +1153,7 @@ export function PublicationSection({ isAdmin }: { isAdmin: boolean }) {
                   <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                     {numbers.map(([key, value]) => (
                       <div key={key} className="rounded-btn bg-[#f5f7fb] px-3 py-2 ring-1 ring-[#e5eaf1]">
-                        <dt className="text-[11px] font-bold text-[#64748b]">{dataKeyLabelAr(key)}</dt>
+                        <dt className="text-[13px] font-bold text-[#64748b]">{dataKeyLabelAr(key)}</dt>
                         <dd className="truncate text-sm font-extrabold text-navy-900">
                           {summaryValueAr(key, value)}
                         </dd>
