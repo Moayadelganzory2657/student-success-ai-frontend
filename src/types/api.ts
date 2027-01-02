@@ -147,6 +147,29 @@ export interface PresetsResponse {
   feature_metadata: Record<string, FeatureMeta>;
 }
 
+/* ---- Result-sheet extraction (POST /api/v1/entry/extract-result) ----
+   Normalized client-side in api/client.ts: whatever shape the backend
+   returns, the page only ever sees this. Confidence is 0–100 (null when
+   the backend did not report one). Name-like fields are dropped during
+   normalization — extraction is anonymized, the file is not stored. */
+export interface ExtractedField {
+  value: string | number;
+  confidence: number | null;
+}
+
+export interface ExtractedSubjectGrade {
+  subject: string;
+  grade: string | number;
+  confidence: number | null;
+}
+
+export interface ExtractResultResponse {
+  fields: Record<string, ExtractedField>;
+  missing: string[];
+  warnings: string[];
+  subjectGrades: ExtractedSubjectGrade[];
+}
+
 export interface DriverAttribution {
   feature: string;
   label_ar: string;
@@ -820,3 +843,146 @@ export interface AdminUserCreate {
 export type AdminUserUpdate = Partial<
   Pick<AdminUser, "name" | "role" | "scope" | "class_name" | "student_id" | "active">
 >;
+
+/* ---- Student archive (GET /api/v1/students/{id}/archive,
+   POST /api/v1/students/{id}/notes). Normalized tolerantly in
+   api/client.ts — aliases/percent-vs-probability never reach the UI. ---- */
+export interface ArchiveReportSection {
+  month: string;
+  generated_at: string | null;
+  risk_level: RiskLevel | string | null;
+  risk_percent: number | null;
+  report_text: string;
+  meta: Record<string, unknown>;
+  pdf_url: string | null;
+  report_number: string | null;
+}
+
+export interface ArchiveIntervention {
+  id?: string | number;
+  action: string;
+  result: string | null;
+  status: string | null;
+  due_date: string | null;
+  created_at: string | null;
+  created_by: string | null;
+}
+
+export interface ArchiveAuditEntry {
+  time: string | null;
+  actor: string | null;
+  role: string | null;
+  action: string;
+  target: string | null;
+  details: string | null;
+}
+
+export interface StudentNote {
+  id?: string | number;
+  text: string;
+  created_at: string | null;
+  created_by: string | null;
+}
+
+export interface RiskHistoryPoint {
+  month: string;
+  risk_percent: number;
+  risk_level: RiskLevel | string | null;
+}
+
+export interface StudentArchive {
+  student_id: string;
+  report_sections: ArchiveReportSection[];
+  interventions: ArchiveIntervention[];
+  subject_grades: SubjectGradeRow[];
+  audit: ArchiveAuditEntry[];
+  notes: StudentNote[];
+  risk_history: RiskHistoryPoint[];
+  counts: Record<string, number>;
+  errors: Record<string, string>;
+}
+
+/* ---- Automation center (GET /api/v1/automation/status,
+   POST /api/v1/automation/run, GET /api/v1/automation/approvals,
+   POST /api/v1/automation/approvals/{id}/decide). Normalized tolerantly
+   in api/client.ts — alias ids/statuses never reach the UI. ---- */
+export type AutomationPipelineId =
+  | "extract_results"
+  | "risk_scan"
+  | "intervention_suggestions"
+  | "monthly_reports"
+  | "access_sync"
+  | "data_quality";
+
+export type AutomationRunStatus =
+  | "idle"
+  | "queued"
+  | "running"
+  | "success"
+  | "failed"
+  | "disabled"
+  | "unknown";
+
+export interface AutomationPipeline {
+  /** Canonical id when recognized, otherwise the server's own id. */
+  id: string;
+  label_ar: string | null;
+  status: AutomationRunStatus;
+  last_run_at: string | null;
+  next_run_at: string | null;
+  schedule_ar: string | null;
+  detail_ar: string | null;
+  pending_count: number | null;
+}
+
+export interface AutomationRun {
+  id?: string | number;
+  pipeline: string;
+  status: AutomationRunStatus;
+  started_at: string | null;
+  finished_at: string | null;
+  triggered_by: string | null;
+  summary_ar: string | null;
+}
+
+export interface AutomationScheduleEntry {
+  pipeline: string;
+  label_ar: string | null;
+  schedule_ar: string | null;
+  next_run_at: string | null;
+  enabled: boolean | null;
+}
+
+export interface AutomationStatusResponse {
+  pipelines: AutomationPipeline[];
+  schedule: AutomationScheduleEntry[];
+  recent_runs: AutomationRun[];
+  pending_approvals: number | null;
+  updated_at: string | null;
+}
+
+export interface AutomationApproval {
+  id: string | number;
+  kind: string | null;
+  title_ar: string;
+  detail_ar: string | null;
+  student_id: string | null;
+  pipeline: string | null;
+  created_at: string | null;
+  requested_by: string | null;
+  status: string | null;
+}
+
+export interface AutomationRunResponse {
+  pipeline: string;
+  status: AutomationRunStatus;
+  message_ar: string | null;
+  run_id: string | number | null;
+}
+
+export interface AutomationDecideResponse {
+  id: string | number;
+  approve: boolean;
+  status: string | null;
+  message_ar: string | null;
+}

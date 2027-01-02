@@ -25,6 +25,7 @@ import {
   UserCog,
   UserPlus,
   Users,
+  Workflow,
   X,
 } from "lucide-react";
 import { API_BASE_URL, apiClient } from "./api/client";
@@ -100,6 +101,9 @@ const ArchitecturePage = lazy(() =>
 const AdminUsersPage = lazy(() =>
   import("./pages/AdminUsersPage").then((m) => ({ default: m.AdminUsersPage }))
 );
+const AutomationPage = lazy(() =>
+  import("./pages/AutomationPage").then((m) => ({ default: m.AutomationPage }))
+);
 import type {
   BatchPredictionResponse,
   CohortStudentItem,
@@ -124,6 +128,7 @@ type ActiveTab =
   | "methodology"
   | "audit"
   | "users"
+  | "automation"
   | "settings"
   | "calendar"
   | "kanban"
@@ -163,6 +168,7 @@ const NAV_GROUPS: { heading: string; items: NavItem[] }[] = [
       { id: "sheets", label: "مزامنة جداول بيانات جوجل", subtitle: "مزامنة آمنة", icon: Sheet, roles: ["admin"] },
       { id: "sources", label: "المصادر", subtitle: "مراجع منتقاة", icon: BookMarked, roles: STAFF },
       { id: "users", label: "إدارة المستخدمين والصلاحيات", subtitle: "الأدوار ونطاق الوصول", icon: UserCog, roles: ["admin"] },
+      { id: "automation", label: "الأتمتة", subtitle: "خطوط تشغيل واعتمادات", icon: Workflow, roles: ["admin", "counselor"] },
       { id: "settings", label: "الإعدادات", subtitle: "حالة النظام", icon: Settings, roles: STAFF },
     ],
   },
@@ -574,17 +580,14 @@ export default function App() {
 
   const SidebarContent = (
     <div className="flex h-full flex-col bg-gradient-to-b from-navy-900 via-navy-900 to-[#0a1e3d] text-white">
-      <div className="px-5 pb-2 pt-6">
-        <LogoLockup light markClassName="h-12 w-12" nameClassName="text-2xl" />
-        <p className="mt-3 text-[13px] font-semibold leading-relaxed text-white/70">
-          نظام نجاح الطلاب والإنذار المبكر بالذكاء الاصطناعي
-        </p>
+      <div className="px-5 pb-1 pt-4">
+        <LogoLockup light markClassName="h-10 w-10" nameClassName="text-xl" />
       </div>
 
-      <nav aria-label="التنقل الرئيسي" className="min-h-0 flex-1 space-y-7 overflow-y-auto px-4 py-5">
+      <nav aria-label="التنقل الرئيسي" className="min-h-0 flex-1 space-y-4 overflow-y-auto px-3 py-3">
         {navGroups.map((group) => (
           <div key={group.heading}>
-            <p className="mb-2.5 px-3 text-[13px] font-extrabold text-teal-200/80">
+            <p className="mb-1 px-3 text-xs font-extrabold text-teal-200/70">
               {group.heading}
             </p>
             <div className="space-y-1.5">
@@ -597,7 +600,7 @@ export default function App() {
                     type="button"
                     aria-current={isActive ? "page" : undefined}
                     onClick={() => selectTab(item.id)}
-                    className={`group relative flex min-h-[56px] w-full items-center gap-3.5 rounded-2xl px-3.5 py-2.5 text-right transition ${
+                    className={`group relative flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3 py-1.5 text-right transition ${
                       isActive
                         ? "bg-gradient-to-l from-teal-600/90 to-navy-600 text-white shadow-glow"
                         : "text-white/80 hover:bg-white/8 hover:text-white"
@@ -607,17 +610,14 @@ export default function App() {
                       <span aria-hidden className="absolute right-0 top-1/2 h-8 w-1 -translate-y-1/2 rounded-full bg-gold-400" />
                     )}
                     <span
-                      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition ${
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition ${
                         isActive ? "bg-white/18 text-white" : "bg-white/6 text-teal-200 group-hover:bg-white/12"
                       }`}
                     >
-                      <Icon className="h-[22px] w-[22px]" />
+                      <Icon className="h-5 w-5" />
                     </span>
                     <span className="min-w-0">
-                      <span className="block truncate text-base font-extrabold leading-snug">{item.label}</span>
-                      <span className={`block truncate text-[13px] font-semibold leading-snug ${isActive ? "text-white/85" : "text-white/55"}`}>
-                        {item.subtitle}
-                      </span>
+                      <span className="block truncate text-[15px] font-extrabold leading-snug">{item.label}</span>
                     </span>
                   </button>
                 );
@@ -629,17 +629,17 @@ export default function App() {
 
       {/* Compact status chip: identity + role + connection in one row.
           The privacy note stays available via tooltip and screen readers. */}
-      <div className="border-t border-white/12 px-4 py-3">
+      <div className="border-t border-white/12 px-3 py-2">
         <div
           title={`بيانات مرجعية لإثبات المفهوم فقط — القرار بيد المرشد، وفق نظام حماية البيانات الشخصية. · عنوان الخادم: ${API_BASE_URL}`}
-          className="sanad-status-chip relative flex min-h-[64px] items-center gap-3 overflow-hidden rounded-2xl bg-gradient-to-l from-white/[0.09] via-white/[0.05] to-teal-500/[0.14] px-3 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_14px_30px_-18px_rgba(0,0,0,0.85)] ring-1 ring-white/10"
+          className="sanad-status-chip relative flex min-h-[52px] items-center gap-2.5 overflow-hidden rounded-xl bg-gradient-to-l from-white/[0.09] via-white/[0.05] to-teal-500/[0.14] px-2.5 py-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_14px_30px_-18px_rgba(0,0,0,0.85)] ring-1 ring-white/10"
         >
           <span aria-hidden className="anim-aurora pointer-events-none absolute -left-8 -top-12 h-28 w-28 rounded-full bg-teal-400/20 blur-2xl" />
           <span aria-hidden className="pointer-events-none absolute -bottom-14 right-10 h-24 w-24 rounded-full bg-gold-400/10 blur-2xl" />
           <span aria-hidden className="pointer-events-none absolute inset-x-5 top-0 h-px bg-gradient-to-l from-transparent via-gold-400/60 to-transparent" />
 
           {/* Animated 3D prism emblem (fixed 44px stage: no layout shift) */}
-          <span aria-hidden className="sanad-prism-stage relative h-11 w-11 shrink-0">
+          <span aria-hidden className="sanad-prism-stage relative h-10 w-10 shrink-0">
             <span className="sanad-prism-shadow absolute bottom-0 left-1/2 h-2 w-8 rounded-full bg-black/50 blur-[3px]" />
             <span className="sanad-orbit absolute inset-0">
               <span className="absolute inset-0 rounded-full border border-teal-200/35" />
@@ -756,7 +756,7 @@ export default function App() {
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Top bar: 72px, radically simplified on mobile (2nd row for search/horizon) */}
           <header className="no-print sticky top-0 z-30 border-b border-[var(--border-hairline)] topbar-frost backdrop-blur-md">
-            <div className="flex min-h-[72px] flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2 sm:px-6 lg:flex-nowrap lg:px-10">
+            <div className="flex min-h-[60px] flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2 sm:px-6 lg:flex-nowrap lg:px-10">
               <div className="flex min-w-0 flex-1 items-center gap-3 lg:flex-none">
                 <button
                   type="button"
@@ -1059,6 +1059,11 @@ export default function App() {
               {activeTab === "audit" && user.role === "admin" && <AuditLogPage />}
 
               {activeTab === "users" && user.role === "admin" && <AdminUsersPage />}
+
+              {activeTab === "automation" &&
+                (user.role === "admin" || user.role === "counselor") && (
+                  <AutomationPage />
+                )}
 
               {activeTab === "settings" && (
                 <SettingsPage

@@ -43,6 +43,23 @@ import type {
   AdminUserScope,
   AdminUserUpdate,
   UserRole,
+  ExtractResultResponse,
+  ExtractedField,
+  ExtractedSubjectGrade,
+  ArchiveAuditEntry,
+  ArchiveIntervention,
+  ArchiveReportSection,
+  RiskHistoryPoint,
+  StudentArchive,
+  StudentNote,
+  AutomationApproval,
+  AutomationDecideResponse,
+  AutomationPipeline,
+  AutomationRun,
+  AutomationRunResponse,
+  AutomationRunStatus,
+  AutomationScheduleEntry,
+  AutomationStatusResponse,
 } from "../types/api";
 import { normalizeRiskLevel } from "../lib/arabic";
 
@@ -151,6 +168,147 @@ function normalizeAdminUser(payload: unknown): AdminUser | null {
     student_id: studentId || null,
     active: asActiveFlag(raw),
   };
+}
+
+/* ---- Result-sheet extraction: tolerant read-side normalization.
+   Accepts fields as a map ({G1: {value, confidence}} or {G1: 12}), as a
+   list ([{field, value, confidence}]), under fields / extracted_fields /
+   extracted / data / result / values / student / payload; confidence as
+   0–1 or 0–100, inline or in a sibling confidence map; missing under
+   missing / missing_fields / missing_essential. Name-like keys are always
+   dropped (privacy: no names leave the extractor into the form). ---- */
+const NAME_LIKE_KEYS = new Set([
+  "name", "student_name", "full_name", "studentname", "parent_name",
+  "guardian_name", "الاسم", "اسم_الطالب", "اسم الطالب",
+]);
+
+function asConfidence(value: unknown): number | null {
+  const n = typeof value === "string" ? Number(value.replace("%", "")) : value;
+  if (typeof n !== "number" || !Number.isFinite(n)) return null;
+  const pct = Math.abs(n) <= 1 ? n * 100 : n;
+  return Math.max(0, Math.min(100, Math.round(pct)));
+}
+
+function asFieldValue(value: unknown): string | number | null {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && value.trim() !== "") {
+    const n = Number(value.trim());
+    return Number.isFinite(n) && /^[+-]?[\d.]+$/.test(value.trim())
+      ? n
+      : value.trim();
+  }
+  if (typeof value === "boolean") return value ? "yes" : "no";
+  return null;
+}
+
+function normalizeExtractResult(payload: unknown): ExtractResultResponse {
+  const root =
+    payload && typeof payload === "object"
+      ? (payload as Record<string, unknown>)
+      : {};
+  const containerKeys = [
+    "fields", "extracted_fields", "extracted", "data", "result",
+    "values", "student", "payload",
+  ];
+  let rawFields: unknown = null;
+  for (const key of containerKeys) {
+    const v = root[key];
+    if (v && typeof v === "object") { rawFields = v; break; }
+  }
+  if (!rawFields) rawFields = root;
+
+  const confMapRaw =
+    root.confidence ?? root.confidences ?? root.field_confidence ??
+    root.confidence_by_field;
+  const confMap =
+    confMapRaw && typeof confMapRaw === "object" && !Array.isArray(confMapRaw)
+      ? (confMapRaw as Record<string, unknown>)
+      : {};
+
+  const fields: Record<string, ExtractedField> = {};
+  const put = (key: string, rawValue: unknown, rawConf: unknown) => {
+    const name = key.trim();
+    if (!name || NAME_LIKE_KEYS.has(name.toLowerCase())) return;
+    const value = asFieldValue(rawValue);
+    if (value === null) return;
+    fields[name] = {
+      value,
+      confidence: asConfidence(rawConf) ?? asConfidence(confMap[name]),
+    };
+  };
+
+  if (Array.isArray(rawFields)) {
+    for (const item of rawFields) {
+      if (!item || typeof item !== "object") continue;
+      const o = item as Record<string, unknown>;
+      const key = o.field ?? o.name ?? o.key ?? o.feature;
+      if (typeof key === "string") {
+        put(key, o.value ?? o.val ?? o.extracted_value,
+          o.confidence ?? o.score ?? o.confidence_percent);
+      }
+    }
+  } else if (rawFields && typeof rawFields === "object") {
+    for (const [key, v] of Object.entries(rawFields as Record<string, unknown>)) {
+      if (v && typeof v === "object" && !Array.isArray(v)) {
+        const o = v as Record<string, unknown>;
+        if ("value" in o || "val" in o || "extracted_value" in o) {
+          put(key, o.value ?? o.val ?? o.extracted_value,
+            o.confidence ?? o.score ?? o.confidence_percent);
+        }
+      } else {
+        put(key, v, undefined);
+      }
+    }
+  }
+
+  const missingRaw =
+    root.missing ?? root.missing_fields ?? root.missing_essential ?? [];
+  const missing: string[] = [];
+  if (Array.isArray(missingRaw)) {
+    for (const item of missingRaw) {
+      const key =
+        typeof item === "string"
+          ? item
+          : item && typeof item === "object"
+            ? ((item as Record<string, unknown>).field ??
+               (item as Record<string, unknown>).name ??
+               (item as Record<string, unknown>).key)
+            : null;
+      if (typeof key === "string" && key.trim() &&
+          !NAME_LIKE_KEYS.has(key.trim().toLowerCase())) {
+        missing.push(key.trim());
+      }
+    }
+  }
+
+  const warningsRaw = root.warnings ?? root.warnings_ar ?? root.notes ?? [];
+  const warnings: string[] = Array.isArray(warningsRaw)
+    ? warningsRaw.filter(
+        (w): w is string => typeof w === "string" && w.trim() !== ""
+      )
+    : typeof warningsRaw === "string" && warningsRaw.trim() !== ""
+      ? [warningsRaw.trim()]
+      : [];
+
+  const gradesRaw = root.subject_grades ?? root.subjectGrades ?? root.grades;
+  const subjectGrades: ExtractedSubjectGrade[] = [];
+  if (Array.isArray(gradesRaw)) {
+    for (const item of gradesRaw) {
+      if (!item || typeof item !== "object") continue;
+      const o = item as Record<string, unknown>;
+      const subject = o.subject ?? o.name ?? o.subject_ar;
+      const grade = asFieldValue(o.grade ?? o.score ?? o.value ?? o.grade_percent);
+      if (typeof subject === "string" && subject.trim() && grade !== null) {
+        subjectGrades.push({
+          subject: subject.trim(),
+          grade,
+          confidence: asConfidence(o.confidence ?? o.score_confidence),
+        });
+      }
+    }
+  }
+
+  return { fields, missing, warnings, subjectGrades };
 }
 
 export class APIClientError extends Error {
@@ -418,6 +576,322 @@ async function requestBlob(
   };
 }
 
+/* ---- Student archive: tolerant read-side normalization. Accepts alias
+   keys (reports/grades/audit_log/activity/…), percent or 0–1 probability,
+   string numbers, {archive:{…}} wrappers; unknown fields are dropped. ---- */
+type RawObj = Record<string, unknown>;
+const asObj = (v: unknown): RawObj =>
+  v && typeof v === "object" && !Array.isArray(v) ? (v as RawObj) : {};
+const pick = (o: RawObj, ...keys: string[]): unknown => {
+  for (const k of keys) if (o[k] !== undefined && o[k] !== null && o[k] !== "") return o[k];
+  return undefined;
+};
+const pickStr = (o: RawObj, ...keys: string[]): string | null => {
+  const v = pick(o, ...keys);
+  return typeof v === "string" && v.trim() ? v.trim()
+    : typeof v === "number" ? String(v) : null;
+};
+const pickNum = (o: RawObj, ...keys: string[]): number | null => {
+  const v = pick(o, ...keys);
+  const n = typeof v === "string" ? Number(v.replace("%", "")) : v;
+  return typeof n === "number" && Number.isFinite(n) ? n : null;
+};
+/** Percent field that may arrive as a 0–1 probability. */
+const pickPct = (o: RawObj, ...keys: string[]): number | null => {
+  const n = pickNum(o, ...keys);
+  if (n === null) return null;
+  const pct = n > 0 && n <= 1 ? n * 100 : n;
+  return Math.max(0, Math.min(100, Math.round(pct * 10) / 10));
+};
+const pickRows = (o: RawObj, ...keys: string[]): RawObj[] => {
+  for (const k of keys) {
+    const v = o[k];
+    if (Array.isArray(v)) return v.map(asObj);
+    if (v && typeof v === "object") {
+      const inner = normalizeRows<unknown>(v, k);
+      if (inner.length) return inner.map(asObj);
+    }
+  }
+  return [];
+};
+const pickId = (o: RawObj): string | number | undefined => {
+  const v = pick(o, "id", "_id", "note_id", "intervention_id");
+  return typeof v === "string" || typeof v === "number" ? v : undefined;
+};
+const pickDate = (o: RawObj): string | null =>
+  pickStr(o, "created_at", "time", "timestamp", "date", "generated_at", "issued_at", "updated_at");
+const pickAuthor = (o: RawObj): string | null =>
+  pickStr(o, "created_by", "author", "actor", "by", "user", "email", "teacher", "name");
+
+function normalizeNote(raw: unknown): StudentNote | null {
+  const o = asObj(raw);
+  const inner = asObj(pick(o, "note", "data", "result"));
+  const src = Object.keys(inner).length ? inner : o;
+  const text = pickStr(src, "text", "note", "body", "content", "message");
+  if (!text) return null;
+  return { id: pickId(src), text, created_at: pickDate(src), created_by: pickAuthor(src) };
+}
+
+function normalizeStudentArchive(payload: unknown, fallbackId: string): StudentArchive {
+  const root = asObj(payload);
+  const wrapped = asObj(pick(root, "archive", "data", "result"));
+  const o = Object.keys(wrapped).length && !root.report_sections && !root.reports ? wrapped : root;
+
+  const report_sections: ArchiveReportSection[] = pickRows(
+    o, "report_sections", "reports", "monthly_reports", "sections"
+  ).map((r) => {
+    const meta = asObj(pick(r, "meta", "metadata"));
+    const pdf = pickStr(r, "pdf_url", "pdf", "url", "file_url", "download_url")
+      ?? pickStr(meta, "pdf_url", "pdf", "url", "file_url", "download_url");
+    return {
+      month: pickStr(r, "month", "period", "month_key") ?? "",
+      generated_at: pickStr(r, "generated_at", "issued_at", "created_at", "date"),
+      risk_level: pickStr(r, "risk_level", "level"),
+      risk_percent: pickPct(r, "risk_percent", "risk_percentage", "risk_probability", "risk"),
+      report_text: pickStr(r, "report_text", "text", "content", "markdown", "body", "report") ?? "",
+      meta,
+      pdf_url: pdf && /^https?:\/\//.test(pdf) ? pdf : null,
+      report_number: pickStr(r, "report_number", "number") ?? pickStr(meta, "report_number", "number"),
+    };
+  }).filter((r) => r.month || r.report_text);
+
+  const interventions: ArchiveIntervention[] = pickRows(
+    o, "interventions", "tasks", "followups", "follow_ups", "actions"
+  ).map((r) => ({
+    id: pickId(r),
+    action: pickStr(r, "action", "title", "name", "description", "task", "intervention") ?? "",
+    result: pickStr(r, "result", "outcome", "notes", "note", "feedback"),
+    status: pickStr(r, "status", "state"),
+    due_date: pickStr(r, "due_date", "due", "deadline", "scheduled_at"),
+    created_at: pickDate(r),
+    created_by: pickAuthor(r),
+  })).filter((r) => r.action);
+
+  const subject_grades: SubjectGradeRow[] = pickRows(
+    o, "subject_grades", "grades", "subjectGrades"
+  ).map((r) => ({
+    id: pickId(r),
+    student_id: pickStr(r, "student_id") ?? fallbackId,
+    month: pickStr(r, "month", "period") ?? "",
+    subject: pickStr(r, "subject", "subject_ar", "name") ?? "",
+    grade_percent: pickPct(r, "grade_percent", "grade", "percent", "score", "value") ?? 0,
+    teacher_notes: pickStr(r, "teacher_notes", "notes", "note", "comment"),
+    created_at: pickDate(r),
+  })).filter((r) => r.subject);
+
+  const audit: ArchiveAuditEntry[] = pickRows(
+    o, "audit", "audit_log", "activity", "events", "history_log"
+  ).map((r) => {
+    const details = pick(r, "details", "detail", "description", "message");
+    return {
+      time: pickDate(r),
+      actor: pickAuthor(r),
+      role: pickStr(r, "role", "actor_role"),
+      action: pickStr(r, "action", "event", "type", "event_type") ?? "",
+      target: pickStr(r, "target", "entity", "resource"),
+      details: typeof details === "string" ? details
+        : details && typeof details === "object" ? JSON.stringify(details) : null,
+    };
+  }).filter((r) => r.action || r.time);
+
+  const notes = pickRows(o, "notes", "student_notes", "remarks")
+    .map(normalizeNote)
+    .filter((n): n is StudentNote => n !== null);
+
+  let risk_history: RiskHistoryPoint[] = pickRows(
+    o, "risk_history", "riskHistory", "history", "risk_trend"
+  ).map((r) => ({
+    month: pickStr(r, "month", "period", "date") ?? "",
+    risk_percent: pickPct(r, "risk_percent", "risk_percentage", "risk_probability", "risk", "value") ?? -1,
+    risk_level: pickStr(r, "risk_level", "level"),
+  })).filter((r) => r.month && r.risk_percent >= 0);
+  if (!risk_history.length) {
+    risk_history = report_sections
+      .filter((r) => r.month && r.risk_percent !== null)
+      .map((r) => ({ month: r.month, risk_percent: r.risk_percent as number, risk_level: r.risk_level }));
+  }
+  risk_history.sort((a, b) => a.month.localeCompare(b.month));
+  report_sections.sort((a, b) => b.month.localeCompare(a.month));
+
+  const countsRaw = asObj(pick(o, "counts", "totals", "summary_counts"));
+  const counts: Record<string, number> = {};
+  for (const [k, v] of Object.entries(countsRaw)) {
+    const n = typeof v === "string" ? Number(v) : v;
+    if (typeof n === "number" && Number.isFinite(n)) counts[k] = n;
+  }
+  if (!Object.keys(counts).length) {
+    counts.reports = report_sections.length;
+    counts.interventions = interventions.length;
+    counts.subject_grades = subject_grades.length;
+    counts.notes = notes.length;
+    counts.audit = audit.length;
+  }
+
+  const errors: Record<string, string> = {};
+  const errorsRaw = pick(o, "errors", "section_errors", "warnings");
+  if (Array.isArray(errorsRaw)) {
+    errorsRaw.forEach((e, i) => {
+      const s = typeof e === "string" ? e : pickStr(asObj(e), "message", "error", "detail");
+      if (s) errors[String(i)] = s;
+    });
+  } else {
+    for (const [k, v] of Object.entries(asObj(errorsRaw))) {
+      if (typeof v === "string" && v.trim()) errors[k] = v;
+      else if (v) errors[k] = pickStr(asObj(v), "message", "error", "detail") ?? String(v);
+    }
+  }
+
+  return {
+    student_id: pickStr(o, "student_id", "id") ?? fallbackId,
+    report_sections, interventions, subject_grades, audit, notes,
+    risk_history, counts, errors,
+  };
+}
+
+/* ---- Automation center: tolerant read-side normalization. Pipeline ids
+   are canonicalized from common aliases, statuses from synonyms, and
+   list payloads may be bare arrays, named keys, or id→object maps, so
+   the page works whatever shape the backend settles on. ---- */
+const PIPELINE_ALIASES: Record<string, string> = {
+  extract: "extract_results",
+  extraction: "extract_results",
+  results_extraction: "extract_results",
+  extract_result: "extract_results",
+  ai_extraction: "extract_results",
+  risk: "risk_scan",
+  risk_check: "risk_scan",
+  risk_scoring: "risk_scan",
+  scoring: "risk_scan",
+  interventions: "intervention_suggestions",
+  intervention: "intervention_suggestions",
+  suggest_interventions: "intervention_suggestions",
+  reports: "monthly_reports",
+  monthly: "monthly_reports",
+  monthly_report: "monthly_reports",
+  sync_access: "access_sync",
+  permissions_sync: "access_sync",
+  contacts_sync: "access_sync",
+  sync_permissions: "access_sync",
+  quality: "data_quality",
+  dataquality: "data_quality",
+};
+
+const canonicalPipelineId = (raw: string): string => {
+  const key = raw.trim().toLowerCase().replace(/[\s-]+/g, "_");
+  return PIPELINE_ALIASES[key] ?? key;
+};
+
+function normalizeRunStatus(raw: unknown): AutomationRunStatus {
+  const v = typeof raw === "string" ? raw.trim().toLowerCase() : "";
+  if (["running", "in_progress", "inprogress", "processing", "started"].includes(v))
+    return "running";
+  if (["queued", "pending", "waiting", "scheduled"].includes(v)) return "queued";
+  if (["success", "succeeded", "ok", "completed", "complete", "done", "finished"].includes(v))
+    return "success";
+  if (["failed", "failure", "error", "errored", "cancelled", "canceled"].includes(v))
+    return "failed";
+  if (["disabled", "off", "paused", "inactive"].includes(v)) return "disabled";
+  if (["idle", "ready", "never", "not_run", "enabled", "active"].includes(v)) return "idle";
+  return "unknown";
+}
+
+/** Rows from an array, a named key, or an id→object map (id injected). */
+function automationRows(payload: unknown, ...keys: string[]): RawObj[] {
+  const root = asObj(payload);
+  const wrapped = asObj(pick(root, "data", "result", "status"));
+  const src = Object.keys(wrapped).length && !keys.some((k) => k in root) ? wrapped : root;
+  if (Array.isArray(payload)) return payload.map(asObj);
+  for (const key of keys) {
+    const v = src[key];
+    if (Array.isArray(v)) return v.map(asObj);
+    if (v && typeof v === "object") {
+      return Object.entries(v as RawObj).map(([id, row]) => ({ id, ...asObj(row) }));
+    }
+  }
+  return [];
+}
+
+function normalizeAutomationPipeline(raw: RawObj): AutomationPipeline | null {
+  const idRaw = pickStr(raw, "id", "pipeline", "name", "key", "slug");
+  if (!idRaw) return null;
+  return {
+    id: canonicalPipelineId(idRaw),
+    label_ar: pickStr(raw, "label_ar", "name_ar", "label", "title_ar", "title"),
+    status: normalizeRunStatus(pick(raw, "status", "state", "last_status")),
+    last_run_at: pickStr(raw, "last_run_at", "last_run", "finished_at", "completed_at"),
+    next_run_at: pickStr(raw, "next_run_at", "next_run", "next_scheduled_at"),
+    schedule_ar: pickStr(raw, "schedule_ar", "schedule", "cron_ar", "frequency_ar"),
+    detail_ar: pickStr(raw, "detail_ar", "detail", "summary_ar", "message_ar", "description_ar"),
+    pending_count: pickNum(raw, "pending_count", "pending", "pending_approvals"),
+  };
+}
+
+function normalizeAutomationRun(raw: RawObj): AutomationRun | null {
+  const pipelineRaw = pickStr(raw, "pipeline", "pipeline_id", "name", "job");
+  if (!pipelineRaw) return null;
+  return {
+    id: pickId(raw),
+    pipeline: canonicalPipelineId(pipelineRaw),
+    status: normalizeRunStatus(pick(raw, "status", "state", "result")),
+    started_at: pickStr(raw, "started_at", "start_at", "created_at", "time", "timestamp"),
+    finished_at: pickStr(raw, "finished_at", "completed_at", "ended_at"),
+    triggered_by: pickStr(raw, "triggered_by", "created_by", "actor", "by", "source"),
+    summary_ar: pickStr(raw, "summary_ar", "summary", "detail_ar", "detail", "message_ar", "message"),
+  };
+}
+
+function normalizeAutomationStatus(payload: unknown): AutomationStatusResponse {
+  const root = asObj(payload);
+  const wrapped = asObj(pick(root, "data", "result"));
+  const src = Object.keys(wrapped).length && !root.pipelines ? wrapped : root;
+  const pipelines = automationRows(payload, "pipelines", "jobs", "tasks")
+    .map(normalizeAutomationPipeline)
+    .filter((p): p is AutomationPipeline => p !== null);
+  const schedule: AutomationScheduleEntry[] = automationRows(payload, "schedule", "schedules", "cron")
+    .map((r) => {
+      const pipelineRaw = pickStr(r, "pipeline", "pipeline_id", "id", "name", "job");
+      if (!pipelineRaw) return null;
+      const enabledRaw = pick(r, "enabled", "active", "is_enabled");
+      return {
+        pipeline: canonicalPipelineId(pipelineRaw),
+        label_ar: pickStr(r, "label_ar", "name_ar", "label", "title_ar"),
+        schedule_ar: pickStr(r, "schedule_ar", "schedule", "cron_ar", "frequency_ar", "cron"),
+        next_run_at: pickStr(r, "next_run_at", "next_run", "next_scheduled_at"),
+        enabled: typeof enabledRaw === "boolean" ? enabledRaw : null,
+      };
+    })
+    .filter((s): s is AutomationScheduleEntry => s !== null);
+  const recent_runs = automationRows(payload, "recent_runs", "runs", "history", "log")
+    .map(normalizeAutomationRun)
+    .filter((r): r is AutomationRun => r !== null);
+  return {
+    pipelines,
+    schedule,
+    recent_runs,
+    pending_approvals: pickNum(src, "pending_approvals", "pending_count", "approvals_pending"),
+    updated_at: pickStr(src, "updated_at", "generated_at", "checked_at"),
+  };
+}
+
+function normalizeAutomationApproval(raw: RawObj): AutomationApproval | null {
+  const id = pick(raw, "id", "approval_id", "_id");
+  if (typeof id !== "string" && typeof id !== "number") return null;
+  const pipelineRaw = pickStr(raw, "pipeline", "pipeline_id", "source", "job");
+  return {
+    id,
+    kind: pickStr(raw, "kind", "type", "category", "action_type"),
+    title_ar:
+      pickStr(raw, "title_ar", "title", "summary_ar", "summary", "action_ar", "action") ??
+      "طلب اعتماد",
+    detail_ar: pickStr(raw, "detail_ar", "detail", "description_ar", "description", "reason_ar", "reason"),
+    student_id: pickStr(raw, "student_id", "student"),
+    pipeline: pipelineRaw ? canonicalPipelineId(pipelineRaw) : null,
+    created_at: pickStr(raw, "created_at", "requested_at", "time", "timestamp"),
+    requested_by: pickStr(raw, "requested_by", "created_by", "actor", "by"),
+    status: pickStr(raw, "status", "state"),
+  };
+}
+
 export const apiClient = {
   getHealth(): Promise<HealthResponse> {
     return requestJSON<HealthResponse>("/api/v1/health");
@@ -486,6 +960,25 @@ export const apiClient = {
       method: "POST",
       body: formData,
     });
+  },
+
+  /** Extract model fields from a result sheet (PDF/image). Multipart;
+   *  auth + API-key headers come from withApiKey inside requestJSON, and
+   *  Content-Type is left unset so the browser adds the boundary. The
+   *  backend reads the file only — it is not stored, and no names are
+   *  returned into the form (dropped in normalizeExtractResult). */
+  async extractResult(
+    file: File,
+    horizon: HorizonType
+  ): Promise<ExtractResultResponse> {
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("horizon", horizon);
+    const payload = await requestJSON<unknown>("/api/v1/entry/extract-result", {
+      method: "POST",
+      body: formData,
+    });
+    return normalizeExtractResult(payload);
   },
 
   generateReport(payload: ReportRequest): Promise<ReportGenerationResponse> {
@@ -655,6 +1148,27 @@ export const apiClient = {
       body: JSON.stringify({ question }),
     });
     return { ...r, answer: r.answer ?? r.answer_ar ?? "" };
+  },
+
+
+  /* ---- Student archive + notes (RBAC enforced server-side) ---- */
+  async getStudentArchive(studentId: string): Promise<StudentArchive> {
+    const payload = await requestJSON<unknown>(
+      `/api/v1/students/${encodeURIComponent(studentId)}/archive`
+    );
+    return normalizeStudentArchive(payload, studentId);
+  },
+
+  async addStudentNote(studentId: string, text: string): Promise<StudentNote | null> {
+    const payload = await requestJSON<unknown>(
+      `/api/v1/students/${encodeURIComponent(studentId)}/notes`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text }),
+      }
+    );
+    return normalizeNote(payload);
   },
 
   /* ---- Interventions ---- */
@@ -828,6 +1342,62 @@ export const apiClient = {
       `/api/v1/admin/users/${encodeURIComponent(String(identifier))}`,
       { method: "DELETE" }
     );
+  },
+
+  /* ---- Automation center (admin/counselor). A 404 here means the
+     backend build has not shipped the automation routes yet; the page
+     degrades to a clear notice instead of breaking. ---- */
+  async getAutomationStatus(): Promise<AutomationStatusResponse> {
+    const payload = await requestJSON<unknown>("/api/v1/automation/status");
+    return normalizeAutomationStatus(payload);
+  },
+
+  async runAutomationPipeline(pipeline: string): Promise<AutomationRunResponse> {
+    const payload = await requestJSON<unknown>("/api/v1/automation/run", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pipeline }),
+    });
+    const root = asObj(payload);
+    const wrapped = asObj(pick(root, "run", "data", "result"));
+    const src = Object.keys(wrapped).length ? wrapped : root;
+    const id = pick(src, "run_id", "id");
+    return {
+      pipeline: canonicalPipelineId(pickStr(src, "pipeline", "pipeline_id", "name") ?? pipeline),
+      status: normalizeRunStatus(pick(src, "status", "state")),
+      message_ar: pickStr(src, "message_ar", "message", "detail_ar", "detail"),
+      run_id: typeof id === "string" || typeof id === "number" ? id : null,
+    };
+  },
+
+  async listAutomationApprovals(): Promise<AutomationApproval[]> {
+    const payload = await requestJSON<unknown>("/api/v1/automation/approvals");
+    return automationRows(payload, "approvals", "pending", "items", "rows", "queue")
+      .map(normalizeAutomationApproval)
+      .filter((a): a is AutomationApproval => a !== null);
+  },
+
+  async decideAutomationApproval(
+    id: string | number,
+    approve: boolean
+  ): Promise<AutomationDecideResponse> {
+    const payload = await requestJSON<unknown>(
+      `/api/v1/automation/approvals/${encodeURIComponent(String(id))}/decide`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ approve }),
+      }
+    );
+    const root = asObj(payload);
+    const wrapped = asObj(pick(root, "approval", "data", "result"));
+    const src = Object.keys(wrapped).length ? wrapped : root;
+    return {
+      id,
+      approve,
+      status: pickStr(src, "status", "state"),
+      message_ar: pickStr(src, "message_ar", "message", "detail_ar", "detail"),
+    };
   },
 };
 
