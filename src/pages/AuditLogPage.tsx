@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { History, RefreshCw, Search, ShieldCheck } from "lucide-react";
+import { History, RefreshCw, Search } from "lucide-react";
 import { apiClient } from "../api/client";
 import {
   QualityEmpty,
@@ -85,29 +85,18 @@ export function AuditLogPage() {
   }, [entries, query, actionFilter]);
 
   return (
-    <div className="space-y-5">
-      <section className="editorial-card overflow-hidden">
-        <div className="bg-navy-900 px-5 py-5 text-white sm:px-6">
-          <h2 className="flex items-center gap-2 font-display text-2xl font-extrabold">
-            <History className="h-6 w-6 text-gold-400" aria-hidden /> سجل التدقيق
-          </h2>
-          <p className="mt-1 max-w-3xl text-sm leading-relaxed text-navy-100">
-            توثيق الإجراءات الحساسة في النظام: من فعل ماذا ومتى وعلى أي هدف — دخول،
-            تنبؤات، تقارير، تصدير بحثي، وتغييرات. هذه الصفحة لإدارة المدرسة فقط،
-            والاطلاع عليها نفسه إجراء موثق.
-          </p>
-          <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-gold-400">
-            <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
-            آخر <span className="ltr-num">200</span> إجراء مسجل
-            {entries.length > 0 && (
-              <>
-                {" "}· المعروض الآن <span className="ltr-num">{visible.length}</span> من{" "}
-                <span className="ltr-num">{entries.length}</span>
-              </>
-            )}
-          </p>
-        </div>
-
+    <section className="editorial-card overflow-hidden" aria-label="سجل التدقيق">
+      <div className="flex flex-wrap items-center gap-3 px-5 pt-5 sm:px-6">
+        <h2 className="flex items-center gap-2 font-display text-2xl font-extrabold">
+          <History className="h-6 w-6 text-teal-600" aria-hidden /> سجل التدقيق
+        </h2>
+        <p className="text-sm font-semibold text-[var(--text-secondary)]">
+          من فعل ماذا ومتى — للإدارة فقط · آخر <span className="ltr-num">200</span> إجراء
+          {entries.length > 0 && (
+            <> · المعروض <span className="ltr-num">{visible.length}</span> من <span className="ltr-num">{entries.length}</span></>
+          )}
+        </p>
+      </div>
         <div className="flex flex-wrap items-end gap-3 px-5 py-4 sm:px-6">
           <label className="relative min-w-56 flex-1">
             <span className="sr-only">ابحث في سجل التدقيق</span>
@@ -148,9 +137,7 @@ export function AuditLogPage() {
             <RefreshCw className="h-3.5 w-3.5" aria-hidden /> تحديث السجل
           </button>
         </div>
-      </section>
-
-      <section className="editorial-card p-5" aria-label="إدخالات سجل التدقيق">
+      <div className="border-t border-[var(--border-hairline)] px-5 py-4 sm:px-6">
         {loading ? (
           <QualityLoading label="جارٍ جلب سجل التدقيق…" />
         ) : error ? (
@@ -212,7 +199,7 @@ export function AuditLogPage() {
             </table>
           </div>
         )}
-      </section>
-    </div>
+      </div>
+    </section>
   );
 }

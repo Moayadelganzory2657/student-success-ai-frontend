@@ -28,7 +28,6 @@ import {
   UserCog,
   UserPlus,
   Users,
-  Workflow,
   X,
 } from "lucide-react";
 import { API_BASE_URL, apiClient } from "./api/client";
@@ -104,9 +103,6 @@ const ArchitecturePage = lazy(() =>
 const AdminUsersPage = lazy(() =>
   import("./pages/AdminUsersPage").then((m) => ({ default: m.AdminUsersPage }))
 );
-const AutomationPage = lazy(() =>
-  import("./pages/AutomationPage").then((m) => ({ default: m.AutomationPage }))
-);
 const MyProfilePage = lazy(() =>
   import("./pages/MyProfilePage").then((m) => ({ default: m.MyProfilePage }))
 );
@@ -140,7 +136,6 @@ type ActiveTab =
   | "methodology"
   | "audit"
   | "users"
-  | "automation"
   | "settings"
   | "calendar"
   | "kanban"
@@ -186,7 +181,6 @@ const NAV_GROUPS: { heading: string; items: NavItem[] }[] = [
       { id: "sheets", label: "مزامنة جداول بيانات جوجل", subtitle: "مزامنة آمنة", icon: Sheet, roles: ["admin"] },
       { id: "sources", label: "المصادر", subtitle: "مراجع منتقاة", icon: BookMarked, roles: STAFF },
       { id: "users", label: "إدارة المستخدمين والصلاحيات", subtitle: "الأدوار ونطاق الوصول", icon: UserCog, roles: ["admin"] },
-      { id: "automation", label: "الأتمتة", subtitle: "خطوط تشغيل واعتمادات", icon: Workflow, roles: ["admin", "counselor"] },
       { id: "structure", label: "هيكل المدرسة", subtitle: "صفوف وفصول ومعلمون", icon: Building2, roles: STAFF },
       { id: "settings", label: "الإعدادات", subtitle: "حالة النظام", icon: Settings, roles: STAFF },
     ],
@@ -203,6 +197,9 @@ const NAV_GROUPS: { heading: string; items: NavItem[] }[] = [
 ];
 
 const ALL_TABS = NAV_GROUPS.flatMap((g) => g.items);
+/* Radical simplification: 6 daily destinations visible; everything else
+   lives under one collapsed "المزيد" section (routes unchanged). */
+const PRIMARY_TAB_IDS: ActiveTab[] = ["dashboard", "students", "entry", "kanban", "reports", "notifications"];
 
 const TAB_IDS: ActiveTab[] = [...ALL_TABS.map((t) => t.id), "profile"];
 
@@ -617,13 +614,18 @@ export default function App() {
         <LogoLockup light markClassName="h-10 w-10" nameClassName="text-xl" />
       </div>
 
-      <nav aria-label="التنقل الرئيسي" className="min-h-0 flex-1 space-y-4 overflow-y-auto px-3 py-3">
-        {navGroups.map((group) => (
-          <div key={group.heading}>
-            <p className="mb-1 px-3 text-xs font-extrabold text-teal-200/70">
-              {group.heading}
-            </p>
-            <div className="space-y-1.5">
+      <nav aria-label="التنقل الرئيسي" className="min-h-0 flex-1 space-y-2 overflow-y-auto px-3 py-3">
+        {(() => {
+          const flat = navGroups.flatMap((g) => g.items);
+          const primary = user.role === "parent" ? flat : PRIMARY_TAB_IDS.map((id) => flat.find((i) => i.id === id)).filter(Boolean) as typeof flat;
+          const secondary = flat.filter((i) => !primary.some((x) => x.id === i.id));
+          const groups = [
+            { heading: "", items: primary },
+            ...(secondary.length ? [{ heading: "المزيد", items: secondary }] : []),
+          ];
+          return groups.map((group, gi) => {
+            const inner = (
+            <div className="space-y-1">
               {group.items.map((item) => {
                 const Icon = item.icon;
                 const isActive = activeTab === item.id;
@@ -656,8 +658,34 @@ export default function App() {
                 );
               })}
             </div>
-          </div>
-        ))}
+            );
+            return gi === 0 ? (
+              <div key="primary">{inner}</div>
+            ) : (
+              <details key="more" className="group/more" open={secondary.some((i) => i.id === activeTab)}>
+                <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between rounded-xl px-3 text-sm font-extrabold text-white/70 hover:bg-white/8 hover:text-white [&::-webkit-details-marker]:hidden">
+                  المزيد
+                  <span aria-hidden className="transition group-open/more:rotate-180">▾</span>
+                </summary>
+                <div className="mt-1">{inner}</div>
+                {user.role !== "parent" && (
+                  <div className="mt-2 space-y-2 rounded-xl bg-white/5 p-3">
+                    <label className="block text-xs font-extrabold text-white/60">الفصل الدراسي
+                      <select aria-label="الفصل الدراسي" value={semester} onChange={(e) => setSemester(e.target.value)} className="mt-1 h-10 w-full rounded-lg bg-white/10 px-2 text-sm font-bold text-white [&>option]:text-navy-900">
+                        <option>الفصل الدراسي الأول</option><option>الفصل الدراسي الثاني</option><option>الفصل الدراسي الثالث</option>
+                      </select>
+                    </label>
+                    <div role="group" aria-label="أفق التنبؤ" className="grid grid-cols-2 gap-1 rounded-lg bg-white/10 p-1 text-sm font-extrabold">
+                      {(["early","late"] as const).map((h) => (
+                        <button key={h} type="button" aria-pressed={activeHorizon===h} onClick={() => setActiveHorizon(h)} className={`min-h-[36px] rounded-md px-2 ${activeHorizon===h ? "bg-white text-navy-900" : "text-white/75"}`}>{h==="early"?"مبكر":"متأخر"}</button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </details>
+            );
+          });
+        })()}
       </nav>
 
       {/* Compact status chip: identity + role + connection in one row.
@@ -760,7 +788,7 @@ export default function App() {
 
       <div className="flex min-h-screen">
         {/* Desktop Sticky Right-Hand RTL Sidebar */}
-        <aside className="no-print hidden w-72 shrink-0 lg:sticky lg:top-0 lg:block lg:h-screen">
+        <aside className="no-print hidden w-60 shrink-0 lg:sticky lg:top-0 lg:block lg:h-screen">
           {SidebarContent}
         </aside>
 
@@ -826,56 +854,16 @@ export default function App() {
               )}
 
               <div className="ms-auto flex flex-wrap items-center justify-end gap-2">
-                <select
-                  aria-label="الفصل الدراسي"
-                  value={semester}
-                  onChange={(e) => setSemester(e.target.value)}
-                  className="hidden h-12 rounded-btn border border-[var(--border-hairline)] bg-[var(--surface-card)] px-3 text-sm font-bold 2xl:block"
-                >
-                  <option>الفصل الدراسي الأول</option>
-                  <option>الفصل الدراسي الثاني</option>
-                  <option>الفصل الدراسي الثالث</option>
-                </select>
-                <div
-                  role="group"
-                  aria-label="أفق التنبؤ"
-                  className="hidden rounded-btn border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-1 text-sm font-extrabold xl:inline-flex"
-                >
-                  <button
-                    type="button"
-                    aria-pressed={activeHorizon === "early"}
-                    onClick={() => setActiveHorizon("early")}
-                    className={`min-h-[40px] rounded-[10px] px-3.5 transition ${
-                      activeHorizon === "early"
-                        ? "bg-navy-900 text-white shadow"
-                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                    }`}
-                  >
-                    مبكر
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={activeHorizon === "late"}
-                    onClick={() => setActiveHorizon("late")}
-                    className={`min-h-[40px] rounded-[10px] px-3.5 transition ${
-                      activeHorizon === "late"
-                        ? "bg-navy-900 text-white shadow"
-                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                    }`}
-                  >
-                    متأخر
-                  </button>
-                </div>
                 {user.role !== "parent" && (
                   <button
                     type="button"
                     onClick={startTour}
                     aria-label="بدء جولة عرض تقديمي"
                     title="جولة عرض تقديمي على بيانات الدفعة الحالية"
-                    className="hidden h-12 items-center gap-2 rounded-btn bg-gradient-to-l from-navy-900 to-teal-600 px-4 text-sm font-extrabold text-white hover:brightness-110 xl:inline-flex"
+                    className="hidden h-11 items-center gap-2 rounded-btn bg-gradient-to-l from-navy-900 to-teal-600 px-3.5 text-sm font-extrabold text-white hover:brightness-110 md:inline-flex"
                   >
                     <Play className="h-5 w-5 -scale-x-100" aria-hidden />
-                    <span className="hidden 2xl:inline">جولة عرض</span>
+                    <span>جولة عرض</span>
                   </button>
                 )}
                 <NotificationsCenter
@@ -932,38 +920,11 @@ export default function App() {
                 </button>
               </div>
 
-              {/* Mobile horizon switch (full-width second row) */}
-              <div
-                role="group"
-                aria-label="أفق التنبؤ"
-                className="order-4 grid w-full grid-cols-2 rounded-btn border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-1 text-sm font-extrabold xl:hidden"
-              >
-                <button
-                  type="button"
-                  aria-pressed={activeHorizon === "early"}
-                  onClick={() => setActiveHorizon("early")}
-                  className={`min-h-[44px] rounded-[10px] px-3 transition ${
-                    activeHorizon === "early" ? "bg-navy-900 text-white shadow" : "text-[var(--text-secondary)]"
-                  }`}
-                >
-                  التنبؤ المبكر
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={activeHorizon === "late"}
-                  onClick={() => setActiveHorizon("late")}
-                  className={`min-h-[44px] rounded-[10px] px-3 transition ${
-                    activeHorizon === "late" ? "bg-navy-900 text-white shadow" : "text-[var(--text-secondary)]"
-                  }`}
-                >
-                  التنبؤ المتأخر
-                </button>
-              </div>
             </div>
           </header>
 
           {/* Main Workspace */}
-          <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-shell flex-1 px-4 pb-28 pt-7 sm:px-6 sm:py-9 md:pb-9 lg:px-10">
+          <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1180px] flex-1 px-4 pb-28 pt-5 sm:px-6 sm:py-7 md:pb-9 lg:px-8">
             <Suspense
               fallback={
                 <div className="editorial-card flex items-center justify-center p-12 text-base font-bold text-[var(--text-secondary)]">
@@ -1117,11 +1078,6 @@ export default function App() {
               {activeTab === "audit" && user.role === "admin" && <AuditLogPage />}
 
               {activeTab === "users" && user.role === "admin" && <AdminUsersPage />}
-
-              {activeTab === "automation" &&
-                (user.role === "admin" || user.role === "counselor") && (
-                  <AutomationPage />
-                )}
 
               {activeTab === "notifications" && (
                 <NotificationsPage

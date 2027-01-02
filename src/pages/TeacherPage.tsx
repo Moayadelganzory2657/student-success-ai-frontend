@@ -10,7 +10,6 @@ import {
   Users,
 } from "lucide-react";
 import {
-  ExecutiveTiles,
   StatusPill,
   StudentTable,
   planStatus,
@@ -93,7 +92,8 @@ export function TeacherPage({
               فصلي{effectiveClass ? `: ${classLabelAr(effectiveClass)}` : ""}
             </h2>
             <p className="mt-1 text-sm text-slate-200">
-              الطلاب الأعلى خطورة أولًا، وخطط التحسين المستحقة، وإجراءات سريعة.
+              {mine.length} طالبًا · {highRisk.length} بخطورة عالية · {plansDue.length} خطة مستحقة ·
+              متوسط الخطورة {avgRisk.toFixed(1)}%
             </p>
             {!isAdminView && !className?.trim() && (
               <p className="mt-2 rounded-btn bg-amber-400/20 px-3 py-2 text-xs font-bold text-amber-100 ring-1 ring-amber-300/40">
@@ -122,33 +122,6 @@ export function TeacherPage({
         </div>
       </div>
 
-      <ExecutiveTiles
-        tiles={[
-          { value: String(mine.length), label: "طلاب الفصل", tone: "blue" },
-          { value: String(highRisk.length), label: "خطورة عالية — تدخل عاجل", tone: "cream" },
-          { value: String(plansDue.length), label: "خطط مستحقة / تحتاج مراجعة", tone: "lavender" },
-          { value: `${avgRisk.toFixed(1)}%`, label: "متوسط خطورة الفصل", tone: "mint" },
-        ]}
-      />
-
-      <section className="editorial-card p-5">
-        <h3 className="mb-3 text-base font-extrabold text-navy-900">إجراءات سريعة</h3>
-        <div className="flex flex-wrap gap-2">
-          {quickActions.map((action) => {
-            const Icon = action.icon;
-            return (
-              <button
-                key={action.tab}
-                type="button"
-                onClick={() => onNavigateTab(action.tab)}
-                className="inline-flex items-center gap-2 rounded-btn border border-[#e5eaf1] bg-white px-4 py-2.5 text-sm font-extrabold text-navy-900 hover:border-teal-600 hover:text-teal-700"
-              >
-                <Icon className="h-4 w-4 text-teal-600" /> {action.label}
-              </button>
-            );
-          })}
-        </div>
-      </section>
 
       <section>
         <h3 className="mb-1 flex items-center gap-2 text-base font-extrabold text-navy-900">
@@ -167,7 +140,12 @@ export function TeacherPage({
         )}
       </section>
 
-      <section className="editorial-card p-5">
+      <details className="editorial-card p-5">
+        <summary className="cursor-pointer text-base font-extrabold text-navy-900">
+          خطط التحسين المستحقة ({plansDue.length}) وإجراءات سريعة
+        </summary>
+        <div className="mt-5 space-y-6">
+      <section>
         <h3 className="mb-1 flex items-center gap-2 text-base font-extrabold text-navy-900">
           <CalendarClock className="h-5 w-5 text-ai-500" /> خطط التحسين المستحقة ({plansDue.length})
         </h3>
@@ -217,6 +195,26 @@ export function TeacherPage({
           </ul>
         )}
       </section>
+        <section>
+          <h3 className="mb-3 text-base font-extrabold text-navy-900">إجراءات سريعة</h3>
+          <div className="flex flex-wrap gap-2">
+            {quickActions.map((action) => {
+              const Icon = action.icon;
+              return (
+                <button
+                  key={action.tab}
+                  type="button"
+                  onClick={() => onNavigateTab(action.tab)}
+                  className="inline-flex items-center gap-2 rounded-btn border border-[#e5eaf1] bg-white px-4 py-2.5 text-sm font-extrabold text-navy-900 hover:border-teal-600 hover:text-teal-700"
+                >
+                  <Icon className="h-4 w-4 text-teal-600" /> {action.label}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+        </div>
+      </details>
     </div>
   );
 }

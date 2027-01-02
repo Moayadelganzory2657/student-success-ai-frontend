@@ -7,7 +7,7 @@ import {
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { APIClientError, apiClient, downloadTextFile } from "../api/client";
-import { ExecutiveTiles, averagePct } from "../components/widgets";
+import { averagePct } from "../components/widgets";
 import { Accordion, SectionHead, StatTile } from "../components/visual";
 import type {
   AIProviderType, AudienceType, CohortStudentItem, HorizonType, LanguageType,
@@ -68,6 +68,7 @@ export function ReportsPage({ activeHorizon, activePrediction, activeRawPayload,
   const [riskFilter, setRiskFilter] = useState<"all" | "High" | "Medium" | "Low">("all");
   const [pdfOnly, setPdfOnly] = useState(false);
   const [openFolder, setOpenFolder] = useState<string | null>(null);
+  const [tab, setTab] = useState<"library" | "generate" | "summary">("library");
 
   useEffect(() => {
     let alive = true;
@@ -166,93 +167,38 @@ export function ReportsPage({ activeHorizon, activePrediction, activeRawPayload,
 
   return (
     <div className="space-y-6" data-tour="reports">
-      {/* Hero */}
-      <section className="editorial-card report-rise overflow-hidden p-5 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-5">
-          <div className="min-w-[240px] flex-1">
-            <SectionHead icon={<FolderOpen />} tone="teal" title="مكتبة التقارير"
-              sub="فولدرات منظمة بالشهر والفصل والطالب — اضغط أي تقرير PDF يفتح من Drive" />
-            <div className="mt-4 flex flex-wrap gap-2">
-              <a href={library?.drive_folder_url || DRIVE_FOLDER} target="_blank" rel="noreferrer"
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-navy-900 px-5 text-sm font-bold text-white transition hover:bg-emerald-900">
-                <FolderOpen className="h-4 w-4" /> فولدر تقارير الطلاب في Drive
-                <ExternalLink className="h-3.5 w-3.5 opacity-70" />
-              </a>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200">
-                <ShieldCheck className="h-3.5 w-3.5" /> يفتح فقط لمن له صلاحية
-              </span>
-            </div>
-          </div>
-          <div className="report-hero-3d relative mx-auto h-28 w-36 shrink-0" aria-hidden>
-            <div className="absolute inset-x-2 bottom-0 h-20 rounded-2xl bg-gradient-to-bl from-teal-500 via-[#2867C7] to-[#102B55] shadow-2xl" />
-            <div className="absolute inset-x-5 bottom-8 h-16 rotate-[-4deg] rounded-xl bg-white/95 shadow-lg dark:bg-slate-100" />
-            <div className="absolute inset-x-8 bottom-12 h-14 rotate-[3deg] rounded-xl bg-[#F3B544] shadow-lg" />
-            <FileText className="absolute bottom-14 left-1/2 h-8 w-8 -translate-x-1/2 text-[#102B55]" />
-          </div>
+      {/* Compact header: one purpose — the report library */}
+      <header className="flex flex-wrap items-center gap-3">
+        <div className="min-w-[220px] flex-1">
+          <h1 className="text-3xl font-extrabold">مكتبة التقارير</h1>
+          <p className="mt-1 text-sm font-semibold text-[var(--text-secondary)]">
+            {libLoading ? "جارٍ التحميل…" : `${summary?.total ?? 0} تقرير شهري · ${summary?.with_pdf ?? 0} PDF · ${summary?.months ?? 0} شهر · ${summary?.students ?? 0} طالب`}
+            {" — "}يفتح فقط لمن له صلاحية.
+          </p>
         </div>
-        <div className="mt-5 grid grid-cols-2 gap-3 xl:grid-cols-4">
-          <StatTile value={libLoading ? "…" : String(summary?.total ?? 0)} label="تقرير شهري" tone="navy" />
-          <StatTile value={libLoading ? "…" : String(summary?.with_pdf ?? 0)} label="ملف PDF في Drive" tone="teal" />
-          <StatTile value={libLoading ? "…" : String(summary?.months ?? 0)} label="شهر" tone="gold" />
-          <StatTile value={libLoading ? "…" : String(summary?.students ?? 0)} label="طالب له تقارير" tone="violet" />
-        </div>
-      </section>
+        <a href={library?.drive_folder_url || DRIVE_FOLDER} target="_blank" rel="noreferrer"
+          className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-navy-900 px-5 text-sm font-bold text-white transition hover:bg-emerald-900">
+          <FolderOpen className="h-4 w-4" /> فولدر التقارير في Drive
+          <ExternalLink className="h-3.5 w-3.5 opacity-70" />
+        </a>
+      </header>
 
-      {/* Executive visual summary */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <section className="editorial-card p-5">
-          <SectionHead icon={<BarChart3 />} tone="navy" title="الملخص التنفيذي للدفعة" />
-          <ExecutiveTiles tiles={[
-            { value: customCohort.length ? `${Math.round(customCohort.reduce((a, s) => a + (averagePct(s) ?? 0), 0) / customCohort.length)}%` : "—", label: "متوسط المعدل العام", tone: "blue" },
-            { value: String(low), label: "خطورة منخفضة", tone: "mint" },
-            { value: String(high), label: "خطورة عالية", tone: "cream" },
-            { value: String(customCohort.length), label: "طالب في الدفعة", tone: "lavender" },
-          ]} />
-          <div className="mt-4 space-y-2" aria-label="توزيع الخطورة">
-            {[
-              { label: "عالية", n: high, cls: "bg-rose-500" },
-              { label: "متوسطة", n: med, cls: "bg-amber-500" },
-              { label: "منخفضة", n: low, cls: "bg-emerald-500" },
-            ].map((r) => (
-              <div key={r.label} className="flex items-center gap-3 text-xs font-bold">
-                <span className="w-14 shrink-0">{r.label}</span>
-                <div className="h-3 flex-1 overflow-hidden rounded-full bg-[var(--surface-elevated)]">
-                  <div className={`h-full rounded-full ${r.cls} transition-all duration-700`} style={{ width: `${(r.n / total) * 100}%` }} />
-                </div>
-                <span className="w-16 shrink-0 text-[var(--text-secondary)]">{r.n} · {Math.round((r.n / total) * 100)}%</span>
-              </div>
-            ))}
-          </div>
-        </section>
-        <section className="editorial-card p-5">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <SectionHead icon={<ClipboardCheck />} tone="amber" title="جودة البيانات" />
-            <button type="button" disabled={qualityLoading}
-              onClick={async () => {
-                setQualityLoading(true);
-                try { setQuality(await apiClient.dataQuality(activeHorizon)); }
-                catch { setQuality(null); } finally { setQualityLoading(false); }
-              }}
-              className="min-h-[44px] rounded-btn border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-4 text-xs font-bold hover:border-teal-600 disabled:opacity-60">
-              {qualityLoading ? "جارٍ الفحص…" : "فحص السجلات"}
-            </button>
-          </div>
-          {quality ? (
-            <>
-              <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-                <StatTile value={String(quality.counts.missing_fields)} label="حقول مفقودة" tone="amber" />
-                <StatTile value={String(quality.counts.duplicates)} label="تكرار" tone="violet" />
-                <StatTile value={String(quality.counts.conflicts)} label="تعارض" tone="rose" />
-                <StatTile value={String(quality.counts.invalid_values)} label="قيم غير صالحة" tone="navy" />
-              </div>
-              <p className="mt-3 text-sm font-semibold leading-relaxed text-[var(--text-secondary)]">{quality.summary_ar}</p>
-            </>
-          ) : (
-            <p className="text-sm font-semibold leading-relaxed text-[var(--text-secondary)]">مفقود ومكرر ومتعارض — يُفحص قبل التحليل.</p>
-          )}
-        </section>
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="أقسام التقارير">
+        {([
+          { id: "library", label: "فولدرات التقارير" },
+          { id: "generate", label: "توليد تقرير جديد" },
+          { id: "summary", label: "ملخص الدفعة وجودة البيانات" },
+        ] as const).map((t) => (
+          <button key={t.id} type="button" role="tab" aria-selected={tab === t.id}
+            onClick={() => setTab(t.id)}
+            className={`min-h-[48px] rounded-xl px-5 text-sm font-extrabold transition ${tab === t.id ? "bg-navy-900 text-white" : "border border-[var(--border-hairline)] bg-[var(--surface-card)] hover:border-teal-600"}`}>
+            {t.label}
+          </button>
+        ))}
       </div>
 
+      {tab === "library" && (
+        <div className="space-y-6">
       {/* Folders */}
       <section className="editorial-card p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -372,9 +318,14 @@ export function ReportsPage({ activeHorizon, activePrediction, activeRawPayload,
         </div>
       </section>
 
+        </div>
+      )}
+
+      {tab === "generate" && (
+        <div className="space-y-6">
       {/* Generate studio — collapsed, secondary */}
       <section className="editorial-card p-5 sm:p-6">
-        <Accordion icon={<Sparkles />} tone="violet" title="توليد تقرير جديد">
+        <SectionHead icon={<Sparkles />} tone="violet" title="توليد تقرير جديد" />
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <div>
               <label className={LABEL}>الجمهور</label>
@@ -458,7 +409,6 @@ export function ReportsPage({ activeHorizon, activePrediction, activeRawPayload,
               <Lock className="h-4 w-4 shrink-0" aria-hidden /> قراءة فقط — التوليد للإدارة والمعلمين.
             </p>
           )}
-        </Accordion>
       </section>
 
       {/* Generated report — visual head, text collapsed */}
@@ -515,6 +465,67 @@ export function ReportsPage({ activeHorizon, activePrediction, activeRawPayload,
           </div>
         </section>
       )}
+        </div>
+      )}
+
+      {tab === "summary" && (
+        <div className="space-y-6">
+      {/* Executive visual summary */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <section className="editorial-card p-5">
+          <SectionHead icon={<BarChart3 />} tone="navy" title="الملخص التنفيذي للدفعة" />
+          <p className="text-sm font-bold text-[var(--text-secondary)]">
+            {customCohort.length} طالب في الدفعة · متوسط المعدل العام{" "}
+            <span className="ltr-num font-extrabold text-[var(--text-primary)]">{customCohort.length ? `${Math.round(customCohort.reduce((a, s) => a + (averagePct(s) ?? 0), 0) / customCohort.length)}%` : "—"}</span>
+          </p>
+          <div className="mt-4 space-y-2" aria-label="توزيع الخطورة">
+            {[
+              { label: "عالية", n: high, cls: "bg-rose-500" },
+              { label: "متوسطة", n: med, cls: "bg-amber-500" },
+              { label: "منخفضة", n: low, cls: "bg-emerald-500" },
+            ].map((r) => (
+              <div key={r.label} className="flex items-center gap-3 text-xs font-bold">
+                <span className="w-14 shrink-0">{r.label}</span>
+                <div className="h-3 flex-1 overflow-hidden rounded-full bg-[var(--surface-elevated)]">
+                  <div className={`h-full rounded-full ${r.cls} transition-all duration-700`} style={{ width: `${(r.n / total) * 100}%` }} />
+                </div>
+                <span className="w-16 shrink-0 text-[var(--text-secondary)]">{r.n} · {Math.round((r.n / total) * 100)}%</span>
+              </div>
+            ))}
+          </div>
+        </section>
+        <section className="editorial-card p-5">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <SectionHead icon={<ClipboardCheck />} tone="amber" title="جودة البيانات" />
+            <button type="button" disabled={qualityLoading}
+              onClick={async () => {
+                setQualityLoading(true);
+                try { setQuality(await apiClient.dataQuality(activeHorizon)); }
+                catch { setQuality(null); } finally { setQualityLoading(false); }
+              }}
+              className="min-h-[44px] rounded-btn border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-4 text-xs font-bold hover:border-teal-600 disabled:opacity-60">
+              {qualityLoading ? "جارٍ الفحص…" : "فحص السجلات"}
+            </button>
+          </div>
+          {quality ? (
+            <>
+              <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+                <StatTile value={String(quality.counts.missing_fields)} label="حقول مفقودة" tone="amber" />
+                <StatTile value={String(quality.counts.duplicates)} label="تكرار" tone="violet" />
+                <StatTile value={String(quality.counts.conflicts)} label="تعارض" tone="rose" />
+                <StatTile value={String(quality.counts.invalid_values)} label="قيم غير صالحة" tone="navy" />
+              </div>
+              <p className="mt-3 text-sm font-semibold leading-relaxed text-[var(--text-secondary)]">{quality.summary_ar}</p>
+            </>
+          ) : (
+            <p className="text-sm font-semibold leading-relaxed text-[var(--text-secondary)]">مفقود ومكرر ومتعارض — يُفحص قبل التحليل.</p>
+          )}
+        </section>
+      </div>
+
+        </div>
+      )}
+
     </div>
   );
 }

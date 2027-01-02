@@ -1,27 +1,46 @@
 import { useRef } from "react";
 import {
   BadgeCheck,
+  Building2,
   CalendarDays,
   Cloud,
   Database,
+  EyeOff,
   FileArchive,
+  Fingerprint,
   FolderDown,
   Gauge,
+  GitBranch,
+  HandHeart,
   HardDriveDownload,
   History,
   KanbanSquare,
   KeyRound,
+  Layers,
+  Lock,
   Mail,
   MonitorSmartphone,
   Network,
   Printer,
   Rocket,
+  School,
+  ScrollText,
   Server,
   ShieldCheck,
   Sparkles,
+  Table2,
+  TrendingUp,
+  UserCheck,
   Users,
 } from "lucide-react";
-import { BRAND } from "../lib/brand";
+import {
+  Accordion,
+  CheckRow,
+  IconCard,
+  SectionHead,
+  Timeline,
+  type Tone,
+} from "../components/visual";
 
 /**
  * «معمارية النظام» — architecture statement with a layered, animated
@@ -32,29 +51,6 @@ import { BRAND } from "../lib/brand";
  * disabled under prefers-reduced-motion and in print. No live data;
  * safe for any staff role.
  */
-
-function Section({
-  icon: Icon,
-  title,
-  children,
-}: {
-  icon: typeof Network;
-  title: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="editorial-card print-card p-5 sm:p-6">
-      <h3 className="mb-3 flex items-center gap-2 font-display text-lg font-extrabold text-navy-900">
-        <span className="flex h-9 w-9 items-center justify-center rounded-btn bg-teal-50 text-teal-700">
-          <Icon className="h-5 w-5" aria-hidden />
-        </span>
-        {title}
-        <span className="h-1.5 w-8 rounded-full bg-gold-400" aria-hidden />
-      </h3>
-      <div className="space-y-2.5 text-sm leading-relaxed text-[#475569]">{children}</div>
-    </section>
-  );
-}
 
 /* Scoped diagram styles: 3D depth, glow, animated data flow.
    Reduced-motion and print flatten everything to a static diagram. */
@@ -298,7 +294,7 @@ function ArchitectureDiagram() {
             badge="الواجهة الأساسية"
             icon={MonitorSmartphone}
             title="الواجهة — Lovable"
-            subtitle="تطبيق React عربي RTL قابل للتثبيت (PWA) — النشر الأساسي الذي يفتحه المستخدمون"
+            subtitle="React عربي RTL ‏(PWA) — النشر الأساسي"
             className="arch-glow border-teal-500/60 bg-gradient-to-bl from-white to-teal-50 dark:from-slate-800 dark:to-teal-950"
           >
             <Chip icon={ShieldCheck} label="إدارة المستخدمين والصلاحيات" float />
@@ -346,7 +342,7 @@ function ArchitectureDiagram() {
               badge="التقارير والبريد"
               icon={FolderDown}
               title="Google Drive + البريد"
-              subtitle="تقارير PDF الشهرية تُحفظ في Drive وتُشارك بالاسم لا برابط عام"
+              subtitle="تقارير PDF في Drive تُشارك بالاسم، لا برابط عام"
               className="border-[#2867C7]/40 bg-[#eef4fb]/95 shadow-[0_16px_36px_-16px_rgba(40,103,199,.55)] dark:bg-slate-800/95"
             >
               <Chip icon={Mail} label="رموز الدخول من حساب الإدارة" float />
@@ -365,282 +361,150 @@ function ArchitectureDiagram() {
         </div>
       </div>
       <figcaption className="mt-2 text-center text-[13px] font-semibold leading-relaxed text-[#64748b]">
-        الواجهة الأساسية على Lovable، وCloudflare Pages نسخة احتياطية فقط.
-        كل طلب يمر بخادم Railway، وGemini لا يستقبل أسماء أو صور طلاب أبدًا.
+        Lovable أساسية وCloudflare احتياطية فقط؛ كل طلب عبر Railway، وGemini بلا أسماء أو صور.
       </figcaption>
     </figure>
   );
 }
 
-const SECURITY_LAYERS: { title: string; body: string }[] = [
+const SECURITY_LAYERS: { icon: typeof KeyRound; tone: Tone; title: string; body: string }[] = [
   {
+    icon: Fingerprint, tone: "teal",
     title: "المصادقة برمز لمرة واحدة",
-    body: "الدخول برمز يُرسل من حساب الإدارة mjgegvdj@gmail.com إلى البريد المسجل في ورقة «جهات_الاتصال»، ثم جلسة موقعة قصيرة العمر. لا كلمات مرور مخزنة، ولا دخول لغير المسجلين في جهات الاتصال.",
+    body: "رمز لمرة واحدة من حساب الإدارة mjgegvdj@gmail.com إلى بريد مسجل في «جهات_الاتصال»، ثم جلسة موقعة قصيرة؛ لا كلمات مرور.",
   },
   {
+    icon: UserCheck, tone: "navy",
     title: "صلاحيات حسب الدور على الخادم (RBAC)",
-    body: "الإدارة والمعلم والمرشد وولي الأمر أدوار مفروضة في الخادم لا في الواجهة فقط، وتُدار من صفحة «إدارة المستخدمين والصلاحيات» (للإدارة فقط) حيث يُشتق النطاق من الدور: إدارة ومرشد = الكل، معلم = فصل واحد، ولي أمر = ابنه وحده. التصدير البحثي والنشر للإدارة فقط.",
+    body: "أدوار مفروضة على الخادم وتُدار من «إدارة المستخدمين والصلاحيات» (إدارة فقط): إدارة ومرشد = الكل، معلم = فصل واحد، ولي أمر = ابنه فقط؛ التصدير والنشر للإدارة فقط.",
   },
   {
+    icon: BadgeCheck, tone: "mint",
     title: "تحقق مزدوج من الدرجات قبل الحفظ",
-    body: "إدخال درجات المواد يمر بتحقق مزدوج من القيم قبل الحفظ، فلا تصل درجة خاطئة إلى النماذج أو التقارير بصمت.",
+    body: "الدرجة تُتحقق منها مزدوجًا قبل الحفظ، فلا تصل قيمة خاطئة إلى النماذج أو التقارير.",
   },
   {
+    icon: EyeOff, tone: "violet",
     title: "معرّفات مجهولة مفتاحًا للطالب",
-    body: "المعرّف STU-XXXX هو مفتاح الربط في النماذج والتقارير والتصدير؛ الاسم والفصل والصورة للعرض داخل النظام فقط، والتصدير البحثي مجهول الهوية افتراضيًا.",
+    body: "STU-XXXX مفتاح الربط في النماذج والتقارير والتصدير؛ الاسم والصورة للعرض داخل النظام فقط، والتصدير البحثي مجهول افتراضيًا.",
   },
   {
+    icon: Sparkles, tone: "violet",
     title: "عزل الذكاء الاصطناعي التوليدي",
-    body: "إلى Gemini تذهب إحصاءات ومعرّفات مجهولة فقط لتوليد نصوص التقارير — لا أسماء ولا صور ولا بيانات تعريف. وعند تعذره يعمل قالب احتياطي محلي.",
+    body: "Gemini يستقبل إحصاءات ومعرّفات مجهولة فقط — لا أسماء ولا صور — وعند تعذره يعمل قالب محلي.",
   },
   {
+    icon: Lock, tone: "gold",
     title: "مفاتيح وأسرار على الخادم فقط",
-    body: "مفاتيح Gemini وربط جداول البيانات ورمز المزامنة متغيرات بيئة على Railway، لا تظهر في الواجهة ولا في التقارير ولا في سجل التدقيق.",
+    body: "المفاتيح ورمز المزامنة متغيرات بيئة على Railway فقط؛ لا تظهر في الواجهة أو التقارير أو سجل التدقيق.",
   },
   {
+    icon: ScrollText, tone: "navy",
     title: "سجل تدقيق وتحقق عام آمن",
-    body: "الإجراءات الحساسة (تصدير، دورة شهرية، تغييرات صلاحيات) تُسجَّل في سجل التدقيق وتُراجع من صفحته. والتحقق من التقرير برمز QR يؤكد الأصالة ورقم التقرير فقط، دون أي بيانات طالب.",
+    body: "التصدير والدورة الشهرية وتغييرات الصلاحيات في سجل التدقيق؛ تحقق QR يؤكد أصالة التقرير ورقمه فقط، بلا بيانات طالب.",
   },
   {
+    icon: HandHeart, tone: "rose",
     title: "الإنسان في الحلقة",
-    body: "مؤشر الخطورة مساند للقرار التربوي لا بديل عنه؛ الاعتماد النهائي للمرشد والأخصائي، وفق نظام حماية البيانات الشخصية.",
+    body: "مؤشر الخطورة مساند فقط؛ الاعتماد النهائي للمرشد والأخصائي، وفق نظام حماية البيانات الشخصية.",
   },
 ];
 
-const FREE_TIER_ROWS: { service: string; role: string; limit: string }[] = [
-  {
-    service: "Lovable",
-    role: "استضافة الواجهة الأساسية (النشر الذي يفتحه المستخدمون)",
-    limit: "حدود النشر والنطاق ورصيد التحرير حسب خطة الحساب وتتغير بقرار المزود؛ الكود محفوظ في Git فلا يُحتجز النظام لدى مزود واحد.",
-  },
-  {
-    service: "Cloudflare Pages",
-    role: "نسخة احتياطية فقط من الواجهة (ليست النشر الأساسي)",
-    limit: "الباقة المجانية سخية للمواقع الثابتة: طلبات وعرض نطاق واسعان، وحدّ عملي على عدد عمليات النشر شهريًا (نحو 500).",
-  },
-  {
-    service: "Railway (Free/Trial)",
-    role: "تشغيل خادم FastAPI والنماذج",
-    limit: "رصيد وموارد محدودة (ذاكرة/معالج/شبكة)؛ قد يتوقف أو يُقيَّد عند نفاد الرصيد، والدورة الشهرية الكبيرة تُقسَّم دفعات.",
-  },
-  {
-    service: "Google Apps Script + MailApp",
-    role: "المزامنة مع الجداول وإرسال رموز الدخول وبريد التقارير من حساب الإدارة",
-    limit: "حصص يومية للتنفيذ والبريد: MailApp نحو 100 رسالة/يوم لحساب Gmail عادي ونحو 1,500 لحساب Workspace — حدّ فعلي لحجم الدفعة الشهرية.",
-  },
-  {
-    service: "Google Sheets / Drive",
-    role: "قاعدة البيانات العملية وملفات PDF",
-    limit: "حدود خلايا وطلبات API ومساحة تخزين الحساب؛ مناسبة لمدرسة واحدة ودفعات بمئات الطلاب، لا لعشرات الآلاف.",
-  },
-  {
-    service: "Gemini (الباقة المجانية)",
-    role: "نصوص التقارير والملخصات",
-    limit: "حدود معدل طلبات بالدقيقة/اليوم تختلف حسب النموذج وتتغير؛ عند بلوغها يعمل القالب الاحتياطي دون توقف النظام.",
-  },
+const FREE_TIER_ROWS: { icon: typeof Cloud; tone: Tone; service: string; role: string; limit: string }[] = [
+  { icon: MonitorSmartphone, tone: "teal", service: "Lovable", role: "الواجهة الأساسية",
+    limit: "حدود النشر والرصيد حسب خطة الحساب؛ الكود في Git." },
+  { icon: Cloud, tone: "amber", service: "Cloudflare Pages", role: "نسخة احتياطية فقط",
+    limit: "نحو 500 عملية نشر شهريًا في الباقة المجانية." },
+  { icon: Server, tone: "navy", service: "Railway (Free/Trial)", role: "خادم FastAPI والنماذج",
+    limit: "رصيد وموارد محدودة؛ قد يُقيَّد عند نفاد الرصيد، والدورة الكبيرة دفعات." },
+  { icon: Mail, tone: "gold", service: "Google Apps Script + MailApp", role: "مزامنة الجداول وبريد الرموز والتقارير",
+    limit: "MailApp نحو 100 رسالة/يوم (Gmail) و1,500 (Workspace)." },
+  { icon: Table2, tone: "mint", service: "Google Sheets / Drive", role: "البيانات وملفات PDF",
+    limit: "مناسبة لمدرسة واحدة بمئات الطلاب، لا لعشرات الآلاف." },
+  { icon: Sparkles, tone: "violet", service: "Gemini (الباقة المجانية)", role: "نصوص التقارير",
+    limit: "حدود معدل بالدقيقة/اليوم؛ عند بلوغها يعمل القالب المحلي." },
 ];
 
-const ROADMAP: { phase: string; body: string }[] = [
-  {
-    phase: "المرحلة الحالية — مدرسة واحدة",
-    body: "واجهة Lovable أساسية ونسخة Cloudflare احتياطية، جداول بيانات مصدرًا للبيانات، خادم واحد، دورة شهرية مقسمة دفعات. كافية لدفعة بمئات الطلاب مع مراقبة الحصص.",
-  },
-  {
-    phase: "نمو داخل المدرسة",
-    body: "ترقية Railway لباقة مدفوعة صغيرة (ذاكرة ونسخ متعددة)، حساب Workspace لرفع حصة البريد، وجدولة الدورة الشهرية خارج أوقات الذروة.",
-  },
-  {
-    phase: "عدة مدارس",
-    body: "قاعدة بيانات حقيقية (PostgreSQL) بدل الجداول، عزل بيانات كل مدرسة (multi-tenancy)، طابور مهام للتقارير، ومراقبة أخطاء وأداء مركزية.",
-  },
-  {
-    phase: "نضج النموذج",
-    body: "إعادة تدريب دورية على بيانات محلية موثقة، مراقبة انحراف مستمرة، واختبارات A/B للعتبات قبل أي تغيير إنتاجي.",
-  },
+const ROADMAP: { icon: typeof School; tone: Tone; phase: string; body: string }[] = [
+  { icon: School, tone: "teal", phase: "المرحلة الحالية — مدرسة واحدة",
+    body: "Lovable أساسية وCloudflare احتياطية، جداول بيانات، خادم واحد، دورة شهرية دفعات — لمئات الطلاب." },
+  { icon: TrendingUp, tone: "navy", phase: "نمو داخل المدرسة",
+    body: "Railway مدفوع صغير، Workspace لرفع حصة البريد، جدولة خارج الذروة." },
+  { icon: Building2, tone: "gold", phase: "عدة مدارس",
+    body: "PostgreSQL بدل الجداول، عزل كل مدرسة، طابور تقارير، مراقبة مركزية." },
+  { icon: Gauge, tone: "violet", phase: "نضج النموذج",
+    body: "إعادة تدريب دورية، مراقبة انحراف، اختبار A/B للعتبات قبل الإنتاج." },
+];
+
+const BACKUP_ROWS: { icon: typeof Database; tone: Tone; title: string; text: string }[] = [
+  { icon: HardDriveDownload, tone: "teal", title: "البيانات",
+    text: "سجل إصدارات Google، وتصدير دوري (xlsx/csv) إلى Drive منفصل." },
+  { icon: Users, tone: "navy", title: "جهات الاتصال والصلاحيات",
+    text: "ورقة «جهات_الاتصال» مصدر الأدوار والربط؛ الاستعادة تبدأ منها." },
+  { icon: GitBranch, tone: "gold", title: "الكود والنماذج",
+    text: "في Git (Lovable أساسية وCloudflare احتياطية)؛ إعادة النشر تستعيد النظام." },
+  { icon: KeyRound, tone: "rose", title: "الأسرار",
+    text: "أسماؤها في وثائق التشغيل وقيمها في مدير كلمات مرور الإدارة فقط." },
+  { icon: History, tone: "violet", title: "تمرين استعادة",
+    text: "كل فصل دراسي في بيئة تجريبية قبل اعتماد النسخة." },
 ];
 
 export function ArchitecturePage() {
   return (
     <div className="space-y-5">
-      <section className="editorial-card overflow-hidden">
-        <div className="bg-navy-900 px-5 py-5 text-white sm:px-6">
+      <section className="editorial-card p-5 sm:p-6">
+        <div className="flex flex-wrap items-center gap-3">
           <h2 className="flex items-center gap-2 font-display text-2xl font-extrabold">
-            <Network className="h-6 w-6 text-gold-400" aria-hidden /> معمارية النظام
+            <Network className="h-6 w-6 text-teal-600" aria-hidden /> معمارية النظام
           </h2>
-          <p className="mt-1 max-w-3xl text-sm leading-relaxed text-navy-100">
-            كيف بُني {BRAND.name} ({BRAND.tagline}): واجهة أساسية على Lovable
-            (وCloudflare نسخة احتياطية فقط)، خادم FastAPI على Railway، وبيانات
-            في Google Sheet عبر Apps Script — مع طبقات الأمان، حدود الباقات
-            المجانية بصراحة، وخارطة التوسع والنسخ الاحتياطي. صُممت الصفحة
-            لتُطبع وتُرفق بأي عرض أو تقرير رسمي.
-          </p>
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="no-print mt-3 inline-flex items-center gap-1.5 rounded-btn bg-gold-400 px-4 py-2 text-xs font-extrabold text-navy-900 hover:brightness-105"
-          >
+          <button type="button" onClick={() => window.print()}
+            className="no-print ms-auto inline-flex items-center gap-1.5 rounded-btn border border-[var(--border-hairline)] px-4 py-2 text-xs font-extrabold hover:border-teal-600 hover:text-teal-700">
             <Printer className="h-4 w-4" aria-hidden /> طباعة بيان المعمارية
           </button>
         </div>
+        <p className="mt-1 text-sm font-semibold text-[var(--text-secondary)]">
+          واجهة Lovable الأساسية (Cloudflare احتياطية فقط)، خادم FastAPI على Railway، وبيانات
+          Google Sheet عبر Apps Script · 4 أدوار · أفقا خطورة · {SECURITY_LAYERS.length} طبقات أمان
+        </p>
       </section>
 
-      <Section icon={Network} title="مخطط المكونات">
+      <section className="editorial-card print-card p-5 sm:p-6">
+        <SectionHead icon={<Layers />} title="مخطط المكونات" sub="Lovable أساسية — Cloudflare احتياطية فقط" tone="teal" />
         <ArchitectureDiagram />
-        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <li className="flex gap-2">
-            <MonitorSmartphone className="mt-0.5 h-4 w-4 shrink-0 text-teal-600" aria-hidden />
-            <span>
-              <strong className="text-navy-900">الواجهة الأساسية — Lovable:</strong>{" "}
-              تطبيق React عربي RTL يعمل كتطبيق قابل للتثبيت (PWA)، ويضم إدارة
-              المستخدمين والصلاحيات، تقويم المتابعات، لوحة كانبان للتدخلات،
-              إدخال الدرجات بتحقق مزدوج، وسجل التدقيق. نسخة Cloudflare Pages
-              احتياطية فقط، ليست النشر الأساسي.
-            </span>
-          </li>
-          <li className="flex gap-2">
-            <Server className="mt-0.5 h-4 w-4 shrink-0 text-teal-600" aria-hidden />
-            <span>
-              <strong className="text-navy-900">الخادم:</strong> FastAPI على Railway
-              يحمل نماذج الخطورة (أفقان: مبكر ومتأخر)، ويفرض المصادقة والأدوار
-              (RBAC)، ويولّد التقارير والتصديرات ويسجّل التدقيق.
-            </span>
-          </li>
-          <li className="flex gap-2">
-            <Database className="mt-0.5 h-4 w-4 shrink-0 text-teal-600" aria-hidden />
-            <span>
-              <strong className="text-navy-900">البيانات:</strong> Google Sheet عبر
-              Apps Script مصدرًا عمليًا يحرره فريق المدرسة، وورقة «جهات_الاتصال»
-              مصدر الأدوار وربط ولي الأمر بابنه، وDrive لحفظ تقارير PDF
-              ومشاركتها بالاسم.
-            </span>
-          </li>
-          <li className="flex gap-2">
-            <Mail className="mt-0.5 h-4 w-4 shrink-0 text-teal-600" aria-hidden />
-            <span>
-              <strong className="text-navy-900">البريد:</strong> رموز الدخول
-              والتقارير تُرسل من حساب الإدارة{" "}
-              <span dir="ltr" className="font-bold">mjgegvdj@gmail.com</span> عبر
-              Apps Script، فلا يصل رمز إلا لبريد مسجل في جهات الاتصال.
-            </span>
-          </li>
-          <li className="flex gap-2">
-            <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-teal-600" aria-hidden />
-            <span>
-              <strong className="text-navy-900">التوليد:</strong> Gemini يكتب نصوص
-              التقارير من إحصاءات مجهولة فقط، مع قالب احتياطي محلي عند تعذره أو
-              بلوغ حصته.
-            </span>
-          </li>
-          <li className="flex gap-2">
-            <Cloud className="mt-0.5 h-4 w-4 shrink-0 text-teal-600" aria-hidden />
-            <span>
-              <strong className="text-navy-900">الاحتياطي:</strong> نسخة الواجهة
-              على Cloudflare Pages جاهزة كبديل عند تعذر النشر الأساسي، والكود في
-              Git فلا يُحتجز النظام لدى مزود واحد.
-            </span>
-          </li>
-        </ul>
-      </Section>
+      </section>
 
-      <Section icon={ShieldCheck} title="طبقات الأمان والخصوصية">
-        <ul className="space-y-3">
+      <section className="space-y-3 [&_.grid]:print:grid-rows-[1fr]" aria-label="تفاصيل المعمارية">
+      <Accordion icon={<ShieldCheck />} tone="mint" title="طبقات الأمان والخصوصية">
+        <div className="grid gap-3 lg:grid-cols-2">
           {SECURITY_LAYERS.map((layer) => (
-            <li key={layer.title} className="flex gap-2.5">
-              <KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-teal-600" aria-hidden />
-              <span>
-                <strong className="text-navy-900">{layer.title}:</strong> {layer.body}
-              </span>
-            </li>
+            <Accordion key={layer.title} icon={<layer.icon />} title={layer.title} tone={layer.tone}>
+              <p>{layer.body}</p>
+            </Accordion>
           ))}
-        </ul>
-      </Section>
-
-      <Section icon={Gauge} title="حدود الباقات المجانية (تقريبية)">
-        <p>
-          النظام يعمل اليوم بلا تكلفة استضافة تقريبًا، لكن لكل خدمة سقفًا. الأرقام
-          التالية <strong className="text-navy-900">تقريبية وتتغير بقرار المزود</strong> —
-          تحقق من صفحة حدود كل مزود قبل أي التزام أو توسع.
-        </p>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[620px] text-sm">
-            <thead>
-              <tr className="text-right text-[13px] font-bold text-[#64748b]">
-                <th className="pb-2 font-bold">الخدمة</th>
-                <th className="pb-2 font-bold">دورها في سند</th>
-                <th className="pb-2 font-bold">الحد العملي التقريبي</th>
-              </tr>
-            </thead>
-            <tbody>
-              {FREE_TIER_ROWS.map((row) => (
-                <tr key={row.service} className="border-t border-[#e5eaf1] align-top">
-                  <td className="py-2.5 font-extrabold text-navy-900">{row.service}</td>
-                  <td className="py-2.5">{row.role}</td>
-                  <td className="py-2.5">{row.limit}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
         </div>
-      </Section>
+      </Accordion>
 
-      <Section icon={Rocket} title="خارطة التوسع">
-        <ol className="space-y-3">
-          {ROADMAP.map((item, i) => (
-            <li key={item.phase} className="flex gap-3">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-navy-900 text-xs font-extrabold text-gold-400 ltr-num">
-                {i + 1}
-              </span>
-              <span>
-                <strong className="text-navy-900">{item.phase}:</strong> {item.body}
-              </span>
-            </li>
+      <Accordion icon={<Gauge />} tone="amber" title="حدود الباقات المجانية (تقريبية — تحقق قبل التوسع)">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {FREE_TIER_ROWS.map((row, i) => (
+            <IconCard key={row.service} icon={<row.icon />} title={row.service}
+              text={`${row.role} — ${row.limit}`} tone={row.tone} delay={i * 70} />
           ))}
-        </ol>
-      </Section>
+        </div>
+      </Accordion>
 
-      <Section icon={FileArchive} title="النسخ الاحتياطي والاستعادة">
-        <ul className="space-y-2.5">
-          <li className="flex gap-2.5">
-            <HardDriveDownload className="mt-0.5 h-4 w-4 shrink-0 text-teal-600" aria-hidden />
-            <span>
-              <strong className="text-navy-900">البيانات:</strong> جدول البيانات
-              يحتفظ بسجل إصدارات Google، ويُصدَّر دوريًا (نسخة xlsx/csv) إلى Drive
-              منفصل؛ التصدير البحثي المجهول من الإعدادات نسخة تحليلية إضافية.
-            </span>
-          </li>
-          <li className="flex gap-2.5">
-            <Users className="mt-0.5 h-4 w-4 shrink-0 text-teal-600" aria-hidden />
-            <span>
-              <strong className="text-navy-900">جهات الاتصال والصلاحيات:</strong>{" "}
-              ورقة «جهات_الاتصال» هي مصدر الأدوار والربط بولي الأمر؛ أي استعادة
-              تبدأ منها ثم مزامنة الصلاحيات من النظام.
-            </span>
-          </li>
-          <li className="flex gap-2.5">
-            <Server className="mt-0.5 h-4 w-4 shrink-0 text-teal-600" aria-hidden />
-            <span>
-              <strong className="text-navy-900">الكود والنماذج:</strong> الواجهة
-              (أساسية على Lovable ونسخة احتياطية على Cloudflare Pages) والخادم
-              وملفات النماذج في مستودعات Git؛ إعادة النشر من المستودع تستعيد
-              النظام كاملًا على أي حساب استضافة جديد.
-            </span>
-          </li>
-          <li className="flex gap-2.5">
-            <KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-teal-600" aria-hidden />
-            <span>
-              <strong className="text-navy-900">الأسرار:</strong> قائمة متغيرات
-              البيئة (مفاتيح Gemini، رمز المزامنة، إعدادات البريد) موثقة بأسمائها
-              فقط في وثائق التشغيل، وقيمها في مدير كلمات مرور الإدارة — لا في الكود
-              ولا في النسخ الاحتياطية.
-            </span>
-          </li>
-          <li>
-            <strong className="text-navy-900">تمرين استعادة:</strong> مرة كل فصل
-            دراسي، تُستعاد نسخة الجدول في بيئة تجريبية ويُتحقق من تسجيل الدخول
-            ودورة شهرية صغيرة قبل اعتماد النسخة.
-          </li>
-        </ul>
-      </Section>
+      <Accordion icon={<Rocket />} tone="navy" title="خارطة التوسع — من مدرسة واحدة إلى عدة مدارس">
+          <Timeline steps={ROADMAP.map((r) => ({ icon: <r.icon />, title: r.phase, text: r.body, tone: r.tone }))} />
+      </Accordion>
+
+      <Accordion icon={<FileArchive />} tone="gold" title="النسخ الاحتياطي والاستعادة">
+          <ul className="space-y-2.5">
+            {BACKUP_ROWS.map((row) => (
+              <CheckRow key={row.title} icon={<row.icon />} title={row.title} text={row.text} tone={row.tone} />
+            ))}
+          </ul>
+      </Accordion>
+      </section>
     </div>
   );
 }

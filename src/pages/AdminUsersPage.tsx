@@ -10,7 +10,6 @@ import {
   CheckCircle2,
   RefreshCw,
   Search,
-  ShieldCheck,
   Trash2,
   UserPlus,
   Users,
@@ -24,6 +23,7 @@ import {
   QualityLoading,
   errorTextAr,
 } from "../components/QualitySections";
+import { Accordion } from "../components/visual";
 import { classLabelAr } from "../lib/arabic";
 import type { AdminUser, AdminUserScope, UserRole } from "../types/api";
 
@@ -304,20 +304,14 @@ export function AdminUsersPage() {
   return (
     <div className="space-y-5">
       <section className="editorial-card overflow-hidden">
-        <div className="bg-navy-900 px-5 py-5 text-white sm:px-6">
+        <div className="px-5 pt-5 sm:px-6">
           <h2 className="flex items-center gap-2 font-display text-2xl font-extrabold">
-            <Users className="h-6 w-6 text-gold-400" aria-hidden /> إدارة المستخدمين
-            والصلاحيات
+            <Users className="h-6 w-6 text-teal-600" aria-hidden /> إدارة المستخدمين والصلاحيات
           </h2>
-          <p className="mt-1 max-w-3xl text-sm leading-relaxed text-navy-100">
-            من يستطيع تسجيل الدخول إلى سند، وبأي دور، وعلى أي نطاق: الإدارة والمرشد
-            يريان الكل، والمعلم يرى فصلًا واحدًا، وولي الأمر يرى طالبًا واحدًا.
-            النطاق يتبع الدور تلقائيًا، وهذه الصفحة لإدارة المدرسة فقط.
-          </p>
-          <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-gold-400">
-            <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
-            <span className="ltr-num">{users.length}</span> مستخدمًا ·{" "}
-            <span className="ltr-num">{activeCount}</span> مفعَّلًا · المعروض الآن{" "}
+          <p className="mt-1 text-sm font-semibold text-[var(--text-secondary)]">
+            النطاق يتبع الدور: إدارة ومرشد = الكل، معلم = فصل واحد، ولي أمر = طالب واحد ·{" "}
+            <span className="ltr-num">{users.length}</span> مستخدمًا،{" "}
+            <span className="ltr-num">{activeCount}</span> مفعَّلًا، المعروض{" "}
             <span className="ltr-num">{visible.length}</span>
           </p>
         </div>
@@ -402,13 +396,10 @@ export function AdminUsersPage() {
         </div>
       )}
 
-      <section className="editorial-card p-5 sm:p-6" aria-label="إضافة مستخدم جديد">
-        <h3 className="flex items-center gap-2 text-base font-extrabold text-[var(--text-primary)]">
-          <UserPlus className="h-5 w-5 text-teal-600" aria-hidden /> إضافة مستخدم جديد
-        </h3>
+      <Accordion icon={<UserPlus />} tone="teal" title="إضافة مستخدم جديد">
         <form
           onSubmit={(e) => void handleCreate(e)}
-          className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
+          className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
         >
           <label className={labelClass}>
             الاسم
@@ -488,11 +479,10 @@ export function AdminUsersPage() {
             </button>
           </div>
         </form>
-        <p className="mt-3 text-[13px] font-semibold leading-relaxed text-[var(--text-secondary)]">
-          يسجّل المستخدم الجديد الدخول ببريده الإلكتروني ورمز تحقق يصله عليه؛ لا توجد
-          كلمة مرور تُنشأ هنا.
+        <p className="text-[13px] font-semibold leading-relaxed text-[var(--text-secondary)]">
+          الدخول بالبريد ورمز تحقق؛ لا كلمة مرور هنا.
         </p>
-      </section>
+      </Accordion>
 
       <section className="editorial-card p-5" aria-label="قائمة المستخدمين">
         {loading ? (
@@ -511,15 +501,13 @@ export function AdminUsersPage() {
           />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[920px] text-sm">
+            <table className="w-full min-w-[760px] text-sm">
               <thead>
                 <tr className="text-right text-[13px] font-bold text-[var(--text-secondary)]">
                   <th className="pb-2 font-bold">الاسم</th>
                   <th className="pb-2 font-bold">البريد الإلكتروني</th>
                   <th className="pb-2 font-bold">الدور</th>
                   <th className="pb-2 font-bold">النطاق</th>
-                  <th className="pb-2 font-bold">الفصل</th>
-                  <th className="pb-2 font-bold">الطالب</th>
                   <th className="pb-2 font-bold">الحالة</th>
                   <th className="pb-2 font-bold">إجراءات</th>
                 </tr>
@@ -573,21 +561,10 @@ export function AdminUsersPage() {
                           <span className="rounded-full bg-navy-50 px-2.5 py-0.5 text-[13px] font-extrabold text-navy-800 ring-1 ring-navy-100">
                             {SCOPE_LABELS[user.scope]}
                           </span>
-                        </td>
-                        <td className="py-2.5 font-semibold text-[var(--text-secondary)]">
-                          {user.class_name ? (
-                            <span dir="auto">{classLabelAr(user.class_name)}</span>
-                          ) : (
-                            "—"
-                          )}
-                        </td>
-                        <td className="py-2.5 font-semibold text-[var(--text-secondary)]">
-                          {user.student_id ? (
-                            <span dir="ltr" className="ltr-num">
-                              {user.student_id}
+                          {(user.class_name || user.student_id) && (
+                            <span dir="auto" className="mt-1 block text-[13px] font-semibold text-[var(--text-secondary)]">
+                              {user.class_name ? classLabelAr(user.class_name) : user.student_id}
                             </span>
-                          ) : (
-                            "—"
                           )}
                         </td>
                         <td className="py-2.5">
@@ -645,7 +622,7 @@ export function AdminUsersPage() {
                       </tr>
                       {pending && (
                         <tr className="border-t border-[var(--border-hairline)] bg-[var(--surface-elevated)]">
-                          <td colSpan={8} className="px-3 py-3">
+                          <td colSpan={6} className="px-3 py-3">
                             <div className="flex flex-wrap items-end gap-3">
                               <p className="w-full text-sm font-bold text-[var(--text-primary)]">
                                 دور «{roleLabel(pending.role)}» نطاقه{" "}

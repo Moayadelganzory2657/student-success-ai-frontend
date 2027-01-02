@@ -12,10 +12,10 @@ import {
   Sparkles,
   UserCog,
   Users,
-  Workflow,
 } from "lucide-react";
 import { apiClient } from "../api/client";
 import { Bar3DChart, TiltScene } from "../components/Charts3D";
+import { Accordion } from "../components/visual";
 import { classLabelAr, isRiskLevel, roleLabelAr } from "../lib/arabic";
 import { localDateKey } from "../lib/tasks";
 import type {
@@ -27,7 +27,7 @@ import type {
 
 export type MyProfileNavTab =
   | "dashboard" | "students" | "kanban" | "calendar" | "ai" | "reports"
-  | "plan" | "settings" | "users" | "automation" | "profile" | "myprofile";
+  | "plan" | "settings" | "users" | "notifications" | "profile" | "myprofile";
 
 interface MyProfilePageProps {
   user: AuthUser;
@@ -125,12 +125,12 @@ export function MyProfilePage({
             ? [{ tab: "users" as const, icon: UserCog, title: "إدارة المستخدمين والصلاحيات", note: "الأدوار ونطاق الوصول" }]
             : []),
           ...(user.role === "admin" || user.role === "counselor"
-            ? [{ tab: "automation" as const, icon: Workflow, title: "الأتمتة والاعتمادات", note: "خطوط التشغيل وطلبات الاعتماد" }]
+            ? [{ tab: "notifications" as const, icon: BellRing, title: "الإشعارات والاعتمادات", note: "النظام الذكي يعمل تلقائيًا — طلبات الاعتماد داخل الإشعارات" }]
             : []),
         ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Animated 3D profile header */}
       <section aria-label="ملفي الشخصي" className="relative overflow-hidden rounded-[28px] bg-gradient-to-l from-navy-950 via-navy-900 to-teal-700 p-6 text-white shadow-lift sm:p-8">
         <div aria-hidden className="anim-aurora pointer-events-none absolute -left-20 -top-24 h-64 w-64 rounded-full bg-teal-500/25 blur-[80px]" />
@@ -212,52 +212,7 @@ export function MyProfilePage({
         </div>
       </section>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* My cohort risk (3D) */}
-        <section aria-label="توزيع خطورة طلابي" className="editorial-card p-5">
-          <h3 className="font-display text-xl font-extrabold">
-            {isParent ? "حالة ابني" : "توزيع خطورة طلابي"} — رسم ثلاثي الأبعاد
-          </h3>
-          {cohortStudents.length > 0 ? (
-            <Bar3DChart
-              ariaLabel="توزيع خطورة الطلاب في نطاقي"
-              height={210}
-              items={[
-                { label: "خطورة مرتفعة", value: high.length, color: "#e11d48" },
-                { label: "خطورة متوسطة", value: medium.length, color: "#f3b544" },
-                { label: "مسار مستقر", value: low.length, color: "#18a6a0" },
-              ]}
-            />
-          ) : (
-            <p className="py-10 text-center font-semibold text-[var(--text-secondary)]">
-              {isParent
-                ? "ملف ابنك لم يُحمّل بعد — إن استمر ذلك تواصل مع إدارة المدرسة لربط بريدك بملفه."
-                : "لا طلاب في نطاقك بعد — ستظهر بياناتهم هنا فور مزامنتها."}
-            </p>
-          )}
-          {topStudents.length > 0 && (
-            <ul className="mt-2 divide-y divide-[var(--border-hairline)]">
-              {topStudents.map((s) => (
-                <li key={`${s.student_id}-${s.subject}`}>
-                  <button type="button" onClick={() => onOpenProfile(s)}
-                    className="flex min-h-[52px] w-full items-center justify-between gap-3 py-2 text-start">
-                    <span className="font-extrabold">
-                      {(s.raw_payload?.["الاسم"] as string | undefined) || s.student_id}
-                      <span className="ltr-num ms-2 text-sm font-bold text-[var(--text-secondary)]">{s.student_id}</span>
-                    </span>
-                    <span className={`rounded-full px-3 py-1 text-sm font-extrabold ${isRiskLevel(s.risk_level, "High") ? "bg-[var(--tint-red-bg)] text-[var(--tint-red-text)]" : isRiskLevel(s.risk_level, "Medium") ? "bg-[var(--tint-gold-bg)] text-[var(--tint-gold-text)]" : "bg-[var(--tint-teal-bg)] text-[var(--tint-teal-text)]"}`}>
-                      {Math.round(s.risk_probability * 100)}%
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        {/* My upcoming tasks + account/settings */}
-        <div className="space-y-6">
-          <section aria-label="مهامي القريبة" className="editorial-card p-5">
+      <section aria-label="مهامي القريبة" className="editorial-card p-5">
             <div className="flex items-center justify-between gap-3">
               <h3 className="font-display text-xl font-extrabold">مهامي القريبة</h3>
               {!isParent && (
@@ -297,43 +252,70 @@ export function MyProfilePage({
             )}
           </section>
 
-          <section aria-label="بيانات الحساب والإعدادات" className="editorial-card p-5">
-            <h3 className="font-display text-xl font-extrabold">بيانات الحساب والإعدادات</h3>
-            <dl className="mt-4 grid grid-cols-1 gap-3 text-base sm:grid-cols-2">
-              {([
-                ["الاسم", displayName],
-                ["الدور", roleLabelAr(user.role)],
-                ["البريد", user.email || "—"],
-                ["النطاق", SCOPE_AR[user.role]],
-                ["الفصل", user.class_name ? classLabelAr(user.class_name) : "—"],
-                ["الطالب المرتبط", user.student_id || "—"],
-              ] as [string, string][]).map(([k, v]) => (
-                <div key={k} className="rounded-2xl bg-[var(--surface-elevated)] px-4 py-3">
-                  <dt className="text-[13px] font-extrabold text-[var(--text-secondary)]">{k}</dt>
-                  <dd className="mt-0.5 break-words font-extrabold" dir={k === "البريد" ? "ltr" : undefined}>{v}</dd>
-                </div>
-              ))}
-            </dl>
-            {settingsLinks.length > 0 && (
-              <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                {settingsLinks.map((s) => (
-                  <button key={s.tab} type="button" onClick={() => onNavigateTab(s.tab)}
-                    className="flex min-h-[64px] items-center gap-3 rounded-2xl border border-[var(--border-hairline)] px-4 py-3 text-start transition hover:border-teal-500">
-                    <s.icon className="h-6 w-6 shrink-0 text-teal-700 dark:text-teal-200" aria-hidden />
-                    <span className="min-w-0">
-                      <span className="block font-extrabold">{s.title}</span>
-                      <span className="block text-[13px] font-bold text-[var(--text-secondary)]">{s.note}</span>
+      {/* Secondary detail, collapsed: risk distribution + account/settings */}
+      <div className="space-y-3">
+        <Accordion
+          icon={<Users />}
+          tone="rose"
+          title={isParent ? "حالة ابني وأعلى الأولويات" : "توزيع خطورة طلابي وأعلى الأولويات"}
+        >
+          {cohortStudents.length > 0 ? (
+            <Bar3DChart
+              ariaLabel="توزيع خطورة الطلاب في نطاقي"
+              height={210}
+              items={[
+                { label: "خطورة مرتفعة", value: high.length, color: "#e11d48" },
+                { label: "خطورة متوسطة", value: medium.length, color: "#f3b544" },
+                { label: "مسار مستقر", value: low.length, color: "#18a6a0" },
+              ]}
+            />
+          ) : (
+            <p className="py-10 text-center font-semibold text-[var(--text-secondary)]">
+              {isParent
+                ? "ملف ابنك لم يُحمّل بعد — إن استمر ذلك تواصل مع إدارة المدرسة لربط بريدك بملفه."
+                : "لا طلاب في نطاقك بعد — ستظهر بياناتهم هنا فور مزامنتها."}
+            </p>
+          )}
+          {topStudents.length > 0 && (
+            <ul className="mt-2 divide-y divide-[var(--border-hairline)]">
+              {topStudents.map((s) => (
+                <li key={`${s.student_id}-${s.subject}`}>
+                  <button type="button" onClick={() => onOpenProfile(s)}
+                    className="flex min-h-[52px] w-full items-center justify-between gap-3 py-2 text-start">
+                    <span className="font-extrabold">
+                      {(s.raw_payload?.["الاسم"] as string | undefined) || s.student_id}
+                      <span className="ltr-num ms-2 text-sm font-bold text-[var(--text-secondary)]">{s.student_id}</span>
+                    </span>
+                    <span className={`rounded-full px-3 py-1 text-sm font-extrabold ${isRiskLevel(s.risk_level, "High") ? "bg-[var(--tint-red-bg)] text-[var(--tint-red-text)]" : isRiskLevel(s.risk_level, "Medium") ? "bg-[var(--tint-gold-bg)] text-[var(--tint-gold-text)]" : "bg-[var(--tint-teal-bg)] text-[var(--tint-teal-text)]"}`}>
+                      {Math.round(s.risk_probability * 100)}%
                     </span>
                   </button>
-                ))}
-              </div>
-            )}
-            <p className="mt-4 text-sm font-semibold leading-relaxed text-[var(--text-secondary)]">
-              بيانات مرجعية لإثبات المفهوم فقط — القرار بيد المرشد، وفق نظام حماية البيانات الشخصية.
-            </p>
-          </section>
-        </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Accordion>
       </div>
+
+      {settingsLinks.length > 0 && (
+        <Accordion icon={<Settings />} tone="navy" title="الإعدادات والصلاحيات">
+          <div className="grid gap-3 sm:grid-cols-2">
+            {settingsLinks.map((link) => (
+              <button key={link.tab} type="button" onClick={() => onNavigateTab(link.tab)}
+                className="flex min-h-[64px] items-center gap-3 rounded-2xl border border-[var(--border-hairline)] px-4 py-3 text-start transition hover:border-teal-500">
+                <link.icon className="h-6 w-6 shrink-0 text-teal-700 dark:text-teal-200" aria-hidden />
+                <span className="min-w-0">
+                  <span className="block font-extrabold">{link.title}</span>
+                  <span className="block text-[13px] font-bold text-[var(--text-secondary)]">{link.note}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+          <p className="text-sm font-semibold leading-relaxed text-[var(--text-secondary)]">
+            بيانات مرجعية لإثبات المفهوم فقط — القرار بيد المرشد، وفق نظام حماية البيانات الشخصية.
+          </p>
+        </Accordion>
+      )}
     </div>
   );
 }

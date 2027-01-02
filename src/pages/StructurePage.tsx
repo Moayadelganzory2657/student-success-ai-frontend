@@ -12,6 +12,7 @@ import {
   Users,
 } from "lucide-react";
 import { Counter, Reveal, useParallaxScene } from "../components/motion";
+import { Accordion } from "../components/visual";
 import { studentName } from "../components/widgets";
 import { classLabelAr, isRiskLevel } from "../lib/arabic";
 import {
@@ -112,7 +113,7 @@ export function StructurePage({
           )}
         </div>
 
-        <dl className="mt-4 grid grid-cols-3 gap-2 text-center">
+        <dl className="mt-4 grid grid-cols-2 gap-2 text-center">
           <div className="rounded-xl bg-[var(--surface-elevated)] px-2 py-2.5">
             <dd className="font-display text-xl font-extrabold ltr-num">{cls.studentCount}</dd>
             <dt className="text-[13px] font-bold text-[var(--text-secondary)]">طالب</dt>
@@ -122,10 +123,6 @@ export function StructurePage({
               {cls.highRiskCount}
             </dd>
             <dt className="text-[13px] font-bold text-[var(--text-secondary)]">خطورة عالية</dt>
-          </div>
-          <div className="rounded-xl bg-[var(--surface-elevated)] px-2 py-2.5">
-            <dd className="font-display text-xl font-extrabold ltr-num">{cls.teacherNames.length}</dd>
-            <dt className="text-[13px] font-bold text-[var(--text-secondary)]">معلم مرتبط</dt>
           </div>
         </dl>
 
@@ -258,7 +255,7 @@ export function StructurePage({
   );
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
       {/* Hero */}
       <Reveal>
         <section
@@ -279,8 +276,7 @@ export function StructurePage({
             <div className="min-w-0 flex-1">
               <h2 className="font-display text-2xl font-extrabold sm:text-3xl">هيكل المدرسة</h2>
               <p className="mt-1 max-w-2xl text-base font-semibold leading-relaxed text-white/80">
-                الصفوف والفصول والمعلمون والمشرفون في مكان واحد، وكل بطاقة مرتبطة
-                بطلابها — افتح أي فصل لترى طلابه مرتّبين بالخطورة وادخل ملف أي طالب بنقرة.
+                افتح أي فصل لترى طلابه مرتّبين بالخطورة، وادخل ملف أي طالب بنقرة.
               </p>
               <p className="mt-2 text-sm font-bold text-teal-100/90" role="status" aria-live="polite">
                 {loading
@@ -299,13 +295,11 @@ export function StructurePage({
               تحديث
             </button>
           </div>
-          <dl className="relative mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          <dl className="relative mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
               { label: "صف", value: structure.grades.length },
               { label: "فصل", value: structure.classes.length },
               { label: "طالب", value: structure.totalStudents },
-              { label: "معلم", value: structure.teachers.length },
-              { label: "مشرف", value: structure.supervisors.length },
               { label: "خطورة عالية", value: highTotal },
             ].map((stat) => (
               <div key={stat.label} className="rounded-2xl bg-white/8 px-4 py-3 ring-1 ring-white/15 backdrop-blur-sm">
@@ -316,27 +310,17 @@ export function StructurePage({
               </div>
             ))}
           </dl>
-        </section>
-      </Reveal>
-
-      {/* Search */}
-      <Reveal delay={60}>
-        <div className="editorial-card flex flex-wrap items-center gap-3 p-4">
-          <div className="relative min-w-0 flex-1 sm:max-w-md">
+          <div className="relative mt-5 min-w-0 sm:max-w-md">
             <Search className="pointer-events-none absolute right-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="ابحث عن صف أو فصل أو معلم أو مشرف…"
               aria-label="بحث في هيكل المدرسة"
-              className="h-12 w-full rounded-btn border border-[var(--border-hairline)] bg-[var(--surface-card)] pl-3 pr-11 text-base outline-none transition focus:border-teal-600"
+              className="h-12 w-full rounded-btn border border-white/25 bg-white/95 pl-3 pr-11 text-base text-navy-900 outline-none transition focus:border-teal-400"
             />
           </div>
-          <p className="text-sm font-bold text-[var(--text-secondary)]">
-            {grades.length} صف · {grades.reduce((s, g) => s + g.classes.length, 0)} فصل ·{" "}
-            {teachers.length} معلم · {supervisors.length} مشرف
-          </p>
-        </div>
+        </section>
       </Reveal>
 
       {/* Grades -> classes */}
@@ -383,44 +367,44 @@ export function StructurePage({
             ))}
       </section>
 
-      {/* Teachers */}
-      <section aria-label="المعلمون" className="space-y-4">
-        <h3 className="flex items-center gap-2.5 font-display text-xl font-extrabold">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-teal-700 ring-1 ring-teal-100">
-            <GraduationCap className="h-5 w-5" aria-hidden />
-          </span>
-          المعلمون
-        </h3>
-        {teachers.length === 0 ? (
-          emptyBox(
-            "لا معلمون مرتبطون بعد",
-            "عند ربط المعلمين بالفصول في بيانات الطلاب أو من الخادم ستظهر بطاقاتهم هنا مع فصولهم وطلابهم."
-          )
-        ) : (
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {teachers.map((p, i) => renderPerson(p, i))}
-          </div>
-        )}
-      </section>
-
-      {/* Supervisors */}
-      <section aria-label="المشرفون" className="space-y-4">
-        <h3 className="flex items-center gap-2.5 font-display text-xl font-extrabold">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-200">
-            <ShieldCheck className="h-5 w-5" aria-hidden />
-          </span>
-          المشرفون والمرشدون
-        </h3>
-        {supervisors.length === 0 ? (
-          emptyBox(
-            "لا مشرفون مرتبطون بعد",
-            "عند ربط المشرفين أو المرشدين بالفصول في بيانات الطلاب أو من الخادم ستظهر بطاقاتهم هنا مع نطاق متابعتهم."
-          )
-        ) : (
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {supervisors.map((p, i) => renderPerson(p, i))}
-          </div>
-        )}
+      {/* Teachers + supervisors: secondary, collapsed */}
+      <section aria-label="المعلمون والمشرفون" className="space-y-3">
+        <Accordion
+          key={`teachers-${q ? "q" : ""}`}
+          icon={<GraduationCap />}
+          tone="teal"
+          title={`المعلمون (${teachers.length})`}
+          defaultOpen={Boolean(q)}
+        >
+          {teachers.length === 0 ? (
+            emptyBox(
+              "لا معلمون مرتبطون بعد",
+              "عند ربط المعلمين بالفصول في بيانات الطلاب أو من الخادم ستظهر بطاقاتهم هنا مع فصولهم وطلابهم."
+            )
+          ) : (
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {teachers.map((person, i) => renderPerson(person, i))}
+            </div>
+          )}
+        </Accordion>
+        <Accordion
+          key={`supervisors-${q ? "q" : ""}`}
+          icon={<ShieldCheck />}
+          tone="navy"
+          title={`المشرفون والمرشدون (${supervisors.length})`}
+          defaultOpen={Boolean(q)}
+        >
+          {supervisors.length === 0 ? (
+            emptyBox(
+              "لا مشرفون مرتبطون بعد",
+              "عند ربط المشرفين أو المرشدين بالفصول في بيانات الطلاب أو من الخادم ستظهر بطاقاتهم هنا مع نطاق متابعتهم."
+            )
+          ) : (
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {supervisors.map((person, i) => renderPerson(person, i))}
+            </div>
+          )}
+        </Accordion>
       </section>
     </div>
   );

@@ -1,4 +1,5 @@
-﻿import {
+﻿import { useState } from "react";
+import {
   BookOpen,
   BrainCircuit,
   CalendarDays,
@@ -68,6 +69,7 @@ export function ImprovementPlanPage({
   activePlan,
   onNavigateEntry,
 }: ImprovementPlanPageProps) {
+  const [tab, setTab] = useState<"plan" | "measure" | "method">("plan");
   if (!activePlan) {
     return (
       <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center shadow-sm">
@@ -110,6 +112,10 @@ export function ImprovementPlanPage({
             <p className="mt-2 text-sm leading-relaxed text-slate-700">
               {activePlan.executive_summary_ar}
             </p>
+            <p className="mt-2 flex items-start gap-1.5 text-xs font-semibold text-amber-800">
+              <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+              {activePlan.human_in_the_loop_notice_ar}
+            </p>
           </div>
 
           <div className="no-print flex flex-wrap gap-2">
@@ -138,43 +144,21 @@ export function ImprovementPlanPage({
         </div>
       </div>
 
-      {/* Local Drivers if present */}
-      {activePrediction && activePrediction.top_drivers.length > 0 && (
-        <DriverAttributionBars drivers={activePrediction.top_drivers} />
-      )}
-
-      {/* 4-Stage Learning Agentic AI Workflow */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div className="mb-4 flex items-center gap-2">
-          <BrainCircuit className="h-5 w-5 text-emerald-800" />
-          <h3 className="text-base font-extrabold text-zinc-900">
-            سير عمل الذكاء الاصطناعي الوكيلي التعلّمي (المنهج المعتمد)
-          </h3>
-        </div>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
-          {activePlan.agentic_ai_workflow.map((stage, idx) => (
-            <div
-              key={stage.stage_id}
-              className="rounded-xl border border-emerald-100 bg-gradient-to-b from-teal-50/60 to-white p-4"
-            >
-              <div className="flex items-center justify-between">
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-zinc-900 text-xs font-extrabold text-white ltr-num">
-                  {idx + 1}
-                </span>
-                <span className="text-[13px] font-semibold text-emerald-800">
-                  {stageLabelAr(stage.stage_key)}
-                </span>
-              </div>
-              <h4 className="mt-2 text-sm font-bold text-zinc-950">{stage.title_ar}</h4>
-              <p className="mt-1.5 text-xs leading-relaxed text-slate-700">{stage.summary_ar}</p>
-              <p className="mt-2 text-[13px] font-semibold text-slate-500">
-                المرجع: {stage.course_reference}
-              </p>
-            </div>
-          ))}
-        </div>
+      {/* One panel at a time; all panels print */}
+      <div className="no-print flex flex-wrap gap-2" role="tablist" aria-label="أقسام الخطة">
+        {([
+          { id: "plan", label: "الإجراءات والجدول" },
+          { id: "measure", label: "المؤشرات والتدخلات" },
+          { id: "method", label: "المنهج والمراجع" },
+        ] as const).map((t) => (
+          <button key={t.id} type="button" role="tab" aria-selected={tab === t.id}
+            onClick={() => setTab(t.id)}
+            className={`min-h-[48px] rounded-xl px-5 text-sm font-extrabold transition ${tab === t.id ? "bg-zinc-900 text-white" : "border border-slate-300 bg-white text-slate-700 hover:border-emerald-700"}`}>
+            {t.label}
+          </button>
+        ))}
       </div>
-
+      <div className={tab === "plan" ? "space-y-6" : "hidden space-y-6 print:block"}>
       {/* Immediate 48h Actions */}
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <div className="mb-4 flex items-center gap-2">
@@ -242,6 +226,13 @@ export function ImprovementPlanPage({
           </table>
         </div>
       </div>
+
+      </div>
+      <div className={tab === "measure" ? "space-y-6" : "hidden space-y-6 print:block"}>
+      {/* Local Drivers if present */}
+      {activePrediction && activePrediction.top_drivers.length > 0 && (
+        <DriverAttributionBars drivers={activePrediction.top_drivers} />
+      )}
 
       {/* Measurable KPIs & Grounded Interventions */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -312,6 +303,40 @@ export function ImprovementPlanPage({
         </div>
       </div>
 
+      </div>
+      <div className={tab === "method" ? "space-y-6" : "hidden space-y-6 print:block"}>
+      {/* 4-Stage Learning Agentic AI Workflow */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="mb-4 flex items-center gap-2">
+          <BrainCircuit className="h-5 w-5 text-emerald-800" />
+          <h3 className="text-base font-extrabold text-zinc-900">
+            سير عمل الذكاء الاصطناعي الوكيلي التعلّمي (المنهج المعتمد)
+          </h3>
+        </div>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+          {activePlan.agentic_ai_workflow.map((stage, idx) => (
+            <div
+              key={stage.stage_id}
+              className="rounded-xl border border-emerald-100 bg-gradient-to-b from-teal-50/60 to-white p-4"
+            >
+              <div className="flex items-center justify-between">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-zinc-900 text-xs font-extrabold text-white ltr-num">
+                  {idx + 1}
+                </span>
+                <span className="text-[13px] font-semibold text-emerald-800">
+                  {stageLabelAr(stage.stage_key)}
+                </span>
+              </div>
+              <h4 className="mt-2 text-sm font-bold text-zinc-950">{stage.title_ar}</h4>
+              <p className="mt-1.5 text-xs leading-relaxed text-slate-700">{stage.summary_ar}</p>
+              <p className="mt-2 text-[13px] font-semibold text-slate-500">
+                المرجع: {stage.course_reference}
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
+
       {/* Citations & HITL */}
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <div className="mb-3 flex items-center gap-2">
@@ -338,6 +363,7 @@ export function ImprovementPlanPage({
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
           <span>{activePlan.human_in_the_loop_notice_ar}</span>
         </div>
+      </div>
       </div>
     </div>
   );

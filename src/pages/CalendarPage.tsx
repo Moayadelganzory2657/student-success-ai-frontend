@@ -18,8 +18,7 @@ export function CalendarPage({ onNavigateTab }: { onNavigateTab?: (tab: "kanban"
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-3xl font-extrabold">تقويم المتابعات</h1>
-          <p className="mt-1 text-[var(--text-secondary)]">مواعيد التدخلات والمتابعات من لوحة كانبان، مرتبة باليوم.</p>
-          {onNavigateTab && <button type="button" onClick={() => onNavigateTab("kanban")} className="mt-2 inline-flex min-h-[44px] items-center rounded-btn bg-[var(--tint-teal-bg)] px-4 text-sm font-extrabold text-[var(--tint-teal-text)]">فتح لوحة كانبان لإدارة المهام</button>}
+          {onNavigateTab && <p className="mt-1 text-sm font-semibold text-[var(--text-secondary)]">اضغط أي مهمة لفتحها في لوحة كانبان.</p>}
         </div>
         <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
           <button type="button" className={btn} onClick={() => setCursor(new Date(year, month - 1, 1))}>الشهر السابق</button>

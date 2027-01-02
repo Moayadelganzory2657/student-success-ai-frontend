@@ -61,16 +61,6 @@ export function AiResultsPage({ activeHorizon, cohortStudents, onOpenProfile, on
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {onNavigateTab && (
-            <button
-              type="button"
-              onClick={() => onNavigateTab("kanban")}
-              className="rounded-btn bg-gradient-to-l from-navy-900 to-teal-600 px-4 py-2.5 text-sm font-extrabold text-white"
-            >
-              <ListChecks className="ml-1 inline h-4 w-4" />
-              حوّل التنبيه إلى مهمة في كانبان
-            </button>
-          )}
           <button
             type="button"
             disabled={loading !== null}
@@ -98,7 +88,24 @@ export function AiResultsPage({ activeHorizon, cohortStudents, onOpenProfile, on
         </div>
       )}
 
-      <ManagementQa />
+      <details className="editorial-card p-5">
+        <summary className="cursor-pointer text-base font-extrabold text-navy-900">
+          اسأل الإدارة وحوّل التنبيه إلى مهمة
+        </summary>
+        <div className="mt-5 space-y-4">
+        {onNavigateTab && (
+          <button
+          type="button"
+          onClick={() => onNavigateTab("kanban")}
+          className="rounded-btn bg-gradient-to-l from-navy-900 to-teal-600 px-4 py-2.5 text-sm font-extrabold text-white"
+          >
+          <ListChecks className="ml-1 inline h-4 w-4" />
+          حوّل التنبيه إلى مهمة في كانبان
+          </button>
+        )}
+          <ManagementQa />
+        </div>
+      </details>
 
       {summary && (
         <>
@@ -125,7 +132,11 @@ export function AiResultsPage({ activeHorizon, cohortStudents, onOpenProfile, on
             </p>
           </section>
 
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <details className="editorial-card p-5">
+            <summary className="cursor-pointer text-base font-extrabold text-navy-900">
+              تفاصيل الملخص: الأدلة والأهداف والإجراءات والمؤشرات
+            </summary>
+            <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-2">
             {(
               [
                 ["الأدلة", summary.structured.evidence],
@@ -136,7 +147,7 @@ export function AiResultsPage({ activeHorizon, cohortStudents, onOpenProfile, on
                 ["بيانات مفقودة", summary.structured.missing_data],
               ] as [string, string[]][]
             ).map(([title, items]) => (
-              <section key={title} className="editorial-card p-5">
+              <section key={title}>
                 <h4 className="mb-3 flex items-center gap-2 text-sm font-extrabold text-navy-900">
                   <ListChecks className="h-4 w-4 text-teal-600" /> {title}
                 </h4>
@@ -153,7 +164,8 @@ export function AiResultsPage({ activeHorizon, cohortStudents, onOpenProfile, on
                 )}
               </section>
             ))}
-          </div>
+            </div>
+          </details>
 
           <section className="editorial-card p-5">
             <h3 className="mb-1 flex items-center gap-2 text-base font-extrabold text-navy-900">

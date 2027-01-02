@@ -20,7 +20,6 @@ import {
   UserPlus,
   UserRoundSearch,
   Users,
-  Workflow,
   X,
 } from "lucide-react";
 import { isRiskLevel, riskLabelAr } from "../lib/arabic";
@@ -31,7 +30,7 @@ import type { CohortStudentItem, UserRole } from "../types/api";
  * «جولة عرض» — جولة تقديمية منطقية خطوة بخطوة تغطي كل أقسام سند:
  * الصفحة الرئيسية ← تسجيل الدخول ← نظرة عامة ← الطلاب ← ملف الطالب ←
  * الإدخال ← التنبيهات المبكرة (ذكاء اصطناعي) ← الإشعارات ← كانبان ←
- * التقويم ← خطط التحسين ← التقارير ← دقة النظام ← الأتمتة ← إدارة
+ * التقويم ← خطط التحسين ← التقارير ← دقة النظام ← إدارة
  * المستخدمين ← هيكل المدرسة ← مكونات النظام ← كيف يعمل النظام.
  * كل خطوة تنتقل فعليًا لقسمها (عدا الرئيسية/الدخول: تُشرح دون تسجيل
  * خروج)، مع نص تعليق قصير للمقدّم بأرقام حقيقية من الدفعة المحمّلة،
@@ -49,7 +48,6 @@ export type TourTab =
   | "plan"
   | "reports"
   | "evaluation"
-  | "automation"
   | "users"
   | "structure"
   | "architecture"
@@ -72,6 +70,8 @@ interface TourStep {
 const STAFF: UserRole[] = ["admin", "teacher", "counselor"];
 
 const STEPS: TourStep[] = [
+  { id: "architecture", titleAr: "مكونات النظام والبنية والأمان", icon: Network, tab: "architecture", roles: STAFF },
+  { id: "methodology", titleAr: "كيف يعمل النظام؟ — المنهجية", icon: BookOpen, tab: "methodology", roles: STAFF },
   { id: "landing", titleAr: "الصفحة الرئيسية", icon: Home },
   { id: "login", titleAr: "تسجيل الدخول والصلاحيات", icon: KeyRound },
   { id: "dashboard", titleAr: "نظرة عامة — مؤشرات الدفعة", icon: LayoutDashboard, tab: "dashboard", roles: STAFF, anchor: '[data-tour="kpis"]' },
@@ -85,11 +85,8 @@ const STEPS: TourStep[] = [
   { id: "plan", titleAr: "خطط التحسين — تدخل 3 أسابيع", icon: ClipboardList, tab: "plan", roles: STAFF, anchor: '[data-tour="plan"]' },
   { id: "reports", titleAr: "التقارير والتحقق برمز QR", icon: FileCheck2, tab: "reports", roles: STAFF, anchor: '[data-tour="reports"]' },
   { id: "evaluation", titleAr: "دقة النظام وتقييم النموذج", icon: Gauge, tab: "evaluation", roles: STAFF, anchor: '[data-tour="evaluation"]' },
-  { id: "automation", titleAr: "الأتمتة — خطوط التشغيل والاعتمادات", icon: Workflow, tab: "automation", roles: ["admin", "counselor"] },
   { id: "users", titleAr: "إدارة المستخدمين والصلاحيات", icon: UserCog, tab: "users", roles: ["admin"] },
   { id: "structure", titleAr: "هيكل المدرسة — صفوف وفصول ومعلمون", icon: Building2, tab: "structure", roles: STAFF },
-  { id: "architecture", titleAr: "مكونات النظام والبنية والأمان", icon: Network, tab: "architecture", roles: STAFF },
-  { id: "methodology", titleAr: "كيف يعمل النظام؟ — المنهجية", icon: BookOpen, tab: "methodology", roles: STAFF },
 ];
 
 function pickStudents(cohort: CohortStudentItem[]) {
@@ -173,6 +170,7 @@ export function PresentationTour({
       onPreparePlan(high);
     }
     cardRef.current?.focus();
+    goTo(0); // start at مكونات النظام
     // Run once on mount; cohort identity is fixed for the tour session.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -244,7 +242,7 @@ export function PresentationTour({
     ai:
       "التنبيهات المبكرة تجيب: من تراجع ولماذا؟ عوامل رفعت أو خفضت خطورة كل طالب بالعربية، قبل أن يتحول التراجع لرسوب.",
     notifications:
-      "مركز الإشعارات يجمع ما يحتاج انتباهك حسب دورك: خطورة عالية وتراجع وبيانات ناقصة وتقارير، مع شارة غير المقروء وتعليم كمقروء.",
+      "مركز الإشعارات يجمع ما يحتاج انتباهك حسب دورك: خطورة عالية وتراجع وبيانات ناقصة وتقارير، مع شارة غير المقروء وتعليم كمقروء. والنظام الذكي ينفّذ مهامه الأساسية تلقائيًا في الخلفية — لا صفحة منفصلة له؛ وما يحتاج قرارًا بشريًا يظهر هنا كطلب اعتماد للإدارة والمرشد.",
     kanban:
       "لوحة كانبان تحوّل التنبيه لعمل: بطاقات تدخل ومتابعة تُسحب بين المراحل حتى الإغلاق، فلا يضيع طالب بين الاجتماعات.",
     calendar:
@@ -255,8 +253,6 @@ export function PresentationTour({
       "تقارير PDF شهرية لولي الأمر والإدارة، برقم تقرير ورمز QR للتحقق من الأصالة دون كشف بيانات الطالب.",
     evaluation:
       "دقة النظام معلنة لا مخفية: اختبار محجوب وتحقق متقاطع وخطوط أساس وعتبة قرار وانحراف وعدالة — بأرقام وحدود صريحة.",
-    automation:
-      "الأتمتة تشغّل خطوط المزامنة والتقارير الشهرية بمواعيد، مع اعتمادات بشرية قبل أي إرسال — الإنسان في الحلقة دائمًا.",
     users:
       "إدارة المستخدمين: إضافة الحسابات وتحديد الدور ونطاق الوصول (الكل/فصل/طالب) وتفعيل أو إيقاف — الخصوصية من التصميم.",
     structure:
@@ -264,9 +260,9 @@ export function PresentationTour({
         ? `هيكل المدرسة: الصفوف والفصول (${counts.classes} فصلًا في الدفعة الحالية) والمعلمون والمشرفون، وكل بطاقة مرتبطة بطلابها وخطورتها.`
         : "هيكل المدرسة: الصفوف والفصول والمعلمون والمشرفون في بطاقات مرتبطة بالطلاب ومتوسط خطورة كل فصل.",
     architecture:
-      "مكونات النظام: واجهة عربية، خادم تنبؤ، جداول بيانات للمزامنة، وتقارير — مع أمان وصلاحيات وسجل نشاط.",
+      "نبدأ بمكونات النظام: واجهة عربية، خادم تنبؤ، جداول بيانات للمزامنة، وتقارير — مع أمان وصلاحيات وسجل نشاط.",
     methodology:
-      "نختم بالمنهجية: كيف يُدرَّب النموذج ويُفسَّر ويُتحقق منه، وحدوده المعلنة — سند أداة إنذار مبكر، والقرار التربوي للإنسان.",
+      "ثم كيف يعمل النظام — المنهجية: كيف يُدرَّب النموذج ويُفسَّر ويُتحقق منه، وحدوده المعلنة — سند أداة إنذار مبكر، والقرار التربوي للإنسان.",
   };
 
   const current = STEPS[step];
@@ -281,7 +277,7 @@ export function PresentationTour({
 
   return (
     <div
-      className="no-print fixed inset-x-0 bottom-0 z-40 flex justify-center px-3 pb-3 sm:px-6 sm:pb-5"
+      className="no-print fixed inset-x-0 bottom-0 z-40 flex justify-center px-2 pb-2 sm:px-4 sm:pb-3"
       role="dialog"
       aria-modal="false"
       aria-label="جولة عرض تقديمي"
@@ -289,9 +285,9 @@ export function PresentationTour({
       <div
         ref={cardRef}
         tabIndex={-1}
-        className="anim-rise scene-3d w-full max-w-3xl overflow-hidden rounded-3xl bg-navy-900/95 p-5 text-white shadow-2xl ring-1 ring-white/15 backdrop-blur outline-none"
+        className="anim-rise scene-3d w-full max-w-xl overflow-hidden rounded-2xl bg-navy-900/95 p-3.5 text-white shadow-2xl ring-1 ring-white/15 backdrop-blur outline-none"
       >
-        <div className="mb-3 flex flex-wrap items-center gap-2">
+        <div className="mb-2 flex flex-wrap items-center gap-1.5">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-gold-400 px-3 py-1 text-[13px] font-extrabold text-navy-900">
             <Presentation className="h-3.5 w-3.5" aria-hidden /> جولة عرض
           </span>
@@ -306,7 +302,7 @@ export function PresentationTour({
               value={step}
               onChange={(e) => goTo(Number(e.target.value))}
               aria-label="القفز إلى خطوة في الجولة"
-              className="min-h-[40px] max-w-[11rem] rounded-btn bg-white/10 px-2.5 py-1.5 text-sm font-extrabold text-white ring-1 ring-white/20 [&>option]:text-navy-900"
+              className="min-h-[32px] max-w-[9rem] rounded-btn bg-white/10 px-2.5 py-1.5 text-sm font-extrabold text-white ring-1 ring-white/20 [&>option]:text-navy-900"
             >
               {STEPS.map((s, i) => (
                 <option key={s.id} value={i}>
@@ -326,7 +322,7 @@ export function PresentationTour({
         </div>
 
         <div
-          className="mb-4 h-1.5 w-full overflow-hidden rounded-full bg-white/15"
+          className="mb-2.5 h-1 w-full overflow-hidden rounded-full bg-white/15"
           role="progressbar"
           aria-valuemin={1}
           aria-valuemax={STEPS.length}
@@ -340,12 +336,12 @@ export function PresentationTour({
         </div>
 
         <div key={current.id} className="anim-rise">
-          <h3 className="flex items-center gap-2.5 font-display text-xl font-extrabold">
+          <h3 className="flex items-center gap-2.5 font-display text-base font-extrabold">
             <span
               aria-hidden
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/12 ring-1 ring-white/20 transition-transform duration-300 [transform:rotateX(10deg)_rotateY(-12deg)]"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/12 ring-1 ring-white/20 transition-transform duration-300 [transform:rotateX(10deg)_rotateY(-12deg)]"
             >
-              <Icon className="h-6 w-6 text-gold-400" />
+              <Icon className="h-4.5 w-4.5 text-gold-400" />
             </span>
             {current.titleAr}
             {restricted && (
@@ -354,7 +350,7 @@ export function PresentationTour({
               </span>
             )}
           </h3>
-          <p className="mt-2.5 text-base leading-relaxed text-navy-50" aria-live="polite">
+          <p className="mt-1.5 text-sm leading-relaxed text-navy-50" aria-live="polite">
             {narration[current.id]}
           </p>
         </div>
@@ -375,12 +371,12 @@ export function PresentationTour({
           </ul>
         )}
 
-        <div className="mt-4 flex flex-wrap items-center gap-2">
+        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             onClick={() => goTo(step - 1)}
             disabled={step === 0}
-            className="inline-flex min-h-[44px] items-center gap-1 rounded-btn bg-white/10 px-4 py-2 text-sm font-extrabold text-white hover:bg-white/20 disabled:opacity-40"
+            className="inline-flex min-h-[36px] items-center gap-1 rounded-btn bg-white/10 px-3 py-1.5 text-sm font-extrabold text-white hover:bg-white/20 disabled:opacity-40"
           >
             <ChevronRight className="h-4 w-4" aria-hidden /> السابق
           </button>
@@ -388,7 +384,7 @@ export function PresentationTour({
             <button
               type="button"
               onClick={() => goTo(step + 1)}
-              className="inline-flex min-h-[44px] items-center gap-1 rounded-btn bg-gradient-to-l from-teal-600 to-teal-500 px-5 py-2 text-sm font-extrabold text-white hover:brightness-110"
+              className="inline-flex min-h-[36px] items-center gap-1 rounded-btn bg-gradient-to-l from-teal-600 to-teal-500 px-4 py-1.5 text-sm font-extrabold text-white hover:brightness-110"
             >
               التالي: {STEPS[step + 1].titleAr.split("—")[0].trim()}
               <ChevronLeft className="h-4 w-4" aria-hidden />
@@ -397,7 +393,7 @@ export function PresentationTour({
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex min-h-[44px] items-center gap-1 rounded-btn bg-gold-400 px-5 py-2 text-sm font-extrabold text-navy-900 hover:brightness-105"
+              className="inline-flex min-h-[36px] items-center gap-1 rounded-btn bg-gold-400 px-4 py-1.5 text-sm font-extrabold text-navy-900 hover:brightness-105"
             >
               إنهاء الجولة — شكرًا لحسن استماعكم
             </button>

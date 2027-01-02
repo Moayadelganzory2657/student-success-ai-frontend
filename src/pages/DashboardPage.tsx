@@ -13,17 +13,11 @@ import {
   Lightbulb,
   RefreshCw,
   ShieldCheck,
-  Sparkles,
-  Users,
 } from "lucide-react";
 import { APIClientError, apiClient } from "../api/client";
 import { Bar3DChart, Donut3D } from "../components/Charts3D";
 import { ClassComparison } from "../components/ClassComparison";
-import {
-  KpiCard,
-  StudentSuccessCenter,
-  StudentTable,
-} from "../components/widgets";
+import { KpiCard, StudentSuccessCenter } from "../components/widgets";
 import type {
   CohortStudentItem,
   DashboardSummary,
@@ -156,20 +150,17 @@ export function DashboardPage({
     .slice()
     .sort((a, b) => b.risk_probability - a.risk_probability);
   const customCohortCount = customCohort.length;
-  const tableStudents = customCohortCount > 0 ? customCohort : sample?.students ?? [];
+  const alertSource = customCohortCount > 0 ? customCohort : sample?.students ?? [];
+  /** Overview shows at most five alerts; the full list lives in the Students tab. */
+  const topAlerts = [...alertSource]
+    .sort((a, b) => b.risk_probability - a.risk_probability)
+    .slice(0, 5) as CohortStudentItem[];
   const cohortHigh = customCohort.filter((s) => isRiskLevel(s.risk_level, "High")).length;
   const cohortMedium = customCohort.filter((s) => isRiskLevel(s.risk_level, "Medium")).length;
   const cohortLow = customCohort.filter((s) => isRiskLevel(s.risk_level, "Low")).length;
   const pct = (n: number) =>
     customCohortCount > 0 ? Math.round((n / customCohortCount) * 100) : 0;
   const plansDonePct = pct(cohortLow);
-  const spotlight = [...tableStudents].sort(
-    (a, b) => b.risk_probability - a.risk_probability
-  )[0] as CohortStudentItem | undefined;
-  const spotlightName =
-    (spotlight?.raw_payload?.["الاسم"] as string | undefined) || spotlight?.student_id;
-  const spotlightClass =
-    (spotlight?.raw_payload?.["الفصل"] as string | undefined) || "";
   const totalShown = summary?.total_students ?? (customCohortCount > 0 ? customCohortCount : kpis?.total_students ?? 0);
   const highShown = summary?.high_risk_count ?? (customCohortCount > 0 ? cohortHigh : kpis?.high_risk_count ?? 0);
   const medShown = summary?.medium_risk_count ?? (customCohortCount > 0 ? cohortMedium : kpis?.medium_risk_count ?? 0);
@@ -258,7 +249,7 @@ export function DashboardPage({
               من يحتاج الدعم الآن؟
             </h2>
             <p className="mt-3 max-w-2xl text-lg leading-[1.8] text-white/85">
-              طلاب قد يتعثرون، مرتبون بالأولوية، مع سبب التنبيه وخطوة تالية واضحة.
+              أعلى خمسة تنبيهات أولًا، ثم ماذا تفعل الآن — وباقي المؤشرات والرسوم مطوية بالأسفل.
             </p>
             <div className="mt-4 flex flex-wrap items-center gap-2" role="status" aria-live="polite">
               <span className={`inline-flex min-h-[38px] items-center gap-2 rounded-full px-4 py-1.5 text-sm font-extrabold ${liveOnline ? "bg-teal-400/20 text-teal-100" : "bg-rose-400/20 text-rose-100"}`}>
@@ -294,10 +285,10 @@ export function DashboardPage({
             )}
             <button
               type="button"
-              onClick={() => onNavigateTab("reports")}
+              onClick={() => onNavigateTab("plan")}
               className="inline-flex min-h-[52px] items-center rounded-btn border border-white/30 bg-white/10 px-6 text-base font-extrabold text-white transition hover:bg-white/20"
             >
-              التقارير
+              خطط التحسين
             </button>
           </div>
         </div>
@@ -318,135 +309,117 @@ export function DashboardPage({
       ) : (
         <>
 
-          {/* Spotlight + Worktop (Stitch/Taste blend, real cohort data) */}
-          {spotlight && (
-            <div className="grid grid-cols-1 gap-6 xl:grid-cols-[8fr_4fr]">
-              <section aria-label="يحتاج انتباهك الآن" className="editorial-card p-5">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <span className="inline-flex items-center gap-2 rounded-full bg-[var(--tint-red-bg)] px-4 py-1.5 text-sm font-extrabold text-[var(--tint-red-text)]">
-                    <AlertTriangle className="h-4 w-4" aria-hidden />
-                    يحتاج انتباهك الآن — أولوية قصوى
+          {/* Top Alerts — compact teaser only (max 5). The full student
+              list intentionally does NOT live in Overview; it is one tap
+              away in the Students tab. Motion is transform/opacity only
+              (.anim-rise + hover lift), disabled under reduced-motion by
+              the global CSS rule and Tailwind's motion-safe variant. */}
+          <section
+            aria-label="أعلى التنبيهات"
+            className="editorial-card anim-rise overflow-hidden p-5 [perspective:900px]"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="flex items-center gap-2 font-display text-2xl font-extrabold">
+                  <span className="grid h-11 w-11 place-items-center rounded-2xl bg-[var(--tint-red-bg)] text-[var(--tint-red-text)] shadow-[0_10px_20px_-8px_rgba(225,29,72,0.55)]">
+                    <BellRing className="h-6 w-6" aria-hidden />
                   </span>
-                  <span className="text-sm font-bold text-[var(--text-secondary)]">
-                    {customCohortCount > 0 ? "من بيانات جداول بيانات جوجل" : "من العينة المرجعية"}
-                  </span>
-                </div>
-                <div className="mt-5 flex flex-wrap items-center justify-between gap-5">
-                  <div className="min-w-0">
-                    <h3 className="font-display text-2xl font-extrabold leading-[1.35]">
-                      {spotlightName}
-                      {spotlightClass ? ` — ${spotlightClass}` : ""}
-                    </h3>
-                    <p className="mt-2 max-w-xl text-base leading-[1.85] text-[var(--text-secondary)]">
-                      مؤشر خطورة{" "}
-                      <strong className="text-[var(--tint-red-text)]">
-                        {Math.round(spotlight.risk_probability * 100)}%
-                      </strong>
-                      {spotlight.top_risk_drivers
-                        ? ` — أبرز العوامل: ${plainText(spotlight.top_risk_drivers)}`
-                        : ""}
-                      {spotlight.suggested_next_step
-                        ? `. الخطوة المقترحة: ${plainText(spotlight.suggested_next_step).split('—')[0].trim()}`
-                        : ""}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => onOpenProfile(spotlight)}
-                    className="btn-primary shrink-0 px-6"
-                  >
-                    فتح ملف الطالب
-                    <ArrowLeft className="h-5 w-5" aria-hidden />
-                  </button>
-                </div>
-                <dl className="mt-6 grid grid-cols-2 gap-4 border-t border-[var(--border-hairline)] pt-5 text-center sm:grid-cols-4">
-                  {[
-                    ["إجمالي الطلاب", totalShown, ""],
-                    ["خطر مرتفع", highShown, "text-[var(--tint-red-text)]"],
-                    ["خطر متوسط", medShown, "text-[var(--tint-gold-text)]"],
-                    ["مسار مستقر", lowShown, "text-[var(--tint-teal-text)]"],
-                  ].map(([label, value, cls]) => (
-                    <div key={label as string}>
-                      <dd className={`font-display text-3xl font-extrabold tabular-nums ${cls}`}>{value}</dd>
-                      <dt className="mt-1 text-sm font-bold text-[var(--text-secondary)]">{label}</dt>
-                    </div>
-                  ))}
-                </dl>
-              </section>
-
-              <section aria-label="أدوات العمل السريع" className="rounded-card bg-gradient-to-b from-navy-900 to-navy-950 p-6 text-white shadow-lift sm:p-7">
-                <h3 className="font-display text-xl font-extrabold">أدوات العمل السريع</h3>
-                <p className="mt-1 text-sm font-bold text-white/75">إجراءات مباشرة وتوصيات مساعدة</p>
-                <div className="mt-5 space-y-3">
-                  {[
-                    { tab: "plan" as const, icon: Sparkles, title: "خطط التحسين", note: "تدخل موجّه على مدى 3 أسابيع", tint: "bg-ai-500/30 text-ai-200" },
-                    { tab: "students" as const, icon: Users, title: "حالات الخطر المرتفع", note: `${highShown} طالبًا بانتظار المتابعة`, tint: "bg-rose-500/25 text-rose-200" },
-                    { tab: "reports" as const, icon: FileText, title: "التقارير", note: "تقارير جاهزة لكل دور", tint: "bg-teal-500/25 text-teal-200" },
-                  ].map((a) => (
-                    <button
-                      key={a.tab}
-                      type="button"
-                      onClick={() => onNavigateTab(a.tab)}
-                      className="flex min-h-[64px] w-full items-center gap-3 rounded-[16px] border border-white/15 bg-white/5 px-4 py-3 text-start transition hover:bg-white/10"
-                    >
-                      <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${a.tint}`}>
-                        <a.icon className="h-6 w-6" aria-hidden />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-base font-extrabold">{a.title}</span>
-                        <span className="block text-[13px] font-bold text-white/70">{a.note}</span>
-                      </span>
-                      <ArrowLeft className="h-5 w-5 shrink-0 text-white/70" aria-hidden />
-                    </button>
-                  ))}
-                </div>
-              </section>
+                  أعلى التنبيهات
+                </h3>
+                <p className="mt-1.5 text-sm font-semibold text-[var(--text-secondary)]">
+                  {topAlerts.length > 0
+                    ? `أعلى ${topAlerts.length} حالات فقط هنا — كل الطلاب وملفاتهم في تبويب الطلاب.`
+                    : "كل الطلاب وملفاتهم في تبويب الطلاب."}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigateTab("students")}
+                className="btn-primary shrink-0 px-5"
+              >
+                عرض كل الطلاب
+                <ArrowLeft className="h-5 w-5" aria-hidden />
+              </button>
             </div>
-          )}
 
-          {/* KPI Cards — literal ChatGPT widget, real cohort data */}
-          <div data-tour="kpis" className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-            <KpiCard
-              label="إجمالي الطلاب"
-              value={String(totalShown || "—")}
-              badge={summary ? "مباشر من الخادم" : customCohortCount > 0 ? "من جداول بيانات جوجل" : "عينة مرجعية"}
-              badgeTone="mint"
-              icon={<Users className="h-5 w-5" />}
-              progressPct={100}
-              barClass="bg-teal-600"
-              hint="عدد الطلاب المتابَعين في النظام"
-            />
-            <KpiCard
-              label="طلاب بخطورة عالية — يحتاجون متابعة"
-              value={String(highShown)}
-              badge="يحتاج متابعة"
-              badgeTone="amber"
-              icon={<AlertTriangle className="h-5 w-5" />}
-              progressPct={highPct}
-              barClass="bg-amber-500"
-              hint="تدخل عاجل خلال 48 ساعة"
-            />
-            <KpiCard
-              label="خطط تحسين مكتملة / متابعة دورية"
-              value={`${plansDonePct}%`}
-              badge="جيد"
-              badgeTone="mint"
-              icon={<ClipboardCheck className="h-5 w-5" />}
-              progressPct={plansDonePct}
-              barClass="bg-teal-600"
-              hint={`${cohortLow} طالبًا بخطورة منخفضة من ${customCohortCount}`}
-            />
-            <KpiCard
-              label="قدرة النظام على التمييز"
-              value={bestMetrics ? `${(bestMetrics.test_roc_auc * 100).toFixed(1)}%` : "—"}
-              badge="قِيست على بيانات سابقة"
-              badgeTone="lavender"
-              icon={<CheckCircle2 className="h-5 w-5" />}
-              progressPct={bestMetrics ? bestMetrics.test_roc_auc * 100 : 0}
-              barClass="bg-ai-500"
-              hint="كلما اقتربت من 100% كان التمييز بين المحتاج للدعم وغيره أفضل"
-            />
-          </div>
+            <p className="mt-4 text-base font-bold text-[var(--text-secondary)]">
+              الدفعة: {totalShown} طالبًا · <span className="text-[var(--tint-red-text)]">{highShown} خطر مرتفع</span> ·{" "}
+              <span className="text-[var(--tint-gold-text)]">{medShown} متوسط</span> ·{" "}
+              <span className="text-[var(--tint-teal-text)]">{lowShown} مسار مستقر</span>
+              {customCohortCount > 0 ? " — من بيانات جداول بيانات جوجل" : " — من العينة المرجعية"}
+            </p>
+            {topAlerts.length === 0 ? (
+              <p className="mt-5 rounded-2xl bg-[var(--surface-elevated)] p-4 text-base font-semibold text-[var(--text-secondary)]">
+                لا تنبيهات حاليًا. عند وصول بيانات جديدة ستظهر هنا أعلى خمس حالات.
+              </p>
+            ) : (
+              <ol className="mt-5 space-y-3 [transform-style:preserve-3d]">
+                {topAlerts.map((st, i) => {
+                  const name =
+                    (st.raw_payload?.["الاسم"] as string | undefined) || st.student_id;
+                  const cls = (st.raw_payload?.["الفصل"] as string | undefined) || "";
+                  const pctRisk = Math.round(st.risk_probability * 100);
+                  const high = isRiskLevel(st.risk_level, "High");
+                  const tone = high
+                    ? "bg-[var(--tint-red-bg)] text-[var(--tint-red-text)]"
+                    : isRiskLevel(st.risk_level, "Medium")
+                      ? "bg-[var(--tint-gold-bg)] text-[var(--tint-gold-text)]"
+                      : "bg-[var(--tint-teal-bg)] text-[var(--tint-teal-text)]";
+                  const bar = high ? "bg-rose-500" : isRiskLevel(st.risk_level, "Medium") ? "bg-amber-500" : "bg-teal-500";
+                  return (
+                    <li
+                      key={st.student_id}
+                      className="anim-rise"
+                      style={{ animationDelay: `${i * 70}ms` }}
+                    >
+                      <div className="flex items-stretch gap-2 rounded-[18px] border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-2 shadow-[0_14px_28px_-18px_rgba(16,43,85,0.45)] motion-safe:transition-transform motion-safe:duration-300 motion-safe:hover:-translate-y-0.5">
+                        <button
+                          type="button"
+                          onClick={() => onOpenProfile(st)}
+                          aria-label={`فتح ملف ${name}`}
+                          className="flex min-w-0 flex-1 items-center gap-3 rounded-[14px] px-2 py-1.5 text-start"
+                        >
+                          <span
+                            aria-hidden
+                            className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl font-display text-lg font-extrabold tabular-nums shadow-[inset_0_-6px_12px_rgba(0,0,0,0.14),0_10px_18px_-10px_rgba(16,43,85,0.6)] ${tone}`}
+                          >
+                            {i + 1}
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-base font-extrabold">
+                              {name}
+                              {cls ? <span className="font-bold text-[var(--text-secondary)]"> — {cls}</span> : null}
+                            </span>
+                            <span className="mt-0.5 block truncate text-[13px] font-semibold text-[var(--text-secondary)]">
+                              {st.top_risk_drivers
+                                ? plainText(st.top_risk_drivers)
+                                : "افتح الملف لمعرفة سبب التنبيه والخطوة التالية"}
+                            </span>
+                            <span aria-hidden className="mt-2 block h-1.5 overflow-hidden rounded-full bg-black/10 dark:bg-white/10">
+                              <span
+                                className={`block h-full w-full origin-right rounded-full ${bar} motion-safe:transition-transform motion-safe:duration-700`}
+                                style={{ transform: `scaleX(${Math.min(100, Math.max(0, pctRisk)) / 100})` }}
+                              />
+                            </span>
+                          </span>
+                          <span className={`shrink-0 rounded-full px-3 py-1 text-sm font-extrabold tabular-nums ${tone}`}>
+                            {pctRisk}%
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onInspectStudent(st)}
+                          className="shrink-0 self-center rounded-full border border-[var(--border-hairline)] bg-[var(--surface-card)] px-4 py-2 text-sm font-extrabold"
+                        >
+                          الخطة
+                        </button>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+          </section>
 
           {/* Smart insights — every card is a doorway to the work */}
           <section aria-label="رؤى ذكية" className="space-y-4">
@@ -479,6 +452,35 @@ export function DashboardPage({
               ))}
             </div>
           </section>
+
+          <details className="editorial-card p-5">
+            <summary className="cursor-pointer font-display text-xl font-extrabold">
+              المؤشرات والرسوم وكل التفاصيل
+            </summary>
+            <div className="mt-6 space-y-8">
+          {/* KPI Cards — literal ChatGPT widget, real cohort data */}
+          <div data-tour="kpis" className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-2">
+            <KpiCard
+              label="خطط تحسين مكتملة / متابعة دورية"
+              value={`${plansDonePct}%`}
+              badge="جيد"
+              badgeTone="mint"
+              icon={<ClipboardCheck className="h-5 w-5" />}
+              progressPct={plansDonePct}
+              barClass="bg-teal-600"
+              hint={`${cohortLow} طالبًا بخطورة منخفضة من ${customCohortCount}`}
+            />
+            <KpiCard
+              label="قدرة النظام على التمييز"
+              value={bestMetrics ? `${(bestMetrics.test_roc_auc * 100).toFixed(1)}%` : "—"}
+              badge="قِيست على بيانات سابقة"
+              badgeTone="lavender"
+              icon={<CheckCircle2 className="h-5 w-5" />}
+              progressPct={bestMetrics ? bestMetrics.test_roc_auc * 100 : 0}
+              barClass="bg-ai-500"
+              hint="كلما اقتربت من 100% كان التمييز بين المحتاج للدعم وغيره أفضل"
+            />
+          </div>
 
           {/* Full details from the live summary (+ health) */}
           <section aria-label="تفاصيل النظام المباشرة" className="editorial-card p-5">
@@ -622,30 +624,8 @@ export function DashboardPage({
             </div>
           </div>
 
-          {/* Student table per proposal */}
-          <div>
-            <div className="mb-4">
-              <h3 className="font-display text-2xl font-extrabold">
-                {customCohortCount > 0
-                  ? `طلاب جداول بيانات جوجل بعد المعالجة (${customCohortCount}) — مرتبين بالأعلى خطورة`
-                  : "أعلى الحالات أولوية للتدخل من العينة المرجعية"}
-              </h3>
-              <p className="mt-1.5 text-base font-semibold text-[var(--text-secondary)]">
-                اضغط على الطالب لفتح ملفه الكامل، أو «الخطة» لخطة تحسين الـ3 أسابيع.
-              </p>
             </div>
-            <StudentTable
-              students={tableStudents.map((st) => ({
-                ...(st as CohortStudentItem),
-                source_origin:
-                  customCohortCount > 0
-                    ? (st as CohortStudentItem).source_origin
-                    : ("sample" as const),
-              }))}
-              onOpenProfile={onOpenProfile}
-              onOpenPlan={onInspectStudent}
-            />
-          </div>
+          </details>
         </>
       )}
     </div>

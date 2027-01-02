@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
+  BookOpen,
   BookOpenCheck,
-  ClipboardList,
-  FileText,
+  Building2,
+  HeartHandshake,
   Gauge,
   GraduationCap,
   LineChart,
   LogIn,
-  ShieldCheck,
   Sparkles,
   Target,
   Users,
@@ -18,6 +18,7 @@ import {
 import { LogoLockup, LogoMark } from "../components/Logo";
 import { Reveal, useParallaxScene } from "../components/motion";
 import { BRAND } from "../lib/brand";
+import { IconCard } from "../components/visual";
 
 const LOGIN_HASH = "#/login";
 
@@ -235,27 +236,6 @@ function OrbitArcs({ className = "" }: { className?: string }) {
 }
 
 
-const FEATURES = [
-  {
-    icon: Gauge,
-    title: "إنذار مبكر قبل التعثر",
-    body: "درجات وحضور ← مؤشر خطورة مع سبب التنبيه بالعربية.",
-    points: ["تنبيه مبكر قبل تفاقم التراجع", "سبب التنبيه مكتوب بالعربية", "الأولوية للأكثر احتياجًا"],
-  },
-  {
-    icon: ClipboardList,
-    title: "خطط تحسين وتدخلات موجّهة",
-    body: "خطة تحسين ومتابعة أسبوعية، بسجل لما تم ونتيجته.",
-    points: ["إجراءات أول 48 ساعة", "معالم متابعة على مدى 3 أسابيع", "سجل تدخلات وأثرها"],
-  },
-  {
-    icon: FileText,
-    title: "تقارير جاهزة لكل دور",
-    body: "تقرير شهري وملف لكل طالب؛ كل دور يرى ما يخصه فقط.",
-    points: ["4 أدوار بصلاحيات منفصلة", "تقارير عربية جاهزة للمشاركة", "ولي الأمر يرى ابنه فقط"],
-  },
-];
-
 const STEPS = [
   {
     icon: BookOpenCheck,
@@ -265,12 +245,12 @@ const STEPS = [
   {
     icon: Sparkles,
     title: "التحليل والتنبؤ",
-    body: "يحسب النظام مؤشر خطورة لكل طالب ويوضح أهم أسبابه بالعربية.",
+    body: "مؤشر خطورة لكل طالب، وأهم أسبابه بالعربية.",
   },
   {
     icon: Target,
     title: "التدخل والتوجيه",
-    body: "يبدأ المرشد خطة التحسين، وتُتابَع النتيجة أسبوعيًا في ملف الطالب.",
+    body: "خطة تحسين بمتابعة أسبوعية في ملف الطالب.",
   },
 ];
 
@@ -514,7 +494,6 @@ export function LandingPage() {
         <div className="mx-auto flex h-[72px] w-full max-w-shell items-center justify-between gap-4 px-5 sm:px-8 lg:px-16">
           <LogoLockup light markClassName="h-11 w-11" nameClassName="text-2xl" />
           <nav aria-label="أقسام الصفحة" className="hidden items-center gap-8 text-base font-bold lg:flex">
-            <a href="#features" className="py-3 text-white/85 transition hover:text-white">المميزات</a>
             <a href="#how" className="py-3 text-white/85 transition hover:text-white">كيف يعمل سند؟</a>
             <a href="#roles" className="py-3 text-white/85 transition hover:text-white">لمن صُمم؟</a>
             <a href="#founders" className="py-3 text-white/85 transition hover:text-white">فريق المشروع</a>
@@ -634,168 +613,71 @@ export function LandingPage() {
           </svg>
         </section>
 
-        {/* ===== Features zig-zag ===== */}
-        <section id="features" className="mx-auto w-full max-w-shell scroll-mt-24 px-5 py-10 sm:px-8 lg:px-16 lg:py-16">
-          <Reveal className="max-w-3xl">
+        {/* ===== How it works + risk example + roles (one section) ===== */}
+        <section id="how" className="mx-auto w-full max-w-shell scroll-mt-24 px-5 py-14 sm:px-8 lg:px-16 lg:py-20">
+          <Reveal className="mx-auto max-w-3xl text-center">
             <h2 className="font-display text-3xl font-extrabold sm:text-4xl">من البيانات إلى قرار تربوي</h2>
             <p className="mt-4 text-lg leading-[1.85] text-[var(--text-secondary)]">
-              الفكرة بسيطة: من يحتاج الدعم؟ ولماذا؟ وما الخطوة التالية؟
+              من يحتاج الدعم؟ ولماذا؟ وما الخطوة التالية؟ — في ثلاث خطوات.
             </p>
           </Reveal>
-
-          <div className="mt-14 space-y-20 lg:space-y-28">
-            {FEATURES.map((feature, index) => {
-              const Icon = feature.icon;
-              const visualFirst = index % 2 === 1;
+          <ol className="relative mt-12 grid gap-12 md:grid-cols-3 md:gap-8">
+            <span aria-hidden className="absolute right-[16%] left-[16%] top-9 hidden h-px bg-teal-600/35 md:block" />
+            {STEPS.map((step, i) => {
+              const Icon = step.icon;
               return (
-                <div
-                  key={feature.title}
-                  className="grid items-center gap-10 lg:grid-cols-12 lg:gap-14"
-                >
-                  <Reveal className={`lg:col-span-5 ${visualFirst ? "lg:order-2" : ""}`}>
-                    <span className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-navy-900 to-teal-600 text-white shadow-glow">
-                      <Icon className="h-7 w-7" aria-hidden />
+                <Reveal key={step.title} delay={i * 140}>
+                  <li className="relative text-center md:px-4">
+                    <span className="relative z-10 mx-auto flex h-[72px] w-[72px] items-center justify-center rounded-full border-4 border-[var(--surface-canvas)] bg-gradient-to-br from-navy-900 to-teal-600 text-white shadow-glow">
+                      <Icon className="h-8 w-8" aria-hidden />
                     </span>
-                    <h3 className="mt-6 font-display text-2xl font-extrabold sm:text-3xl">{feature.title}</h3>
-                    <p className="mt-4 text-lg leading-[1.85] text-[var(--text-secondary)]">{feature.body}</p>
-                    <ul className="mt-6 space-y-3">
-                      {feature.points.map((point) => (
-                        <li key={point} className="flex items-center gap-3 text-base font-bold">
-                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-teal-50 text-teal-700 dark:bg-teal-600/15 dark:text-teal-200">
-                            <BookOpenCheck className="h-4 w-4" aria-hidden />
-                          </span>
-                          {point}
-                        </li>
-                      ))}
-                    </ul>
-                  </Reveal>
-
-                  <Reveal delay={120} className={`lg:col-span-7 ${visualFirst ? "lg:order-1" : ""}`}>
-                    {index === 1 ? (
-                      <div className="scene-3d relative">
-                        <div className="tilt-card overflow-hidden rounded-[28px] border border-[var(--border-hairline)] shadow-card">
-                          <img
-                            src="/assets/counselor-student.webp"
-                            srcSet="/assets/counselor-student.webp 1400w"
-                            sizes="(max-width: 1023px) 100vw, 56vw"
-                            width={1400}
-                            height={666}
-                            loading="lazy"
-                            alt="مرشدة ترافق طالبًا صاعدًا درجات الحرم التعليمي نحو ضوء النجاح"
-                            className="aspect-[16/10] w-full object-cover object-[42%_center] sm:aspect-[16/9]"
-                          />
-                        </div>
-                        <div className="glass-chip anim-float absolute -bottom-6 right-5 hidden items-center gap-3 p-4 text-navy-900 sm:flex">
-                          <ClipboardList className="h-8 w-8 text-teal-700" aria-hidden />
-                          <div>
-                            <p className="text-base font-extrabold">خطة تحسين موجّهة</p>
-                            <p className="text-[13px] font-bold text-[#475569]">إجراءات فورية ومتابعة أسبوعية</p>
-                          </div>
-                        </div>
-                      </div>
-                    ) : index === 0 ? (
-                      <div className="editorial-card relative overflow-hidden p-6 sm:p-8">
-                        <div aria-hidden className="absolute -left-16 -top-16 h-48 w-48 rounded-full bg-teal-600/10 blur-2xl" />
-                        <p className="relative flex items-center gap-2 text-base font-extrabold">
-                          <Gauge className="h-6 w-6 text-teal-700" aria-hidden />
-                          مؤشر الخطورة وعوامله
-                        </p>
-                        <RiskFactorsPanel />
-                        <p className="relative mt-6 text-sm leading-relaxed text-[var(--text-secondary)]">
-                          مثال توضيحي لشكل العرض — تُحسب العوامل فعليًا من بيانات كل طالب.
-                        </p>
-                      </div>
-                    ) : (
-                      <div className="grid gap-5 sm:grid-cols-2">
-                        {[
-                          { icon: Users, title: "ملف طالب شامل", body: "درجات وتدخلات وملخص تنفيذي في صفحة واحدة واضحة." },
-                          { icon: FileText, title: "تقرير شهري منسق", body: "PDF عربي جاهز للمشاركة مع ولي الأمر والإدارة." },
-                          { icon: ShieldCheck, title: "صلاحيات دقيقة", body: "ولي الأمر يرى ابنه فقط، والمعلم يرى فصله فقط." },
-                          { icon: BookOpenCheck, title: "قرار بشري أخير", body: "المؤشر مساعد فقط، والقرار النهائي للمرشد." },
-                        ].map((card, i) => {
-                          const CardIcon = card.icon;
-                          return (
-                            <Reveal key={card.title} delay={i * 90} className={i % 2 === 1 ? "sm:translate-y-6" : ""}>
-                              <article className="editorial-card tilt-card h-full p-6">
-                                <CardIcon className="h-9 w-9 text-teal-700 dark:text-teal-200" aria-hidden />
-                                <h4 className="mt-4 font-display text-xl font-extrabold">{card.title}</h4>
-                                <p className="mt-2 text-base leading-[1.8] text-[var(--text-secondary)]">{card.body}</p>
-                              </article>
-                            </Reveal>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </Reveal>
-                </div>
+                    <p className="mt-5 text-sm font-extrabold text-teal-700 dark:text-teal-200">
+                      الخطوة <span className="ltr-num">{i + 1}</span>
+                    </p>
+                    <h3 className="mt-1 font-display text-2xl font-extrabold">{step.title}</h3>
+                    <p className="mx-auto mt-3 max-w-sm text-base leading-[1.85] text-[var(--text-secondary)]">{step.body}</p>
+                  </li>
+                </Reveal>
               );
             })}
-          </div>
-        </section>
+          </ol>
 
-        {/* ===== How it works ===== */}
-
-        <section id="how" className="scroll-mt-24 bg-[var(--surface-elevated)] py-16 lg:py-24">
-          <div className="mx-auto w-full max-w-shell px-5 sm:px-8 lg:px-16">
-            <Reveal className="mx-auto max-w-3xl text-center">
-              <h2 className="font-display text-3xl font-extrabold sm:text-4xl">كيف يعمل سند؟</h2>
-              <p className="mt-4 text-lg leading-[1.85] text-[var(--text-secondary)]">
-                ثلاث خطوات فقط.
-              </p>
+          <div className="mt-16 grid items-start gap-10 lg:grid-cols-12">
+            <Reveal className="lg:col-span-6">
+              <div className="editorial-card relative overflow-hidden p-6 sm:p-8">
+                <div aria-hidden className="absolute -left-16 -top-16 h-48 w-48 rounded-full bg-teal-600/10 blur-2xl" />
+                <p className="relative flex items-center gap-2 text-base font-extrabold">
+                  <Gauge className="h-6 w-6 text-teal-700" aria-hidden />
+                  مؤشر الخطورة وعوامله — سبب التنبيه بالعربية
+                </p>
+                <RiskFactorsPanel />
+                <p className="relative mt-6 text-sm leading-relaxed text-[var(--text-secondary)]">
+                  مثال توضيحي لشكل العرض — تُحسب العوامل فعليًا من بيانات كل طالب، والقرار الأخير للمرشد.
+                </p>
+              </div>
             </Reveal>
-            <ol className="relative mt-14 grid gap-12 md:grid-cols-3 md:gap-8">
-              <span aria-hidden className="absolute right-[16%] left-[16%] top-9 hidden h-px bg-teal-600/35 md:block" />
-              {STEPS.map((step, i) => {
-                const Icon = step.icon;
-                return (
-                  <Reveal key={step.title} delay={i * 140}>
-                    <li className="relative text-center md:px-4">
-                      <span className="relative z-10 mx-auto flex h-[72px] w-[72px] items-center justify-center rounded-full border-4 border-[var(--surface-canvas)] bg-gradient-to-br from-navy-900 to-teal-600 text-white shadow-glow">
-                        <Icon className="h-8 w-8" aria-hidden />
-                      </span>
-                      <p className="mt-5 text-sm font-extrabold text-teal-700 dark:text-teal-200">
-                        الخطوة <span className="ltr-num">{i + 1}</span>
-                      </p>
-                      <h3 className="mt-1 font-display text-2xl font-extrabold">{step.title}</h3>
-                      <p className="mx-auto mt-3 max-w-sm text-base leading-[1.85] text-[var(--text-secondary)]">
-                        {step.body}
-                      </p>
-                    </li>
-                  </Reveal>
-                );
-              })}
-            </ol>
-          </div>
-        </section>
-
-        {/* ===== Roles ===== */}
-        <section id="roles" className="mx-auto w-full max-w-shell scroll-mt-24 px-5 py-16 sm:px-8 lg:px-16 lg:py-24">
-          <div className="grid items-center gap-10 lg:grid-cols-12">
-            <Reveal className="lg:col-span-5">
-              <GraduationCap className="h-12 w-12 text-teal-700 dark:text-teal-200" aria-hidden />
-              <h2 className="mt-5 font-display text-3xl font-extrabold sm:text-4xl">صُمم لكل من يرافق الطالب</h2>
-              <p className="mt-4 text-lg leading-[1.85] text-[var(--text-secondary)]">
-                الدخول بالبريد المسجل ورمز من 6 أرقام، بلا كلمة مرور؛ الدور يُحدد تلقائيًا وكل مستخدم يرى ما يخصه فقط.
-              </p>
-              <a href={LOGIN_HASH} className="btn-primary mt-8 px-8">
-                <LogIn className="h-5 w-5 -scale-x-100" aria-hidden />
-                تسجيل الدخول
-              </a>
-            </Reveal>
-            <div className="grid gap-5 sm:grid-cols-2 lg:col-span-7">
-              {[
-                { role: "الإدارة", body: "صورة شاملة عن المدرسة: مؤشرات، أولويات، تقارير، ومزامنة البيانات." },
-                { role: "المرشد", body: "قائمة أولويات واضحة وخطط تحسين وسجل تدخلات لكل طالب محتاج." },
-                { role: "المعلم", body: "فصله فقط: من تراجع، ومن خطته مستحقة، وما الخطوة التالية." },
-                { role: "ولي الأمر", body: "ملف ابنه وتقدمه وخطة تحسينه وتقاريره — بخصوصية كاملة." },
-              ].map((item, i) => (
-                <Reveal key={item.role} delay={i * 90}>
-                  <article className="editorial-card tilt-card h-full p-6">
-                    <h3 className="font-display text-xl font-extrabold text-navy-900 dark:text-white">{item.role}</h3>
-                    <p className="mt-2 text-base leading-[1.8] text-[var(--text-secondary)]">{item.body}</p>
-                  </article>
-                </Reveal>
-              ))}
+            <div id="roles" className="scroll-mt-24 lg:col-span-6">
+              <Reveal>
+                <h3 className="font-display text-2xl font-extrabold sm:text-3xl">صُمم لكل من يرافق الطالب</h3>
+                <p className="mt-3 text-base leading-[1.85] text-[var(--text-secondary)]">
+                  دخول بالبريد المسجل ورمز من 6 أرقام، بلا كلمة مرور — والدور يُحدد تلقائيًا، وكل دور يرى ما يخصه فقط.
+                </p>
+              </Reveal>
+              <div className="mt-6 grid gap-5 sm:grid-cols-2">
+                {[
+                  { icon: Building2, tone: "navy" as const, role: "الإدارة", body: "مؤشرات وأولويات وتقارير ومزامنة." },
+                  { icon: HeartHandshake, tone: "teal" as const, role: "المرشد", body: "أولويات وخطط تحسين وسجل تدخلات." },
+                  { icon: BookOpen, tone: "gold" as const, role: "المعلم", body: "فصله فقط: من تراجع؟ وما الخطوة التالية؟" },
+                  { icon: Users, tone: "violet" as const, role: "ولي الأمر", body: "ملف ابنه وتقدمه وتقاريره فقط." },
+                ].map((item, i) => {
+                  const RoleIcon = item.icon;
+                  return (
+                    <Reveal key={item.role} delay={i * 90}>
+                      <IconCard icon={<RoleIcon />} tone={item.tone} title={item.role} text={item.body} delay={i * 90} />
+                    </Reveal>
+                  );
+                })}
+              </div>
             </div>
           </div>
         </section>
@@ -821,10 +703,8 @@ export function LandingPage() {
               ]}
             />
           </div>
-        </section>
-
-        {/* ===== Final CTA ===== */}
-        <section className="mx-auto w-full max-w-shell px-5 py-16 sm:px-8 lg:px-16 lg:py-20">
+        {/* ===== Final CTA (inside founders section) ===== */}
+        <div className="mx-auto w-full max-w-shell px-5 pb-16 sm:px-8 lg:px-16 lg:pb-20">
           <Reveal>
             <div className="relative overflow-hidden rounded-[32px] bg-[#0a1e3d] px-6 py-14 text-center text-white sm:px-12 lg:py-20">
               <div aria-hidden className="pointer-events-none absolute inset-0">
@@ -837,7 +717,7 @@ export function LandingPage() {
                 كل طالب يستحق من ينتبه له مبكرًا
               </h2>
               <p className="relative mx-auto mt-4 max-w-xl text-lg leading-[1.85] text-white/85">
-                سجّل الدخول ببريدك المسجل في سند، وابدأ من قائمة الأولويات مباشرة.
+                بريدك المسجل ← قائمة الأولويات مباشرة.
               </p>
               <a href={LOGIN_HASH} className="btn-primary relative mt-9 px-10 text-lg">
                 سجّل الدخول إلى سند
@@ -845,6 +725,7 @@ export function LandingPage() {
               </a>
             </div>
           </Reveal>
+        </div>
         </section>
       </main>
 

@@ -29,7 +29,6 @@ import {
 } from "lucide-react";
 import { RiskBadge } from "../components/RiskBadge";
 import {
-  ExecutiveTiles,
   ProgressChart,
   StatusPill,
   StudentAvatar,
@@ -611,6 +610,10 @@ export function StudentProfilePage({
             <div className="mt-3 flex flex-wrap gap-2">
               <RiskBadge level={student.risk_level} percent={student.risk_percent} />
               <StatusPill tone={plan.tone}>خطة التحسين: {plan.label}</StatusPill>
+              <StatusPill tone="slate">المعدل {avg !== null ? `${avg}%` : "—"}</StatusPill>
+              <StatusPill tone="slate">
+                التحسّن {delta !== null ? `${delta >= 0 ? "+" : ""}${delta}%` : "—"} · أهداف الخطة {goalsAchieved}
+              </StatusPill>
               {archive && (
                 <StatusPill tone="lavender">
                   <Archive className="h-4 w-4" /> الأرشيف: {archive.report_sections.length} تقريرًا ·{" "}
@@ -618,6 +621,10 @@ export function StudentProfilePage({
                 </StatusPill>
               )}
             </div>
+            <p className="mt-3 max-w-2xl text-sm font-semibold leading-relaxed text-slate-200">
+              الخطوة التالية: {student.suggested_next_step || "مراجعة المرشد الطلابي وخطة تدخل 3 أسابيع."}
+              {" "}مؤشر الخطورة أداة إنذار مبكر مساندة للقرار، وليست حكمًا نهائيًا.
+            </p>
           </div>
           <div className="flex flex-wrap gap-2">
             <button
@@ -638,31 +645,6 @@ export function StudentProfilePage({
             )}
           </div>
         </div>
-      </section>
-
-      {/* Executive summary pastel tiles */}
-      <section className="editorial-card p-5">
-        <SectionHead icon={<LayoutDashboard />} title="الملخص التنفيذي" tone="navy" />
-        <ExecutiveTiles
-          tiles={[
-            { value: avg !== null ? `${avg}%` : "—", label: "المعدل العام", tone: "blue" },
-            {
-              value: delta !== null ? `${delta >= 0 ? "+" : ""}${delta}%` : "—",
-              label: "التحسّن بين الفترتين",
-              tone: "mint",
-            },
-            {
-              value: `${student.risk_percent.toFixed(1)}%`,
-              label: `مؤشر الخطورة (${riskLabelAr(student.risk_level)})`,
-              tone: "cream",
-            },
-            { value: goalsAchieved, label: "أهداف خطة التحسين (تقديري)", tone: "lavender" },
-          ]}
-        />
-        <p className="mt-3 flex items-center gap-2 text-sm font-semibold text-[var(--text-secondary)]">
-          <ShieldAlert className="h-4 w-4 shrink-0 text-teal-600" />
-          مؤشر الخطورة أداة إنذار مبكر احتمالية مساندة للقرار التربوي وليست حكمًا نهائيًا على الطالب.
-        </p>
       </section>
 
       {/* Tabs */}
@@ -761,8 +743,11 @@ export function StudentProfilePage({
             </section>
           </div>
 
+          <details className="editorial-card p-5">
+            <summary className="cursor-pointer text-base font-extrabold">التقدم وعوامل الخطر والخط الزمني</summary>
+            <div className="mt-5 space-y-6">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <section className="editorial-card p-5">
+            <section>
               <SectionHead icon={<TrendingUp />} title="التقدم عبر الفترات" tone="teal" />
               <ProgressChart points={points} insight={insight} />
               <dl className="mt-4 grid grid-cols-3 gap-3 text-center">
@@ -779,7 +764,7 @@ export function StudentProfilePage({
               </dl>
             </section>
 
-            <section className="editorial-card p-5">
+            <section>
               <SectionHead icon={<Target />} title="تحليل عوامل الخطر" tone="violet" />
               {student.top_drivers?.length ? (
                 <ul className="space-y-2.5">
@@ -815,10 +800,12 @@ export function StudentProfilePage({
 
           {!isParent && <StudentExplainWhatIf student={student} horizon={horizon} />}
 
-          <section className="editorial-card p-5">
+          <section>
             <SectionHead icon={<History />} title="الخط الزمني لنجاح الطالب" tone="teal" />
             <Timeline steps={timeline} />
           </section>
+            </div>
+          </details>
         </div>
       )}
 
@@ -857,9 +844,12 @@ export function StudentProfilePage({
             </section>
           </div>
 
+          <details className="editorial-card p-5">
+            <summary className="cursor-pointer text-base font-extrabold">درجات المواد من الأرشيف</summary>
+            <div className="mt-5">
           {archiveGate(
             archive && (
-              <section className="editorial-card space-y-5 p-5">
+              <section className="space-y-5">
                 <SectionHead
                   icon={<BarChart3 />}
                   title="درجات المواد من الأرشيف"
@@ -963,6 +953,8 @@ export function StudentProfilePage({
               </section>
             )
           )}
+            </div>
+          </details>
         </div>
       )}
 
@@ -970,6 +962,9 @@ export function StudentProfilePage({
         archiveGate(
           archive && (
             <div className="anim-rise space-y-6" role="tabpanel">
+              <details className="editorial-card p-5">
+                <summary className="cursor-pointer text-base font-extrabold">أعداد الأرشيف وسجل الخطورة الشهري</summary>
+                <div className="mt-5 space-y-6">
               <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
                 <StatTile value={String(archive.report_sections.length)} label="تقارير شهرية" tone="navy" />
                 <StatTile value={String(archive.risk_history.length)} label="قياسات خطورة" tone="rose" />
@@ -978,10 +973,12 @@ export function StudentProfilePage({
               </div>
               <SectionErrors archive={archive} keys={["report", "archive", "risk"]} />
 
-              <section className="editorial-card p-5">
+              <section>
                 <SectionHead icon={<Gauge />} title="سجل الخطورة الشهري" tone="rose" />
                 <RiskHistoryChart archive={archive} />
               </section>
+                </div>
+              </details>
 
               <section className="editorial-card space-y-4 p-5">
                 <SectionHead
@@ -1064,9 +1061,12 @@ export function StudentProfilePage({
       {tab === "interventions" && (
         <div className="anim-rise space-y-6" role="tabpanel">
           <InterventionLog studentId={student.student_id} canWrite={canWrite && !isParent} />
+          <details className="editorial-card p-5">
+            <summary className="cursor-pointer text-base font-extrabold">التدخلات والمهام من الأرشيف</summary>
+            <div className="mt-5">
           {archiveGate(
             archive && (
-              <section className="editorial-card space-y-4 p-5">
+              <section className="space-y-4">
                 <SectionHead
                   icon={<Archive />}
                   title="التدخلات والمهام من الأرشيف"
@@ -1119,13 +1119,15 @@ export function StudentProfilePage({
               </section>
             )
           )}
+            </div>
+          </details>
         </div>
       )}
 
       {tab === "activity" &&
         archiveGate(
           archive && (
-            <div className="anim-rise grid grid-cols-1 gap-6 lg:grid-cols-2" role="tabpanel">
+            <div className="anim-rise space-y-6" role="tabpanel">
               <section className="editorial-card p-5">
                 <SectionHead
                   icon={<Activity />}
@@ -1164,7 +1166,11 @@ export function StudentProfilePage({
                 )}
               </section>
 
-              <section className="editorial-card space-y-4 p-5">
+              <details className="editorial-card p-5">
+                <summary className="cursor-pointer text-base font-extrabold">
+                  الملاحظات ({archive.notes.length}) وإضافة ملاحظة
+                </summary>
+              <section className="mt-5 space-y-4">
                 <SectionHead
                   icon={<NotebookPen />}
                   title="الملاحظات"
@@ -1249,6 +1255,7 @@ export function StudentProfilePage({
                   </form>
                 )}
               </section>
+              </details>
             </div>
           )
         )}

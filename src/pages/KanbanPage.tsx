@@ -261,11 +261,6 @@ export function KanbanPage({ canWrite, cohortStudents = [], onOpenProfile }: Kan
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-3xl font-extrabold">لوحة كانبان — التدخلات والمتابعات</h1>
-          <p className="mt-1 text-[var(--text-secondary)]">
-            اسحب البطاقة بين الأعمدة لتحديث حالتها
-            {source === "backend" ? " على الخادم مباشرة" : ""}، واضغط معرّف الطالب لفتح ملفه.
-            مواعيد الاستحقاق تظهر في التقويم.
-          </p>
         </div>
         <div className="flex items-center gap-2">
           <span className={`inline-flex min-h-[40px] items-center gap-2 rounded-full px-4 text-sm font-extrabold ${source === "backend" ? "bg-[var(--tint-teal-bg)] text-[var(--tint-teal-text)]" : "bg-[var(--tint-gold-bg)] text-[var(--tint-gold-text)]"}`}>
@@ -293,12 +288,6 @@ export function KanbanPage({ canWrite, cohortStudents = [], onOpenProfile }: Kan
           <input aria-label="بحث في المهام" className={`${sel} w-full pr-10`} placeholder="ابحث بعنوان المهمة أو معرّف الطالب أو المسؤول…"
             value={query} onChange={(e) => setQuery(e.target.value)} />
         </label>
-        <select aria-label="فلتر الدور" className={sel} value={role} onChange={(e) => setRole(e.target.value)}>
-          {["الكل", "إدارة", "مرشد", "معلم"].map((r) => <option key={r}>{r}</option>)}
-        </select>
-        <select aria-label="فلتر الفصل" className={sel} value={cls} onChange={(e) => setCls(e.target.value)}>
-          {classes.map((r) => <option key={r}>{r}</option>)}
-        </select>
         {overdueCount > 0 && (
           <span className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-[var(--tint-red-bg)] px-4 font-extrabold text-[var(--tint-red-text)]">
             <AlertTriangle className="h-5 w-5" aria-hidden /> {overdueCount} مهمة متأخرة
@@ -306,9 +295,24 @@ export function KanbanPage({ canWrite, cohortStudents = [], onOpenProfile }: Kan
         )}
       </div>
 
+      {/* Secondary: filters + add-task, collapsed */}
+      <details className="editorial-card overflow-hidden">
+        <summary className="flex min-h-[52px] cursor-pointer items-center px-4 text-base font-extrabold">
+          {canWrite ? "تصفية وإضافة مهمة" : "تصفية المهام"}
+          {(role !== "الكل" || cls !== "الكل") && <span className="ms-2 rounded-full bg-[var(--tint-teal-bg)] px-2.5 py-0.5 text-[13px] text-[var(--tint-teal-text)]">تصفية مفعّلة</span>}
+        </summary>
+        <div className="space-y-4 px-4 pb-4">
+          <div className="flex flex-wrap gap-3">
+            <select aria-label="فلتر الدور" className={sel} value={role} onChange={(e) => setRole(e.target.value)}>
+              {["الكل", "إدارة", "مرشد", "معلم"].map((r) => <option key={r}>{r}</option>)}
+            </select>
+            <select aria-label="فلتر الفصل" className={sel} value={cls} onChange={(e) => setCls(e.target.value)}>
+              {classes.map((r) => <option key={r}>{r}</option>)}
+            </select>
+          </div>
       {canWrite && (
         <form
-          className="editorial-card grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3"
+          className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
           onSubmit={(e) => { e.preventDefault(); void add(); }}
         >
           <div className="sm:col-span-2 xl:col-span-1">
@@ -363,6 +367,8 @@ export function KanbanPage({ canWrite, cohortStudents = [], onOpenProfile }: Kan
           </div>
         </form>
       )}
+        </div>
+      </details>
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {STATUS.map((col) => (

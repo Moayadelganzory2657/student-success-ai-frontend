@@ -662,3 +662,59 @@ html.dark .glass-chip {
   .report-rise, .report-hero-3d { animation: none; }
   .report-folder:hover .report-folder-inner, .report-folder:hover .report-folder-lid { transform: none; }
 }
+
+/* ==== Dark contrast bridge v2 (2027-01-02) — every light utility used
+   across pages resolves to a readable dark equivalent. WCAG AA targets:
+   primary #eef3fa on #12233c ≈ 13:1, secondary #b7c5da ≈ 8:1. ==== */
+/* Light tint backgrounds -> translucent identity tints */
+html.dark .bg-teal-50, html.dark .bg-emerald-50, html.dark .bg-teal-50\/50, html.dark .bg-teal-50\/60, html.dark .bg-emerald-50\/70 { background-color: rgba(24,166,160,.16) !important; }
+html.dark .bg-amber-50, html.dark .bg-amber-50\/60, html.dark .bg-amber-100 { background-color: rgba(243,181,68,.16) !important; }
+html.dark .bg-rose-50, html.dark .bg-rose-50\/60, html.dark .bg-rose-100 { background-color: rgba(225,29,72,.18) !important; }
+html.dark .bg-indigo-50, html.dark .bg-indigo-100, html.dark .bg-ai-50 { background-color: rgba(120,96,216,.20) !important; }
+html.dark .bg-navy-50, html.dark .bg-navy-100 { background-color: rgba(40,103,199,.20) !important; }
+html.dark .bg-slate-50, html.dark .bg-stone-50, html.dark .bg-slate-100, html.dark .bg-slate-200 { background-color: var(--surface-elevated) !important; }
+html.dark .bg-teal-100, html.dark .bg-emerald-100 { background-color: rgba(24,166,160,.24) !important; }
+html.dark .bg-white\/50, html.dark .bg-white\/60, html.dark .bg-white\/70, html.dark .bg-white\/80, html.dark .bg-white\/85, html.dark .bg-white\/90, html.dark .bg-white\/95 { background-color: rgba(18,35,60,.88) !important; }
+/* Dark text shades -> light equivalents */
+html.dark .text-teal-600, html.dark .text-teal-700, html.dark .text-teal-800, html.dark .text-teal-900, html.dark .text-teal-950,
+html.dark .text-emerald-600, html.dark .text-emerald-700, html.dark .text-emerald-800, html.dark .text-emerald-900 { color: #5cc9c2 !important; }
+html.dark .text-amber-600, html.dark .text-amber-700, html.dark .text-amber-800, html.dark .text-amber-900, html.dark .text-gold-500, html.dark .text-gold-600 { color: #f6cd7d !important; }
+html.dark .text-rose-600, html.dark .text-rose-700, html.dark .text-rose-800 { color: #fda4af !important; }
+html.dark .text-indigo-500, html.dark .text-indigo-600, html.dark .text-indigo-800, html.dark .text-indigo-900,
+html.dark .text-ai-500, html.dark .text-ai-600, html.dark .text-ai-700 { color: #c4b5f5 !important; }
+html.dark .text-navy-600, html.dark .text-navy-700, html.dark .text-navy-800, html.dark .text-navy-950 { color: #9db9ea !important; }
+html.dark .text-slate-500, html.dark .text-slate-600 { color: var(--text-secondary) !important; }
+html.dark .text-slate-700, html.dark .text-slate-800, html.dark .text-zinc-800, html.dark .text-zinc-900, html.dark .text-zinc-950 { color: var(--text-primary) !important; }
+/* Light borders/rings -> hairline or translucent identity */
+html.dark .border-slate-100, html.dark .border-slate-200, html.dark .border-slate-300, html.dark .border-slate-300\/80, html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: var(--border-hairline) !important; }
+html.dark .border-teal-200, html.dark .border-emerald-100, html.dark .border-emerald-200, html.dark .border-emerald-200\/80 { border-color: rgba(43,189,180,.40) !important; }
+html.dark .border-amber-200, html.dark .border-amber-300 { border-color: rgba(243,181,68,.45) !important; }
+html.dark .border-rose-100, html.dark .border-rose-200, html.dark .border-rose-300 { border-color: rgba(253,164,175,.40) !important; }
+html.dark .border-indigo-200 { border-color: rgba(196,181,245,.40) !important; }
+html.dark .ring-slate-200, html.dark .ring-navy-100 { --tw-ring-color: var(--border-hairline) !important; }
+html.dark .ring-teal-100, html.dark .ring-teal-200, html.dark .ring-emerald-100, html.dark .ring-emerald-200 { --tw-ring-color: rgba(43,189,180,.40) !important; }
+html.dark .ring-amber-200, html.dark .ring-amber-300 { --tw-ring-color: rgba(243,181,68,.45) !important; }
+html.dark .ring-rose-200 { --tw-ring-color: rgba(253,164,175,.40) !important; }
+html.dark .ring-indigo-200, html.dark .ring-ai-100 { --tw-ring-color: rgba(196,181,245,.40) !important; }
+/* Gradient stops that were light */
+html.dark .from-white { --tw-gradient-from: var(--surface-card) var(--tw-gradient-from-position) !important; }
+html.dark .via-white { --tw-gradient-via: var(--surface-card) var(--tw-gradient-via-position) !important; }
+html.dark .to-white { --tw-gradient-to: var(--surface-card) var(--tw-gradient-to-position) !important; }
+html.dark .from-teal-50\/60 { --tw-gradient-from: rgba(24,166,160,.18) var(--tw-gradient-from-position) !important; }
+html.dark .to-teal-50 { --tw-gradient-to: rgba(24,166,160,.14) var(--tw-gradient-to-position) !important; }
+/* Charts/SVG text + grid inherit readable color */
+html.dark svg text { fill: var(--text-secondary); }
+html.dark .recharts-cartesian-grid line { stroke: var(--border-hairline); }
+/* Disabled + placeholders stay legible */
+html.dark button:disabled, html.dark input:disabled, html.dark select:disabled { opacity: .55; }
+html.dark ::selection { background: rgba(43,189,180,.35); color: #fff; }
+
+/* Radical simplification layer (2027-01-02): one purpose per page,
+   calmer rhythm, secondary content behind native <details>. */
+main > div > * + * { margin-top: 1.25rem; }
+main details > summary { cursor: pointer; }
+main details:not([open]) > summary { opacity: .92; }
+.editorial-card { border-radius: 20px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
