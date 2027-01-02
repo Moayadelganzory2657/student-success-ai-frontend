@@ -38,6 +38,11 @@ import type {
   ResearchExportResponse,
   AbstractResponse,
   ModelDriftResponse,
+  AdminUser,
+  AdminUserCreate,
+  AdminUserScope,
+  AdminUserUpdate,
+  UserRole,
 } from "../types/api";
 import { normalizeRiskLevel } from "../lib/arabic";
 
@@ -79,6 +84,72 @@ function normalizeRows<T>(payload: unknown, namedKey: string): T[] {
     }
   }
   return [];
+}
+
+/* ---- Admin users: tolerant read-side normalization. The write side sends
+   exactly {name,email,role,scope,class_name,student_id,active}; reads also
+   accept is_active / class / student aliases and {users:[...]} wrappers so
+   the page works whatever shape the backend settles on. ---- */
+const ADMIN_ROLES: UserRole[] = ["admin", "counselor", "teacher", "parent"];
+
+export function scopeForRole(role: UserRole): AdminUserScope {
+  if (role === "teacher") return "class";
+  if (role === "parent") return "student";
+  return "all";
+}
+
+function asTrimmedString(value: unknown): string {
+  return typeof value === "string" || typeof value === "number"
+    ? String(value).trim()
+    : "";
+}
+
+function asActiveFlag(raw: Record<string, unknown>): boolean {
+  const value = raw.active ?? raw.is_active ?? raw.enabled;
+  if (typeof value === "boolean") return value;
+  if (typeof value === "number") return value !== 0;
+  if (typeof value === "string") {
+    const v = value.trim().toLowerCase();
+    if (["false", "0", "no", "inactive", "disabled", "معطّل", "معطل"].includes(v))
+      return false;
+    if (["true", "1", "yes", "active", "enabled", "مفعّل", "مفعل"].includes(v))
+      return true;
+  }
+  const status = asTrimmedString(raw.status).toLowerCase();
+  if (["inactive", "disabled", "deactivated"].includes(status)) return false;
+  return true;
+}
+
+function normalizeAdminUser(payload: unknown): AdminUser | null {
+  if (!payload || typeof payload !== "object") return null;
+  const outer = payload as Record<string, unknown>;
+  const raw =
+    outer.user && typeof outer.user === "object"
+      ? (outer.user as Record<string, unknown>)
+      : outer;
+  const email = asTrimmedString(raw.email);
+  const name = asTrimmedString(raw.name);
+  if (!email && !name) return null;
+  const roleRaw = asTrimmedString(raw.role).toLowerCase() as UserRole;
+  const role = ADMIN_ROLES.includes(roleRaw) ? roleRaw : "teacher";
+  const scopeRaw = asTrimmedString(raw.scope).toLowerCase();
+  const scope: AdminUserScope =
+    scopeRaw === "all" || scopeRaw === "class" || scopeRaw === "student"
+      ? scopeRaw
+      : scopeForRole(role);
+  const className = asTrimmedString(raw.class_name ?? raw.class ?? raw.className);
+  const studentId = asTrimmedString(raw.student_id ?? raw.student ?? raw.studentId);
+  return {
+    id:
+      typeof raw.id === "string" || typeof raw.id === "number" ? raw.id : null,
+    name,
+    email,
+    role,
+    scope,
+    class_name: className || null,
+    student_id: studentId || null,
+    active: asActiveFlag(raw),
+  };
 }
 
 export class APIClientError extends Error {
@@ -127,6 +198,10 @@ function arabicErrorMessage(
     return "انتهت جلسة الدخول أو لم يتم التحقق من هويتك. سجّل الدخول مرة أخرى.";
   if (has("forbidden", "permission", "not_allowed", "insufficient"))
     return "ليست لديك صلاحية لتنفيذ هذا الإجراء بحسابك الحالي.";
+  if (has("last_admin", "last admin", "only admin"))
+    return "لا يمكن تنفيذ هذا الإجراء: يجب أن يبقى حساب إدارة واحد مفعَّل على الأقل.";
+  if (has("already_exists", "already exists", "duplicate", "unique"))
+    return "هذا البريد الإلكتروني مسجل مسبقًا لمستخدم آخر. تأكد من البريد أو عدّل المستخدم الموجود.";
   if (has("not_found", "report not found", "student not found"))
     return "لم يتم العثور على العنصر المطلوب. تأكد من الرقم أو المعرّف وحاول مرة أخرى.";
   if (has("validation", "invalid_input", "unprocessable", "field required", "missing required"))
@@ -166,7 +241,7 @@ function normalizeEnums<T>(value: T): T {
     for (const [key, v] of Object.entries(obj)) {
       if (key === "risk_level" && typeof v === "string") {
         obj[key] = normalizeRiskLevel(v) ?? v;
-      } else if ((key === "role" || key === "horizon") && typeof v === "string") {
+      } else if ((key === "role" || key === "horizon" || key === "scope") && typeof v === "string") {
         obj[key] = v.trim().toLowerCase();
       } else {
         normalizeEnums(v);
@@ -246,7 +321,10 @@ async function requestJSON<T>(path: string, init?: RequestInit): Promise<T> {
     );
   }
 
-  return normalizeEnums((await response.json()) as T);
+  // 204 / empty body (e.g. DELETE) has no JSON to parse.
+  const text = await response.text();
+  if (!text.trim()) return undefined as T;
+  return normalizeEnums(JSON.parse(text) as T);
 }
 
 export interface BlobDownload {
@@ -698,6 +776,48 @@ export const apiClient = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({}),
     });
+  },
+
+  /* ---- Admin user management (admin only). Auth + API-key headers come
+     from withApiKey inside requestJSON, same as every other method.
+     Create/update resolve to the server's user record when it returns one,
+     or null when it only acknowledges (caller falls back to what it sent). */
+  async listAdminUsers(): Promise<AdminUser[]> {
+    const payload = await requestJSON<unknown>("/api/v1/admin/users");
+    return normalizeRows<unknown>(payload, "users")
+      .map((row) => normalizeAdminUser(row))
+      .filter((user): user is AdminUser => user !== null);
+  },
+
+  async createAdminUser(payload: AdminUserCreate): Promise<AdminUser | null> {
+    const res = await requestJSON<unknown>("/api/v1/admin/users", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    return normalizeAdminUser(res);
+  },
+
+  async updateAdminUser(
+    identifier: string | number,
+    payload: AdminUserUpdate
+  ): Promise<AdminUser | null> {
+    const res = await requestJSON<unknown>(
+      `/api/v1/admin/users/${encodeURIComponent(String(identifier))}`,
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      }
+    );
+    return normalizeAdminUser(res);
+  },
+
+  async deleteAdminUser(identifier: string | number): Promise<void> {
+    await requestJSON<unknown>(
+      `/api/v1/admin/users/${encodeURIComponent(String(identifier))}`,
+      { method: "DELETE" }
+    );
   },
 };
 

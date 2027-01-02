@@ -22,6 +22,7 @@ import {
   ShieldCheck,
   Sheet,
   Sun,
+  UserCog,
   UserPlus,
   Users,
   X,
@@ -96,6 +97,9 @@ const AuditLogPage = lazy(() =>
 const ArchitecturePage = lazy(() =>
   import("./pages/ArchitecturePage").then((m) => ({ default: m.ArchitecturePage }))
 );
+const AdminUsersPage = lazy(() =>
+  import("./pages/AdminUsersPage").then((m) => ({ default: m.AdminUsersPage }))
+);
 import type {
   BatchPredictionResponse,
   CohortStudentItem,
@@ -119,6 +123,7 @@ type ActiveTab =
   | "architecture"
   | "methodology"
   | "audit"
+  | "users"
   | "settings"
   | "calendar"
   | "kanban"
@@ -157,6 +162,7 @@ const NAV_GROUPS: { heading: string; items: NavItem[] }[] = [
       { id: "reports", label: "التقارير", subtitle: "توليد ومشاركة", icon: FileText, roles: STAFF },
       { id: "sheets", label: "مزامنة جداول بيانات جوجل", subtitle: "مزامنة آمنة", icon: Sheet, roles: ["admin"] },
       { id: "sources", label: "المصادر", subtitle: "مراجع منتقاة", icon: BookMarked, roles: STAFF },
+      { id: "users", label: "إدارة المستخدمين والصلاحيات", subtitle: "الأدوار ونطاق الوصول", icon: UserCog, roles: ["admin"] },
       { id: "settings", label: "الإعدادات", subtitle: "حالة النظام", icon: Settings, roles: STAFF },
     ],
   },
@@ -984,6 +990,8 @@ export default function App() {
               {activeTab === "architecture" && <ArchitecturePage />}
 
               {activeTab === "audit" && user.role === "admin" && <AuditLogPage />}
+
+              {activeTab === "users" && user.role === "admin" && <AdminUsersPage />}
 
               {activeTab === "settings" && (
                 <SettingsPage

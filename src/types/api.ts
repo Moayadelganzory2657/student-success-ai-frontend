@@ -789,3 +789,34 @@ export interface AuditEntry {
 export interface AuditLogResponse {
   entries?: AuditEntry[] | null;
 }
+
+/* ---- Admin user management (/api/v1/admin/users, admin only) ---- */
+
+/** Access scope, derived from the role: admin/counselor see everyone,
+ *  a teacher sees one class, a parent sees one student. */
+export type AdminUserScope = "all" | "class" | "student";
+
+export interface AdminUser {
+  id?: string | number | null;
+  name: string;
+  email: string;
+  role: UserRole;
+  scope: AdminUserScope;
+  class_name?: string | null;
+  student_id?: string | null;
+  active: boolean;
+}
+
+export interface AdminUserCreate {
+  name: string;
+  email: string;
+  role: UserRole;
+  scope: AdminUserScope;
+  class_name: string | null;
+  student_id: string | null;
+  active: boolean;
+}
+
+export type AdminUserUpdate = Partial<
+  Pick<AdminUser, "name" | "role" | "scope" | "class_name" | "student_id" | "active">
+>;
