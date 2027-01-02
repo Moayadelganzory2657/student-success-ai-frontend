@@ -640,3 +640,25 @@ html.dark .glass-chip {
   .sanad-bar3d, .sanad-live-dot::after, .sanad-avatar-orbit, .sanad-avatar-float { animation: none; }
   .sanad-tilt3d { transition: none; }
 }
+
+/* Reports library — 3D folder cards, motion transform/opacity only */
+.report-folder { perspective: 900px; }
+.report-folder-inner { transform-style: preserve-3d; transition: transform 450ms var(--ease-spring), box-shadow 450ms ease; will-change: transform; }
+@media (hover: hover) and (pointer: fine) {
+  .report-folder:hover .report-folder-inner { transform: rotateX(6deg) rotateY(-7deg) translateY(-5px); box-shadow: 0 30px 54px -22px rgba(16,43,85,.42); }
+  .report-folder:hover .report-folder-lid { transform: rotateX(-24deg); }
+}
+.report-folder-lid { transform-origin: bottom center; transition: transform 450ms var(--ease-spring); will-change: transform; }
+.report-file-row { transition: transform 300ms var(--ease-spring), border-color 300ms ease, background-color 300ms ease; }
+@media (hover: hover) and (pointer: fine) {
+  .report-file-row:hover { transform: translateX(-4px) translateZ(0); }
+}
+@keyframes report-rise { from { opacity: 0; transform: translateY(14px) rotateX(6deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+.report-rise { animation: report-rise 550ms var(--ease-spring) both; }
+@keyframes report-float { 0%,100% { transform: translateY(0) rotateY(-14deg) rotateX(8deg); } 50% { transform: translateY(-9px) rotateY(10deg) rotateX(4deg); } }
+.report-hero-3d { transform-style: preserve-3d; animation: report-float 7s ease-in-out infinite; will-change: transform; }
+@media (prefers-reduced-motion: reduce) {
+  .report-folder-inner, .report-folder-lid, .report-file-row { transition: none; }
+  .report-rise, .report-hero-3d { animation: none; }
+  .report-folder:hover .report-folder-inner, .report-folder:hover .report-folder-lid { transform: none; }
+}

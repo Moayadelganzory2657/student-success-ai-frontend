@@ -1065,3 +1065,23 @@ export interface TaskCreatePayload {
 }
 
 export type TaskUpdatePayload = Partial<TaskCreatePayload>;
+
+/* ---- Reports library (folders of monthly PDF reports) ---- */
+export interface ReportLibraryItem {
+  student_id: string;
+  student_name: string;
+  class_name: string;
+  month: string;
+  risk_level: string;
+  risk_level_ar: string;
+  risk_percent: number | null;
+  plan_status: string;
+  pdf_url: string;
+  pdf_name: string;
+  drive_folder_url: string;
+}
+export interface ReportLibraryResponse {
+  items: ReportLibraryItem[];
+  summary: { total: number; with_pdf: number; months: number; classes: number; students: number };
+  drive_folder_url: string;
+}

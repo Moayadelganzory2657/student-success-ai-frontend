@@ -51,6 +51,7 @@ import type {
   ArchiveReportSection,
   RiskHistoryPoint,
   StudentArchive,
+  ReportLibraryResponse,
   StudentNote,
   AutomationApproval,
   AutomationDecideResponse,
@@ -1313,6 +1314,10 @@ export const apiClient = {
       `/api/v1/students/${encodeURIComponent(studentId)}/archive`
     );
     return normalizeStudentArchive(payload, studentId);
+  },
+
+  async getReportsLibrary(): Promise<ReportLibraryResponse> {
+    return requestJSON<ReportLibraryResponse>("/api/v1/reports/library");
   },
 
   async addStudentNote(studentId: string, text: string): Promise<StudentNote | null> {
