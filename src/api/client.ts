@@ -60,6 +60,14 @@ import type {
   AutomationRunStatus,
   AutomationScheduleEntry,
   AutomationStatusResponse,
+  BackendTask,
+  BackendTaskPriority,
+  BackendTaskStatus,
+  DashboardClassSlice,
+  DashboardInsight,
+  DashboardSummary,
+  TaskCreatePayload,
+  TaskUpdatePayload,
 } from "../types/api";
 import { normalizeRiskLevel } from "../lib/arabic";
 
@@ -892,6 +900,154 @@ function normalizeAutomationApproval(raw: RawObj): AutomationApproval | null {
   };
 }
 
+/* ---- Dashboard summary + tasks: tolerant read-side normalization.
+   Counts may sit at the root or under summary/kpis/students/risk/tasks/
+   reports/alerts wrappers, under several alias keys; unknown numeric
+   counters are kept in extra_counts so nothing the backend sends is lost. ---- */
+function deepPickNum(sources: RawObj[], ...keys: string[]): number | null {
+  for (const src of sources) {
+    const n = pickNum(src, ...keys);
+    if (n !== null) return n;
+  }
+  return null;
+}
+function deepPickStr(sources: RawObj[], ...keys: string[]): string | null {
+  for (const src of sources) {
+    const s = pickStr(src, ...keys);
+    if (s) return s;
+  }
+  return null;
+}
+
+function normalizeDashboardSummary(payload: unknown): DashboardSummary {
+  const root = asObj(payload);
+  const wrapped = asObj(pick(root, "summary", "data", "result", "dashboard"));
+  const base = Object.keys(wrapped).length ? { ...wrapped, ...root } : root;
+  const sub = (o: RawObj, ...keys: string[]) => asObj(pick(o, ...keys));
+  const kpis = sub(base, "kpis", "summary_kpis", "students", "student_counts");
+  const risk = sub(base, "risk", "risk_distribution", "risk_counts");
+  const tasks = sub(base, "tasks", "task_counts", "kanban");
+  const reports = sub(base, "reports", "report_counts");
+  const alerts = sub(base, "alerts", "notifications", "alert_counts");
+  const all = [base, kpis, risk];
+  const pctOf = (count: number | null, total: number | null, pct: number | null) =>
+    pct !== null ? Math.round(pct * 10) / 10
+      : count !== null && total ? Math.round((count / total) * 1000) / 10 : null;
+
+  const total = deepPickNum(all, "total_students", "students_total", "total", "count");
+  const high = deepPickNum(all, "high_risk_count", "high_count", "high", "high_risk");
+  const medium = deepPickNum(all, "medium_risk_count", "medium_count", "medium", "medium_risk");
+  const low = deepPickNum(all, "low_risk_count", "low_count", "low", "low_risk");
+
+  const classes: DashboardClassSlice[] = pickRows(base, "classes", "by_class", "class_breakdown", "per_class")
+    .map((r) => ({
+      class_name: pickStr(r, "class_name", "class", "name", "label_ar", "label") ?? "",
+      total: pickNum(r, "total_students", "total", "count", "students"),
+      high_risk: pickNum(r, "high_risk_count", "high_count", "high", "high_risk"),
+      avg_risk_percent: pickPct(r, "avg_risk_percent", "avg_risk", "risk_percent", "average_risk_percent"),
+    }))
+    .filter((c) => c.class_name);
+
+  const insights: DashboardInsight[] = pickRows(base, "insights", "smart_insights", "recommendations", "highlights")
+    .map((r) => {
+      const sev = (pickStr(r, "severity", "level", "priority") ?? "").toLowerCase();
+      return {
+        title_ar: pickStr(r, "title_ar", "title", "headline_ar", "headline", "message_ar", "message") ?? "",
+        detail_ar: pickStr(r, "detail_ar", "detail", "description_ar", "description", "body_ar", "body"),
+        severity: (["high", "critical", "urgent"].includes(sev) ? "high"
+          : ["medium", "warning"].includes(sev) ? "medium"
+          : sev === "low" ? "low" : "info") as DashboardInsight["severity"],
+        tab: pickStr(r, "tab", "target_tab", "link_tab", "route"),
+        student_id: pickStr(r, "student_id", "student"),
+      };
+    })
+    .filter((i) => i.title_ar);
+
+  const known = new Set([
+    "total_students", "high_risk_count", "medium_risk_count", "low_risk_count",
+    "high_risk_pct", "medium_risk_pct", "low_risk_pct", "avg_risk_percent",
+    "avg_absences", "total", "count",
+    "tasks_total", "tasks_open", "tasks_overdue", "tasks_due_today", "tasks_done",
+    "reports_total", "alerts_total", "alerts_unread", "open", "overdue", "done",
+    "due_today", "unread", "new_alerts", "total_tasks", "open_tasks",
+    "overdue_tasks", "done_tasks", "total_reports", "total_alerts", "unread_alerts",
+  ]);
+  const extra_counts: Record<string, number> = {};
+  for (const src of [base, kpis, tasks, reports, alerts]) {
+    for (const [k, v] of Object.entries(src)) {
+      const n = typeof v === "string" ? Number(v) : v;
+      if (!known.has(k) && typeof n === "number" && Number.isFinite(n) && !(k in extra_counts))
+        extra_counts[k] = n;
+    }
+  }
+
+  return {
+    generated_at: deepPickStr([base], "generated_at", "updated_at", "checked_at", "timestamp"),
+    total_students: total,
+    high_risk_count: high,
+    medium_risk_count: medium,
+    low_risk_count: low,
+    high_risk_pct: pctOf(high, total, deepPickNum(all, "high_risk_pct", "high_pct", "high_percent")),
+    medium_risk_pct: pctOf(medium, total, deepPickNum(all, "medium_risk_pct", "medium_pct", "medium_percent")),
+    low_risk_pct: pctOf(low, total, deepPickNum(all, "low_risk_pct", "low_pct", "low_percent")),
+    avg_risk_percent: (() => {
+      const n = deepPickNum(all, "avg_risk_percent", "average_risk_percent", "avg_risk", "mean_risk_percent");
+      return n === null ? null : Math.round((n > 0 && n <= 1 ? n * 100 : n) * 10) / 10;
+    })(),
+    avg_absences: deepPickNum(all, "avg_absences", "average_absences", "mean_absences"),
+    tasks_total: deepPickNum([tasks, base], "tasks_total", "total_tasks", "total", "count"),
+    tasks_open: deepPickNum([tasks, base], "tasks_open", "open_tasks", "open", "active", "pending"),
+    tasks_overdue: deepPickNum([tasks, base], "tasks_overdue", "overdue_tasks", "overdue", "late"),
+    tasks_due_today: deepPickNum([tasks, base], "tasks_due_today", "due_today", "today"),
+    tasks_done: deepPickNum([tasks, base], "tasks_done", "done_tasks", "done", "completed"),
+    reports_total: deepPickNum([reports, base], "reports_total", "total_reports", "total", "count"),
+    reports_latest_month: deepPickStr([reports, base], "latest_month", "last_month", "month"),
+    alerts_total: deepPickNum([alerts, base], "alerts_total", "total_alerts", "total", "count"),
+    alerts_unread: deepPickNum([alerts, base], "alerts_unread", "unread_alerts", "unread", "new_alerts"),
+    classes,
+    insights,
+    extra_counts,
+  };
+}
+
+function normalizeTaskStatus(raw: unknown): BackendTaskStatus {
+  const v = typeof raw === "string" ? raw.trim().toLowerCase() : "";
+  if (["doing", "in_progress", "inprogress", "active", "started", "قيد التنفيذ"].includes(v)) return "doing";
+  if (["waiting", "blocked", "on_hold", "paused", "بانتظار"].includes(v)) return "waiting";
+  if (["done", "completed", "complete", "closed", "finished", "مكتملة"].includes(v)) return "done";
+  return "new";
+}
+function normalizeTaskPriority(raw: unknown): BackendTaskPriority {
+  const v = typeof raw === "string" ? raw.trim().toLowerCase() : "";
+  if (["high", "urgent", "critical", "عالية"].includes(v)) return "high";
+  if (["low", "منخفضة"].includes(v)) return "low";
+  return "medium";
+}
+function normalizeBackendTask(raw: unknown): BackendTask | null {
+  const o = asObj(raw);
+  const inner = asObj(pick(o, "task", "data", "result"));
+  const src = Object.keys(inner).length && !o.title ? inner : o;
+  const id = pick(src, "id", "_id", "task_id");
+  const title = pickStr(src, "title", "name", "action", "summary_ar", "summary");
+  if ((typeof id !== "string" && typeof id !== "number") || !title) return null;
+  const due = pickStr(src, "due_date", "due", "deadline", "scheduled_at", "due_at");
+  return {
+    id: String(id),
+    title,
+    description: pickStr(src, "description", "detail_ar", "detail", "notes", "note"),
+    student_id: pickStr(src, "student_id", "student"),
+    assignee: pickStr(src, "assignee", "assigned_to", "owner", "assignee_email", "assignee_name", "responsible"),
+    assignee_role: pickStr(src, "assignee_role", "owner_role", "role", "assigned_role"),
+    class_name: pickStr(src, "class_name", "class"),
+    priority: normalizeTaskPriority(pick(src, "priority")),
+    status: normalizeTaskStatus(pick(src, "status", "state", "column")),
+    due_date: due ? due.slice(0, 10) : null,
+    kind: pickStr(src, "kind", "type", "category"),
+    created_at: pickStr(src, "created_at"),
+    updated_at: pickStr(src, "updated_at"),
+  };
+}
+
 export const apiClient = {
   getHealth(): Promise<HealthResponse> {
     return requestJSON<HealthResponse>("/api/v1/health");
@@ -1398,6 +1554,60 @@ export const apiClient = {
       status: pickStr(src, "status", "state"),
       message_ar: pickStr(src, "message_ar", "message", "detail_ar", "detail"),
     };
+  },
+  /* ---- Dashboard summary (polled for the live overview) ---- */
+  async getDashboardSummary(): Promise<DashboardSummary> {
+    const payload = await requestJSON<unknown>("/api/v1/dashboard/summary");
+    return normalizeDashboardSummary(payload);
+  },
+
+  /* ---- Tasks CRUD (kanban / calendar / profile). A 404 means the
+     backend build has not shipped task routes yet; callers degrade to
+     the local task store with a clear notice. ---- */
+  async listTasks(params?: {
+    student_id?: string;
+    assignee?: string;
+    status?: BackendTaskStatus;
+  }): Promise<BackendTask[]> {
+    const search = new URLSearchParams();
+    if (params?.student_id) search.set("student_id", params.student_id);
+    if (params?.assignee) search.set("assignee", params.assignee);
+    if (params?.status) search.set("status", params.status);
+    const qs = search.toString();
+    const payload = await requestJSON<unknown>(`/api/v1/tasks${qs ? `?${qs}` : ""}`);
+    return normalizeRows<unknown>(payload, "tasks")
+      .map(normalizeBackendTask)
+      .filter((t): t is BackendTask => t !== null);
+  },
+
+  async createTask(payload: TaskCreatePayload): Promise<BackendTask | null> {
+    const res = await requestJSON<unknown>("/api/v1/tasks", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    return normalizeBackendTask(res);
+  },
+
+  async updateTask(
+    id: string,
+    payload: TaskUpdatePayload
+  ): Promise<BackendTask | null> {
+    const res = await requestJSON<unknown>(
+      `/api/v1/tasks/${encodeURIComponent(id)}`,
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      }
+    );
+    return normalizeBackendTask(res);
+  },
+
+  async deleteTask(id: string): Promise<void> {
+    await requestJSON<unknown>(`/api/v1/tasks/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
   },
 };
 

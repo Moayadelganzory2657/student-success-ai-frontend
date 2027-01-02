@@ -986,3 +986,82 @@ export interface AutomationDecideResponse {
   status: string | null;
   message_ar: string | null;
 }
+
+/* ---- Dashboard summary (GET /api/v1/dashboard/summary) + tasks CRUD
+   (/api/v1/tasks). Normalized tolerantly in api/client.ts: alias keys and
+   nested wrappers never reach the UI, and every count may be null when
+   the backend build does not report it yet. ---- */
+export interface DashboardClassSlice {
+  class_name: string;
+  total: number | null;
+  high_risk: number | null;
+  avg_risk_percent: number | null;
+}
+
+export interface DashboardInsight {
+  title_ar: string;
+  detail_ar: string | null;
+  severity: "high" | "medium" | "low" | "info";
+  tab: string | null;
+  student_id: string | null;
+}
+
+export interface DashboardSummary {
+  generated_at: string | null;
+  total_students: number | null;
+  high_risk_count: number | null;
+  medium_risk_count: number | null;
+  low_risk_count: number | null;
+  high_risk_pct: number | null;
+  medium_risk_pct: number | null;
+  low_risk_pct: number | null;
+  avg_risk_percent: number | null;
+  avg_absences: number | null;
+  tasks_total: number | null;
+  tasks_open: number | null;
+  tasks_overdue: number | null;
+  tasks_due_today: number | null;
+  tasks_done: number | null;
+  reports_total: number | null;
+  reports_latest_month: string | null;
+  alerts_total: number | null;
+  alerts_unread: number | null;
+  classes: DashboardClassSlice[];
+  insights: DashboardInsight[];
+  /** Any extra numeric counters the backend sent, for the details grid. */
+  extra_counts: Record<string, number>;
+}
+
+export type BackendTaskStatus = "new" | "doing" | "waiting" | "done";
+export type BackendTaskPriority = "high" | "medium" | "low";
+
+export interface BackendTask {
+  id: string;
+  title: string;
+  description: string | null;
+  student_id: string | null;
+  assignee: string | null;
+  assignee_role: string | null;
+  class_name: string | null;
+  priority: BackendTaskPriority;
+  status: BackendTaskStatus;
+  due_date: string | null;
+  kind: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface TaskCreatePayload {
+  title: string;
+  description?: string | null;
+  student_id?: string | null;
+  assignee?: string | null;
+  assignee_role?: string | null;
+  class_name?: string | null;
+  priority: BackendTaskPriority;
+  status: BackendTaskStatus;
+  due_date?: string | null;
+  kind?: string | null;
+}
+
+export type TaskUpdatePayload = Partial<TaskCreatePayload>;

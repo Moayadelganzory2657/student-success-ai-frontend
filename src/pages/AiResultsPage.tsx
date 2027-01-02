@@ -22,11 +22,12 @@ interface AiResultsPageProps {
   activeHorizon: HorizonType;
   cohortStudents: CohortStudentItem[];
   onOpenProfile: (student: CohortStudentItem) => void;
+  onNavigateTab?: (tab: "kanban" | "calendar") => void;
 }
 
 /** AI Results (sidebar proposal): structured Gemini class summary (JSON keys
  *  from proposal), early-decline detection, data-quality monitor. */
-export function AiResultsPage({ activeHorizon, cohortStudents, onOpenProfile }: AiResultsPageProps) {
+export function AiResultsPage({ activeHorizon, cohortStudents, onOpenProfile, onNavigateTab }: AiResultsPageProps) {
   const [summary, setSummary] = useState<ClassSummaryStructuredResponse | null>(null);
   const [quality, setQuality] = useState<DataQualityResponse | null>(null);
   const [loading, setLoading] = useState<"summary" | "quality" | null>(null);
@@ -56,11 +57,20 @@ export function AiResultsPage({ activeHorizon, cohortStudents, onOpenProfile }: 
             <Bot className="h-6 w-6 text-ai-500" /> نتائج الذكاء الاصطناعي
           </h2>
           <p className="mt-1 text-sm text-[#64748b]">
-            محلل خطورة ذكي + كشف التراجع المبكر + مراقب جودة البيانات — بلا أسماء في أي
-            طلب للذكاء الاصطناعي، والقرار النهائي للمرشد.
+            خطورة وتراجع مبكر وجودة بيانات — بلا أسماء في أي طلب، والقرار للمرشد.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          {onNavigateTab && (
+            <button
+              type="button"
+              onClick={() => onNavigateTab("kanban")}
+              className="rounded-btn bg-gradient-to-l from-navy-900 to-teal-600 px-4 py-2.5 text-sm font-extrabold text-white"
+            >
+              <ListChecks className="ml-1 inline h-4 w-4" />
+              حوّل التنبيه إلى مهمة في كانبان
+            </button>
+          )}
           <button
             type="button"
             disabled={loading !== null}
@@ -225,8 +235,7 @@ export function AiResultsPage({ activeHorizon, cohortStudents, onOpenProfile }: 
 
       {!summary && !quality && !error && (
         <div className="editorial-card p-10 text-center text-sm text-[#64748b]">
-          اضغط «ملخص تنفيذي منظم» لتحليل الدفعة الحالية بـGemini، أو «فحص جودة البيانات»
-          لمراجعة سجلات جدول البيانات قبل التحليل.
+          «ملخص تنفيذي منظم» لتحليل الدفعة، أو «فحص جودة البيانات» قبل التحليل.
         </div>
       )}
     </div>

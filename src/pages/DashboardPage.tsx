@@ -1,16 +1,23 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  Activity,
   AlertTriangle,
   BarChart3,
+  BellRing,
+  CalendarDays,
   CheckCircle2,
   ClipboardCheck,
   ArrowLeft,
   FileText,
+  KanbanSquare,
+  Lightbulb,
+  RefreshCw,
   ShieldCheck,
   Sparkles,
   Users,
 } from "lucide-react";
 import { APIClientError, apiClient } from "../api/client";
+import { Bar3DChart, Donut3D } from "../components/Charts3D";
 import { ClassComparison } from "../components/ClassComparison";
 import {
   KpiCard,
@@ -19,10 +26,16 @@ import {
 } from "../components/widgets";
 import type {
   CohortStudentItem,
+  DashboardSummary,
+  HealthResponse,
   HorizonType,
   MetricsSummaryResponse,
   SampleStudentsResponse,
 } from "../types/api";
+
+export type DashboardNavTab =
+  | "entry" | "plan" | "reports" | "sheets" | "students"
+  | "kanban" | "calendar" | "ai" | "myprofile";
 import { isRiskLevel } from "../lib/arabic";
 
 
@@ -42,9 +55,7 @@ interface DashboardPageProps {
   cohortStudents: CohortStudentItem[];
   onInspectStudent: (student: CohortStudentItem) => void;
   onOpenProfile: (student: CohortStudentItem) => void;
-  onNavigateTab: (
-    tab: "entry" | "plan" | "reports" | "sheets" | "students"
-  ) => void;
+  onNavigateTab: (tab: DashboardNavTab) => void;
   /** Counselor is read-only: hide write entry points. */
   canWrite?: boolean;
 }
@@ -61,6 +72,47 @@ export function DashboardPage({
   const [sample, setSample] = useState<SampleStudentsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [summary, setSummary] = useState<DashboardSummary | null>(null);
+  const [health, setHealth] = useState<HealthResponse | null>(null);
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+  const [liveError, setLiveError] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const liveBusy = useRef(false);
+
+  /** Live layer: dashboard summary + health, polled every 30s. A failed
+   *  poll keeps the last good numbers and flags the indicator offline. */
+  const refreshLive = useCallback(async () => {
+    if (liveBusy.current) return;
+    liveBusy.current = true;
+    setRefreshing(true);
+    const [sumRes, healthRes] = await Promise.allSettled([
+      apiClient.getDashboardSummary(),
+      apiClient.getHealth(),
+    ]);
+    if (sumRes.status === "fulfilled") setSummary(sumRes.value);
+    if (healthRes.status === "fulfilled") setHealth(healthRes.value);
+    else setHealth(null);
+    if (sumRes.status === "fulfilled" || healthRes.status === "fulfilled") {
+      setLastUpdated(new Date());
+      setLiveError(
+        sumRes.status === "rejected"
+          ? "ملخص اللوحة غير متاح بعد من الخادم — تُعرض أحدث بيانات متاحة."
+          : null
+      );
+    } else {
+      setLiveError("تعذر الاتصال بالخادم — تُعرض آخر بيانات محملة.");
+    }
+    setRefreshing(false);
+    liveBusy.current = false;
+  }, []);
+
+  useEffect(() => {
+    void refreshLive();
+    const id = window.setInterval(() => {
+      if (!document.hidden) void refreshLive();
+    }, 30_000);
+    return () => window.clearInterval(id);
+  }, [refreshLive]);
 
   useEffect(() => {
     let cancelled = false;
@@ -118,10 +170,75 @@ export function DashboardPage({
     (spotlight?.raw_payload?.["الاسم"] as string | undefined) || spotlight?.student_id;
   const spotlightClass =
     (spotlight?.raw_payload?.["الفصل"] as string | undefined) || "";
-  const totalShown = customCohortCount > 0 ? customCohortCount : kpis?.total_students ?? 0;
-  const highShown = customCohortCount > 0 ? cohortHigh : kpis?.high_risk_count ?? 0;
-  const medShown = customCohortCount > 0 ? cohortMedium : kpis?.medium_risk_count ?? 0;
-  const lowShown = customCohortCount > 0 ? cohortLow : kpis?.low_risk_count ?? 0;
+  const totalShown = summary?.total_students ?? (customCohortCount > 0 ? customCohortCount : kpis?.total_students ?? 0);
+  const highShown = summary?.high_risk_count ?? (customCohortCount > 0 ? cohortHigh : kpis?.high_risk_count ?? 0);
+  const medShown = summary?.medium_risk_count ?? (customCohortCount > 0 ? cohortMedium : kpis?.medium_risk_count ?? 0);
+  const lowShown = summary?.low_risk_count ?? (customCohortCount > 0 ? cohortLow : kpis?.low_risk_count ?? 0);
+  const riskPct = (count: number, serverPct: number | null | undefined) =>
+    serverPct ?? (totalShown > 0 ? Math.round((count / totalShown) * 1000) / 10 : 0);
+  const highPct = riskPct(highShown, summary?.high_risk_pct ?? kpis?.high_risk_pct);
+  const medPct = riskPct(medShown, summary?.medium_risk_pct ?? kpis?.medium_risk_pct);
+  const lowPct = riskPct(lowShown, summary?.low_risk_pct ?? kpis?.low_risk_pct);
+  const liveOnline = health !== null;
+  const lastUpdatedLabel = lastUpdated
+    ? lastUpdated.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" })
+    : "—";
+
+  const validTabs: DashboardNavTab[] = ["students", "kanban", "calendar", "ai", "reports", "plan", "entry", "sheets", "myprofile"];
+  const insightCards: {
+    title: string; detail: string; tab: DashboardNavTab;
+    icon: typeof Lightbulb; tone: string;
+  }[] = [
+    ...(summary?.insights ?? []).map((i) => ({
+      title: i.title_ar,
+      detail: i.detail_ar ?? "من ملخص الخادم المباشر",
+      tab: (validTabs.includes(i.tab as DashboardNavTab) ? i.tab : "ai") as DashboardNavTab,
+      icon: Lightbulb,
+      tone: i.severity === "high" ? "text-[var(--tint-red-text)] bg-[var(--tint-red-bg)]"
+        : i.severity === "medium" ? "text-[var(--tint-gold-text)] bg-[var(--tint-gold-bg)]"
+        : "text-[var(--tint-teal-text)] bg-[var(--tint-teal-bg)]",
+    })),
+    {
+      title: `${highShown} طالبًا بخطورة مرتفعة`,
+      detail: "راجع ملفاتهم وابدأ التدخل خلال 48 ساعة",
+      tab: "students" as const, icon: AlertTriangle,
+      tone: "text-[var(--tint-red-text)] bg-[var(--tint-red-bg)]",
+    },
+    {
+      title: summary?.tasks_overdue != null
+        ? `${summary.tasks_overdue} مهمة متأخرة`
+        : "مهام المتابعة والتدخل",
+      detail: summary?.tasks_due_today != null
+        ? `${summary.tasks_due_today} مهمة تستحق اليوم — حرّكها على لوحة كانبان`
+        : "نظّم التدخلات على لوحة كانبان واسحبها بين المراحل",
+      tab: "kanban" as const, icon: KanbanSquare,
+      tone: "text-[var(--tint-gold-text)] bg-[var(--tint-gold-bg)]",
+    },
+    {
+      title: summary?.alerts_unread != null
+        ? `${summary.alerts_unread} تنبيهًا جديدًا`
+        : "التنبيهات المبكرة",
+      detail: "من تراجع ولماذا — ثم حوّل التنبيه إلى مهمة متابعة",
+      tab: "ai" as const, icon: BellRing,
+      tone: "text-ai-600 bg-ai-500/10",
+    },
+    {
+      title: summary?.reports_total != null
+        ? `${summary.reports_total} تقريرًا جاهزًا`
+        : "تقارير الشهر",
+      detail: summary?.reports_latest_month
+        ? `أحدث شهر: ${summary.reports_latest_month} — ولّد وشارك من صفحة التقارير`
+        : "ولّد تقارير لكل دور وشاركها بأمان",
+      tab: "reports" as const, icon: FileText,
+      tone: "text-[var(--tint-teal-text)] bg-[var(--tint-teal-bg)]",
+    },
+    {
+      title: "مواعيد هذا الأسبوع",
+      detail: "استحقاقات المهام والمتابعات مرتبة باليوم في التقويم",
+      tab: "calendar" as const, icon: CalendarDays,
+      tone: "text-[var(--tint-teal-text)] bg-[var(--tint-teal-bg)]",
+    },
+  ].slice(0, 6);
 
   return (
     <div className="space-y-8">
@@ -143,6 +260,27 @@ export function DashboardPage({
             <p className="mt-3 max-w-2xl text-lg leading-[1.8] text-white/85">
               طلاب قد يتعثرون، مرتبون بالأولوية، مع سبب التنبيه وخطوة تالية واضحة.
             </p>
+            <div className="mt-4 flex flex-wrap items-center gap-2" role="status" aria-live="polite">
+              <span className={`inline-flex min-h-[38px] items-center gap-2 rounded-full px-4 py-1.5 text-sm font-extrabold ${liveOnline ? "bg-teal-400/20 text-teal-100" : "bg-rose-400/20 text-rose-100"}`}>
+                <span aria-hidden className={`sanad-live-dot h-2.5 w-2.5 rounded-full ${liveOnline ? "bg-teal-300 text-teal-300" : "bg-rose-300 text-rose-300"}`} />
+                {liveOnline ? "مباشر — يتحدث كل 30 ثانية" : "الخادم غير متصل حاليًا"}
+              </span>
+              <span className="inline-flex min-h-[38px] items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-sm font-bold text-white/85">
+                <Activity className="h-4 w-4" aria-hidden />
+                آخر تحديث: <span className="ltr-num">{lastUpdatedLabel}</span>
+                {health ? <>· الإصدار <span dir="ltr" className="ltr-num">v{health.version}</span></> : null}
+              </span>
+              <button
+                type="button"
+                onClick={() => void refreshLive()}
+                disabled={refreshing}
+                className="inline-flex min-h-[38px] items-center gap-2 rounded-full border border-white/30 bg-white/10 px-4 py-1.5 text-sm font-extrabold text-white transition hover:bg-white/20 disabled:opacity-60"
+              >
+                <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} aria-hidden />
+                تحديث الآن
+              </button>
+            </div>
+            {liveError && <p className="mt-2 text-sm font-bold text-gold-100">{liveError}</p>}
           </div>
           <div className="flex flex-wrap gap-2">
             {canWrite && (
@@ -183,7 +321,7 @@ export function DashboardPage({
           {/* Spotlight + Worktop (Stitch/Taste blend, real cohort data) */}
           {spotlight && (
             <div className="grid grid-cols-1 gap-6 xl:grid-cols-[8fr_4fr]">
-              <section aria-label="يحتاج انتباهك الآن" className="editorial-card p-6 sm:p-7">
+              <section aria-label="يحتاج انتباهك الآن" className="editorial-card p-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <span className="inline-flex items-center gap-2 rounded-full bg-[var(--tint-red-bg)] px-4 py-1.5 text-sm font-extrabold text-[var(--tint-red-text)]">
                     <AlertTriangle className="h-4 w-4" aria-hidden />
@@ -270,8 +408,8 @@ export function DashboardPage({
           <div data-tour="kpis" className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
             <KpiCard
               label="إجمالي الطلاب"
-              value={String(customCohortCount > 0 ? customCohortCount : kpis?.total_students ?? 1044)}
-              badge={customCohortCount > 0 ? "من جداول بيانات جوجل" : "عينة مرجعية"}
+              value={String(totalShown || "—")}
+              badge={summary ? "مباشر من الخادم" : customCohortCount > 0 ? "من جداول بيانات جوجل" : "عينة مرجعية"}
               badgeTone="mint"
               icon={<Users className="h-5 w-5" />}
               progressPct={100}
@@ -280,11 +418,11 @@ export function DashboardPage({
             />
             <KpiCard
               label="طلاب بخطورة عالية — يحتاجون متابعة"
-              value={String(customCohortCount > 0 ? cohortHigh : kpis?.high_risk_count ?? "—")}
+              value={String(highShown)}
               badge="يحتاج متابعة"
               badgeTone="amber"
               icon={<AlertTriangle className="h-5 w-5" />}
-              progressPct={customCohortCount > 0 ? pct(cohortHigh) : kpis?.high_risk_pct ?? 0}
+              progressPct={highPct}
               barClass="bg-amber-500"
               hint="تدخل عاجل خلال 48 ساعة"
             />
@@ -310,6 +448,107 @@ export function DashboardPage({
             />
           </div>
 
+          {/* Smart insights — every card is a doorway to the work */}
+          <section aria-label="رؤى ذكية" className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="flex items-center gap-2 font-display text-2xl font-extrabold">
+                <Lightbulb className="h-7 w-7 text-gold-500" aria-hidden />
+                رؤى ذكية — ماذا تفعل الآن؟
+              </h3>
+              <span className="text-sm font-bold text-[var(--text-secondary)]">
+                {summary ? "من ملخص الخادم المباشر وبيانات الدفعة" : "من بيانات الدفعة الحالية"}
+              </span>
+            </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {insightCards.map((card, i) => (
+                <button
+                  key={`${card.title}-${i}`}
+                  type="button"
+                  onClick={() => onNavigateTab(card.tab)}
+                  className="editorial-card group flex min-h-[104px] items-start gap-3 p-5 text-start"
+                >
+                  <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl ${card.tone}`}>
+                    <card.icon className="h-6 w-6" aria-hidden />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-base font-extrabold leading-snug">{card.title}</span>
+                    <span className="mt-1 block text-sm font-semibold leading-relaxed text-[var(--text-secondary)]">{card.detail}</span>
+                  </span>
+                  <ArrowLeft className="mt-1 h-5 w-5 shrink-0 text-[var(--text-muted)] transition group-hover:-translate-x-1" aria-hidden />
+                </button>
+              ))}
+            </div>
+          </section>
+
+          {/* Full details from the live summary (+ health) */}
+          <section aria-label="تفاصيل النظام المباشرة" className="editorial-card p-5">
+            <h3 className="flex items-center gap-2 font-display text-xl font-extrabold">
+              <Activity className="h-6 w-6 text-teal-700 dark:text-teal-200" aria-hidden />
+              كل التفاصيل — ملخص مباشر
+            </h3>
+            <dl className="mt-5 grid grid-cols-2 gap-4 text-center md:grid-cols-4 xl:grid-cols-6">
+              {([
+                ["إجمالي الطلاب", totalShown],
+                ["متوسط الخطورة", summary?.avg_risk_percent != null ? `${summary.avg_risk_percent}%` : kpis ? `${Math.round(kpis.avg_risk_percent)}%` : "—"],
+                ["متوسط الغياب", summary?.avg_absences ?? kpis?.avg_absences ?? "—"],
+                ["مهام مفتوحة", summary?.tasks_open ?? "—"],
+                ["مهام متأخرة", summary?.tasks_overdue ?? "—"],
+                ["تستحق اليوم", summary?.tasks_due_today ?? "—"],
+                ["مهام مكتملة", summary?.tasks_done ?? "—"],
+                ["إجمالي المهام", summary?.tasks_total ?? "—"],
+                ["تقارير جاهزة", summary?.reports_total ?? "—"],
+                ["تنبيهات جديدة", summary?.alerts_unread ?? summary?.alerts_total ?? "—"],
+                ["مصادر مرجعية", health?.sources_count ?? "—"],
+                ["حالة النماذج", health ? (health.models_loaded ? "محمّلة" : "غير محمّلة") : "—"],
+              ] as [string, string | number][]).map(([label, value]) => (
+                <div key={label} className="rounded-2xl bg-[var(--surface-elevated)] px-2 py-4">
+                  <dd className="font-display text-2xl font-extrabold tabular-nums">{value}</dd>
+                  <dt className="mt-1 text-[13px] font-bold text-[var(--text-secondary)]">{label}</dt>
+                </div>
+              ))}
+            </dl>
+            {summary && Object.keys(summary.extra_counts).length > 0 && (
+              <div className="mt-4 flex flex-wrap gap-2">
+                {Object.entries(summary.extra_counts).slice(0, 12).map(([k, v]) => (
+                  <span key={k} className="rounded-full bg-[var(--tint-teal-bg)] px-3 py-1 text-[13px] font-bold text-[var(--tint-teal-text)]">
+                    {k}: <span className="ltr-num">{v}</span>
+                  </span>
+                ))}
+              </div>
+            )}
+            {health && (
+              <p className="mt-4 text-sm font-semibold text-[var(--text-secondary)]">
+                نموذج التنبيه المبكر: <span dir="ltr" className="ltr-num font-bold">{health.early_model}</span>
+                {" · "}نموذج التنبيه المحدّث: <span dir="ltr" className="ltr-num font-bold">{health.late_model}</span>
+              </p>
+            )}
+          </section>
+
+          {summary && summary.classes.length > 0 && (
+            <section aria-label="الطلاب حسب الفصل" className="editorial-card p-5">
+              <h3 className="font-display text-xl font-extrabold">الطلاب حسب الفصل — رسم ثلاثي الأبعاد</h3>
+              <p className="mt-1 text-sm font-semibold text-[var(--text-secondary)]">مرّر المؤشر فوق الرسم ليميل معك. الارتفاع = إجمالي طلاب الفصل.</p>
+              <div className="mt-2">
+                <Bar3DChart
+                  ariaLabel="إجمالي الطلاب حسب الفصل"
+                  items={summary.classes.slice(0, 8).map((c, i) => ({
+                    label: c.class_name,
+                    value: c.total ?? 0,
+                    color: ["#12857f", "#2867c7", "#654cc4", "#e5a52e", "#18a6a0", "#16508f"][i % 6],
+                    hint: `${c.class_name}: ${c.total ?? "—"} طالبًا، خطورة مرتفعة ${c.high_risk ?? "—"}، متوسط خطورة ${c.avg_risk_percent ?? "—"}%`,
+                  }))}
+                />
+              </div>
+              <ul className="mt-2 flex flex-wrap gap-2 text-[13px] font-bold text-[var(--text-secondary)]">
+                {summary.classes.slice(0, 8).map((c) => (
+                  <li key={c.class_name} className="rounded-full bg-[var(--surface-elevated)] px-3 py-1">
+                    {c.class_name}: خطورة مرتفعة {c.high_risk ?? "—"} · متوسط {c.avg_risk_percent ?? "—"}%
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
           <StudentSuccessCenter
             data={{
               newAlerts: cohortHigh,
@@ -325,7 +564,7 @@ export function DashboardPage({
 
           {/* Risk Breakdown + Model Comparison */}
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <div className="editorial-card p-6 sm:p-7">
+            <div className="editorial-card p-5">
               <div className="mb-5 flex items-center gap-3">
                 <BarChart3 className="h-7 w-7 text-teal-700 dark:text-teal-200" />
                 <h3 className="font-display text-xl font-extrabold">
@@ -333,93 +572,36 @@ export function DashboardPage({
                 </h3>
               </div>
 
-              {kpis && (
-                <div className="space-y-4">
-                <div className="mb-6 flex flex-wrap items-center gap-6">
-                  <svg viewBox="0 0 160 160" className="h-40 w-40 shrink-0" role="img" aria-label={`توزيع الخطورة: مرتفعة ${kpis.high_risk_pct} بالمئة، متوسطة ${kpis.medium_risk_pct} بالمئة، منخفضة ${kpis.low_risk_pct} بالمئة`}>
-                    {(() => {
-                      const C = 2 * Math.PI * 62;
-                      const segs = [
-                        [kpis.low_risk_pct, "#18a6a0"],
-                        [kpis.medium_risk_pct, "#f3b544"],
-                        [kpis.high_risk_pct, "#e11d48"],
-                      ] as const;
-                      let acc = 0;
-                      return segs.map(([pctVal, color]) => {
-                        const len = (pctVal / 100) * C;
-                        const el = (
-                          <circle key={color} cx="80" cy="80" r="62" fill="none" stroke={color} strokeWidth="22"
-                            strokeDasharray={`${Math.max(len - 3, 0)} ${C - len + 3}`}
-                            strokeDashoffset={-acc} transform="rotate(-90 80 80)" />
-                        );
-                        acc += len;
-                        return el;
-                      });
-                    })()}
-                    <text x="80" y="76" textAnchor="middle" className="fill-current font-display text-[26px] font-extrabold">{kpis.total_students}</text>
-                    <text x="80" y="98" textAnchor="middle" className="fill-current text-[13px] font-bold opacity-70">إجمالي الطلاب</text>
-                  </svg>
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center gap-6">
+                  <Donut3D
+                    centerValue={String(totalShown)}
+                    centerLabel="إجمالي الطلاب"
+                    segments={[
+                      { label: "خطر منخفض", value: lowShown, color: "#18a6a0" },
+                      { label: "خطر متوسط", value: medShown, color: "#f3b544" },
+                      { label: "خطر مرتفع", value: highShown, color: "#e11d48" },
+                    ]}
+                  />
                   <ul className="min-w-[180px] flex-1 space-y-2.5 text-base font-extrabold">
-                    <li className="flex items-center justify-between gap-3"><span className="text-[var(--tint-teal-text)]">خطر منخفض</span><span className="tabular-nums" dir="ltr">{kpis.low_risk_count} ({kpis.low_risk_pct}%)</span></li>
-                    <li className="flex items-center justify-between gap-3"><span className="text-[var(--tint-gold-text)]">خطر متوسط</span><span className="tabular-nums" dir="ltr">{kpis.medium_risk_count} ({kpis.medium_risk_pct}%)</span></li>
-                    <li className="flex items-center justify-between gap-3"><span className="text-[var(--tint-red-text)]">خطر مرتفع</span><span className="tabular-nums" dir="ltr">{kpis.high_risk_count} ({kpis.high_risk_pct}%)</span></li>
+                    <li className="flex items-center justify-between gap-3"><span className="text-[var(--tint-teal-text)]">خطر منخفض — مسار مستقر</span><span className="tabular-nums" dir="ltr">{lowShown} ({lowPct}%)</span></li>
+                    <li className="flex items-center justify-between gap-3"><span className="text-[var(--tint-gold-text)]">خطر متوسط — متابعة أسبوعية</span><span className="tabular-nums" dir="ltr">{medShown} ({medPct}%)</span></li>
+                    <li className="flex items-center justify-between gap-3"><span className="text-[var(--tint-red-text)]">خطر مرتفع — تدخل عاجل</span><span className="tabular-nums" dir="ltr">{highShown} ({highPct}%)</span></li>
                   </ul>
                 </div>
-
-                  <div>
-                    <div className="mb-2 flex flex-wrap justify-between gap-2 text-sm font-extrabold">
-                      <span className="text-rose-700">خطر مرتفع — تدخل عاجل</span>
-                      <span className="ltr-num">
-                        {kpis.high_risk_count} ({kpis.high_risk_pct}%)
-                      </span>
-                    </div>
-                    <div className="h-3.5 overflow-hidden rounded-full bg-[var(--surface-elevated)]">
-                      <div
-                        className="risk-bar-fill h-full rounded-full bg-rose-500"
-                        style={{ width: `${kpis.high_risk_pct}%` }}
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <div className="mb-2 flex flex-wrap justify-between gap-2 text-sm font-extrabold">
-                      <span className="text-amber-700">خطر متوسط — متابعة أسبوعية</span>
-                      <span className="ltr-num">
-                        {kpis.medium_risk_count} ({kpis.medium_risk_pct}%)
-                      </span>
-                    </div>
-                    <div className="h-3.5 overflow-hidden rounded-full bg-[var(--surface-elevated)]">
-                      <div
-                        className="risk-bar-fill h-full rounded-full bg-amber-500"
-                        style={{ width: `${kpis.medium_risk_pct}%` }}
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <div className="mb-2 flex flex-wrap justify-between gap-2 text-sm font-extrabold">
-                      <span className="text-teal-700 dark:text-teal-200">خطر منخفض — مسار مستقر</span>
-                      <span className="ltr-num">
-                        {kpis.low_risk_count} ({kpis.low_risk_pct}%)
-                      </span>
-                    </div>
-                    <div className="h-3.5 overflow-hidden rounded-full bg-[var(--surface-elevated)]">
-                      <div
-                        className="risk-bar-fill h-full rounded-full bg-teal-600"
-                        style={{ width: `${kpis.low_risk_pct}%` }}
-                      />
-                    </div>
-                  </div>
-
-                  <p className="rounded-[18px] bg-[var(--surface-elevated)] p-4 text-sm font-semibold leading-[1.85] text-[var(--text-secondary)]">
-                    نفضّل تنبيهًا زائدًا على إغفال طالب محتاج؛ لذلك تبدأ
-                    المتابعة مبكرًا، ويبقى القرار النهائي للمرشد.
-                  </p>
-                </div>
-              )}
+                <Bar3DChart
+                  ariaLabel="أعداد الطلاب حسب مستوى الخطورة"
+                  height={210}
+                  items={[
+                    { label: "خطر مرتفع", value: highShown, color: "#e11d48", hint: `${highShown} طالبًا (${highPct}%) — تدخل عاجل` },
+                    { label: "خطر متوسط", value: medShown, color: "#f3b544", hint: `${medShown} طالبًا (${medPct}%) — متابعة أسبوعية` },
+                    { label: "خطر منخفض", value: lowShown, color: "#18a6a0", hint: `${lowShown} طالبًا (${lowPct}%) — مسار مستقر` },
+                  ]}
+                />
+              </div>
             </div>
 
-            <div className="editorial-card p-6 sm:p-7">
+            <div className="editorial-card p-5">
               <div className="mb-5 flex items-center gap-3">
                 <ClipboardCheck className="h-7 w-7 text-teal-700 dark:text-teal-200" />
                 <h3 className="font-display text-xl font-extrabold">كيف يقرر سند؟</h3>

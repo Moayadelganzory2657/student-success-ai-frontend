@@ -1,7 +1,9 @@
 import React, { Suspense, lazy, useEffect, useState } from "react";
 import {
   BarChart3,
+  BellRing,
   BookMarked,
+  Building2,
   BookOpen,
   Bot,
   CalendarDays,
@@ -22,6 +24,7 @@ import {
   ShieldCheck,
   Sheet,
   Sun,
+  UserCircle,
   UserCog,
   UserPlus,
   Users,
@@ -104,6 +107,15 @@ const AdminUsersPage = lazy(() =>
 const AutomationPage = lazy(() =>
   import("./pages/AutomationPage").then((m) => ({ default: m.AutomationPage }))
 );
+const MyProfilePage = lazy(() =>
+  import("./pages/MyProfilePage").then((m) => ({ default: m.MyProfilePage }))
+);
+const NotificationsPage = lazy(() =>
+  import("./pages/NotificationsPage").then((m) => ({ default: m.NotificationsPage }))
+);
+const StructurePage = lazy(() =>
+  import("./pages/StructurePage").then((m) => ({ default: m.StructurePage }))
+);
 import type {
   BatchPredictionResponse,
   CohortStudentItem,
@@ -132,6 +144,9 @@ type ActiveTab =
   | "settings"
   | "calendar"
   | "kanban"
+  | "myprofile"
+  | "notifications"
+  | "structure"
   | "profile";
 
 /* Sidebar order/labels per ChatGPT proposal, mapped to existing routes:
@@ -146,16 +161,19 @@ interface NavItem {
 }
 
 const STAFF: UserRole[] = ["admin", "teacher", "counselor"];
+const ALL_ROLES: UserRole[] = ["admin", "teacher", "counselor", "parent"];
 
 const NAV_GROUPS: { heading: string; items: NavItem[] }[] = [
   {
     heading: "التحليل والمتابعة",
     items: [
+      { id: "myprofile", label: "ملفي الشخصي", subtitle: "حسابي ومهامي واختصاراتي", icon: UserCircle, roles: ALL_ROLES },
       { id: "dashboard", label: "نظرة عامة", subtitle: "مؤشرات ومركز النجاح", icon: LayoutDashboard, roles: STAFF },
       { id: "students", label: "الطلاب", subtitle: "جدول وملفات الطلاب", icon: Users, roles: STAFF },
       { id: "teacher", label: "لوحة المعلم", subtitle: "خطورة عالية وخطط", icon: Presentation, roles: ["admin", "teacher"] },
       { id: "entry", label: "إدخال البيانات", subtitle: "طالب جديد / رفع ملف", icon: UserPlus, roles: ["admin", "teacher"] },
       { id: "ai", label: "التنبيهات المبكرة", subtitle: "من تراجع ولماذا", icon: Bot, roles: STAFF },
+      { id: "notifications", label: "الإشعارات", subtitle: "تنبيهات حسب دورك", icon: BellRing, roles: ALL_ROLES },
     ],
   },
   {
@@ -169,6 +187,7 @@ const NAV_GROUPS: { heading: string; items: NavItem[] }[] = [
       { id: "sources", label: "المصادر", subtitle: "مراجع منتقاة", icon: BookMarked, roles: STAFF },
       { id: "users", label: "إدارة المستخدمين والصلاحيات", subtitle: "الأدوار ونطاق الوصول", icon: UserCog, roles: ["admin"] },
       { id: "automation", label: "الأتمتة", subtitle: "خطوط تشغيل واعتمادات", icon: Workflow, roles: ["admin", "counselor"] },
+      { id: "structure", label: "هيكل المدرسة", subtitle: "صفوف وفصول ومعلمون", icon: Building2, roles: STAFF },
       { id: "settings", label: "الإعدادات", subtitle: "حالة النظام", icon: Settings, roles: STAFF },
     ],
   },
@@ -473,7 +492,7 @@ export default function App() {
   useEffect(() => {
     if (!user) return;
     if (user.role === "parent") {
-      if (activeTab !== "profile") setActiveTab("profile");
+      if (activeTab !== "profile" && activeTab !== "myprofile" && activeTab !== "notifications") setActiveTab("profile");
       const own = cohortStudents.find((s) => s.student_id === user.student_id);
       if (own && selectedStudent?.student_id !== own.student_id) setSelectedStudent(own);
       return;
@@ -552,6 +571,20 @@ export default function App() {
                 label: "ملف ابني",
                 subtitle: "تقدمه ودرجاته وخطة تحسينه",
                 icon: Users,
+                roles: ["parent"] as UserRole[],
+              },
+              {
+                id: "myprofile" as ActiveTab,
+                label: "ملفي الشخصي",
+                subtitle: "حسابي ونطاق وصولي",
+                icon: UserCircle,
+                roles: ["parent"] as UserRole[],
+              },
+              {
+                id: "notifications" as ActiveTab,
+                label: "الإشعارات",
+                subtitle: "تنبيهات تخص ابني",
+                icon: BellRing,
                 roles: ["parent"] as UserRole[],
               },
             ],
@@ -845,7 +878,17 @@ export default function App() {
                     <span className="hidden 2xl:inline">جولة عرض</span>
                   </button>
                 )}
-                <NotificationsCenter cohortStudents={visibleCohort} onOpenProfile={openProfile} />
+                <NotificationsCenter
+                  cohortStudents={visibleCohort}
+                  onOpenProfile={openProfile}
+                  viewer={{
+                    role: user.role,
+                    studentId: user.student_id,
+                    className: user.class_name,
+                    userKey: `${user.role}:${user.email}`,
+                  }}
+                  onOpenAll={() => selectTab("notifications")}
+                />
                 {canInstall && (
                   <button
                     type="button"
@@ -866,16 +909,18 @@ export default function App() {
                 >
                   {isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
                 </button>
-                <span
-                  aria-label={`الحساب: ${roleLabelAr(user.role)}`}
-                  title={`${user.name?.trim() || user.email} — ${roleLabelAr(user.role)}${isDemo ? " (تجريبي)" : ""}`}
-                  className="hidden h-12 items-center gap-2 rounded-btn bg-gradient-to-br from-navy-900 to-teal-600 px-3.5 text-sm font-extrabold text-white lg:flex"
+                <button
+                  type="button"
+                  onClick={() => selectTab("myprofile")}
+                  aria-label={`ملفي الشخصي: ${roleLabelAr(user.role)}`}
+                  title={`ملفي الشخصي — ${user.name?.trim() || user.email} — ${roleLabelAr(user.role)}${isDemo ? " (تجريبي)" : ""}`}
+                  className="inline-flex h-12 items-center gap-2 rounded-btn bg-gradient-to-br from-navy-900 to-teal-600 px-3.5 text-sm font-extrabold text-white transition hover:brightness-110"
                 >
                   {(user.name?.trim() || roleLabelAr(user.role)).slice(0, 2)}
                   <span className="hidden max-w-28 truncate 2xl:inline">
                     {user.name?.trim() || roleLabelAr(user.role)}
                   </span>
-                </span>
+                </button>
                 <button
                   type="button"
                   onClick={handleLogout}
@@ -933,7 +978,17 @@ export default function App() {
                   canWrite={canWrite}
                   onInspectStudent={handleInspectSampleStudent}
                   onOpenProfile={openProfile}
-                  onNavigateTab={(tab) => setActiveTab(tab)}
+                  onNavigateTab={(tab) => selectTab(tab)}
+                />
+              )}
+
+              {activeTab === "myprofile" && (
+                <MyProfilePage
+                  user={user}
+                  cohortStudents={visibleCohort}
+                  canWrite={canWrite}
+                  onNavigateTab={(tab) => selectTab(tab)}
+                  onOpenProfile={openProfile}
                 />
               )}
 
@@ -953,9 +1008,11 @@ export default function App() {
                 />
               )}
 
-              {activeTab === "kanban" && <KanbanPage canWrite={canWrite} />}
+              {activeTab === "kanban" && (
+                <KanbanPage canWrite={canWrite} cohortStudents={visibleCohort} onOpenProfile={openProfile} />
+              )}
 
-              {activeTab === "calendar" && <CalendarPage />}
+              {activeTab === "calendar" && <CalendarPage onNavigateTab={(tab) => selectTab(tab)} />}
 
               {activeTab === "plan" && (
                 <ImprovementPlanPage
@@ -1040,6 +1097,7 @@ export default function App() {
                   activeHorizon={activeHorizon}
                   cohortStudents={visibleCohort}
                   onOpenProfile={openProfile}
+                  onNavigateTab={(tab) => selectTab(tab)}
                 />
               )}
 
@@ -1065,6 +1123,24 @@ export default function App() {
                   <AutomationPage />
                 )}
 
+              {activeTab === "notifications" && (
+                <NotificationsPage
+                  cohortStudents={visibleCohort}
+                  viewer={{
+                    role: user.role,
+                    studentId: user.student_id,
+                    className: user.class_name,
+                    userKey: `${user.role}:${user.email}`,
+                  }}
+                  onOpenProfile={openProfile}
+                  onNavigateTab={(tab) => selectTab(tab)}
+                />
+              )}
+
+              {activeTab === "structure" && user.role !== "parent" && (
+                <StructurePage cohortStudents={visibleCohort} onOpenProfile={openProfile} />
+              )}
+
               {activeTab === "settings" && (
                 <SettingsPage
                   canRunMonthly={user.role === "admin"}
@@ -1080,13 +1156,19 @@ export default function App() {
 
 
       {/* Mobile bottom navigation (<768px, Stitch merge) */}
-      {user.role !== "parent" && (
+      {(
         <nav
           aria-label="التنقل السفلي"
           className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border-hairline)] bg-[var(--surface-card)] pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
         >
-          <div className="mx-auto grid max-w-md grid-cols-4">
-            {ALL_TABS.filter((t) => ["dashboard", "students", "plan", "reports"].includes(t.id) && t.roles.includes(user.role)).map((item) => {
+          <div className={`mx-auto grid max-w-md ${user.role === "parent" ? "grid-cols-2" : "grid-cols-4"}`}>
+            {(user.role === "parent"
+              ? [
+                  { id: "profile" as ActiveTab, label: "ملف ابني", icon: Users },
+                  { id: "myprofile" as ActiveTab, label: "ملفي", icon: UserCircle },
+                ]
+              : ALL_TABS.filter((t) => ["dashboard", "students", "plan", "reports"].includes(t.id) && t.roles.includes(user.role))
+            ).map((item) => {
               const Icon = item.icon;
               const isActive = activeTab === item.id;
               return (
@@ -1117,6 +1199,7 @@ export default function App() {
           onOpenProfile={openProfile}
           onPreparePlan={(student) => void handleInspectSampleStudent(student, false)}
           onClose={endTour}
+          userRole={user.role}
         />
       )}
     </div>

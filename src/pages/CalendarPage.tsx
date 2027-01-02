@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { loadTasks, localDateKey, STATUS, priorityColor } from "../lib/tasks";
 
-export function CalendarPage() {
+export function CalendarPage({ onNavigateTab }: { onNavigateTab?: (tab: "kanban") => void } = {}) {
   const tasks = useMemo(loadTasks, []);
   const now = new Date();
   const [cursor, setCursor] = useState(new Date(now.getFullYear(), now.getMonth(), 1));
@@ -19,6 +19,7 @@ export function CalendarPage() {
         <div>
           <h1 className="text-3xl font-extrabold">تقويم المتابعات</h1>
           <p className="mt-1 text-[var(--text-secondary)]">مواعيد التدخلات والمتابعات من لوحة كانبان، مرتبة باليوم.</p>
+          {onNavigateTab && <button type="button" onClick={() => onNavigateTab("kanban")} className="mt-2 inline-flex min-h-[44px] items-center rounded-btn bg-[var(--tint-teal-bg)] px-4 text-sm font-extrabold text-[var(--tint-teal-text)]">فتح لوحة كانبان لإدارة المهام</button>}
         </div>
         <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
           <button type="button" className={btn} onClick={() => setCursor(new Date(year, month - 1, 1))}>الشهر السابق</button>
@@ -48,7 +49,7 @@ export function CalendarPage() {
           <h2 className="text-xl font-extrabold">مهام <span className="ltr-num">{selected}</span></h2>
           <div className="mt-4 space-y-3">
             {dayTasks.map(t => (
-              <article key={t.id} className="rounded-2xl border border-[var(--border-hairline)] p-4">
+              <article key={t.id} onClick={() => onNavigateTab?.("kanban")} title={onNavigateTab ? "فتح في لوحة كانبان" : undefined} className={`rounded-2xl border border-[var(--border-hairline)] p-4 ${onNavigateTab ? "cursor-pointer transition hover:border-teal-500" : ""}`}>
                 <p className="font-extrabold leading-relaxed">{t.title}</p>
                 <p className="mt-1 text-sm text-[var(--text-secondary)]">{t.kind} • {t.student} • {t.className} • المسؤول: {t.ownerRole}</p>
                 <p className="mt-1 text-sm font-bold"><span style={{ color: priorityColor(t.priority) }}>أولوية {t.priority}</span> • {STATUS.find(s => s.id === t.status)?.label}</p>

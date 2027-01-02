@@ -337,6 +337,89 @@ html.dark .glass-chip {
   .tilt-card:hover { box-shadow: 0 28px 56px -20px rgba(16, 43, 85, 0.35); }
 }
 
+/* Sidebar status chip — compact 3D prism emblem.
+   Fixed-size stage, absolute layers, transform/opacity animation only:
+   no layout shift at any sidebar width (288px desktop / drawer mobile). */
+.sanad-status-chip { perspective: 640px; }
+.sanad-prism-stage { perspective: 320px; }
+.sanad-prism {
+  transform-style: preserve-3d;
+  animation: sanad-prism-tilt 7s ease-in-out infinite alternate;
+  will-change: transform;
+}
+@keyframes sanad-prism-tilt {
+  from { transform: rotateX(-14deg) rotateY(-26deg) translateY(1px); }
+  to { transform: rotateX(-9deg) rotateY(20deg) translateY(-2px); }
+}
+.sanad-prism-face {
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 9px;
+  backface-visibility: hidden;
+}
+.sanad-prism-front {
+  transform: translateZ(14px);
+  background: linear-gradient(145deg, rgba(43, 189, 180, 0.96), rgba(18, 133, 127, 0.94) 48%, rgba(16, 43, 85, 0.97));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.sanad-prism-side {
+  transform: rotateY(90deg) translateZ(14px);
+  background: linear-gradient(180deg, #1d4473, #0a1e3d);
+}
+.sanad-prism-top {
+  transform: rotateX(90deg) translateZ(14px);
+  background: linear-gradient(90deg, rgba(243, 181, 68, 0.96), rgba(154, 220, 215, 0.92));
+}
+.sanad-prism-glint {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.38) 48%, transparent 62%);
+  animation: sanad-prism-glint 7s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+@keyframes sanad-prism-glint {
+  from { opacity: 0.15; transform: translateX(38%); }
+  to { opacity: 0.75; transform: translateX(-38%); }
+}
+.sanad-orbit {
+  transform-style: preserve-3d;
+  animation: sanad-orbit-spin 11s linear infinite;
+  will-change: transform;
+}
+@keyframes sanad-orbit-spin {
+  from { transform: rotateX(72deg) rotateZ(-16deg); }
+  to { transform: rotateX(72deg) rotateZ(344deg); }
+}
+.sanad-prism-shadow {
+  animation: sanad-prism-shadow 7s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+@keyframes sanad-prism-shadow {
+  from { opacity: 0.55; transform: translateX(-50%) scaleX(1); }
+  to { opacity: 0.34; transform: translateX(-50%) scaleX(0.82); }
+}
+.sanad-status-halo {
+  animation: sanad-status-halo 2.4s ease-out infinite;
+  will-change: transform, opacity;
+}
+@keyframes sanad-status-halo {
+  0% { opacity: 0.55; transform: scale(1); }
+  70%, 100% { opacity: 0; transform: scale(2.6); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sanad-prism, .sanad-prism-glint, .sanad-orbit,
+  .sanad-prism-shadow, .sanad-status-halo {
+    animation: none !important;
+  }
+  /* Static 3D pose keeps the depth without any movement. */
+  .sanad-prism { transform: rotateX(-12deg) rotateY(-20deg); }
+  .sanad-orbit { transform: rotateX(72deg) rotateZ(-16deg); }
+  .sanad-prism-shadow { transform: translateX(-50%); }
+  .sanad-status-halo { opacity: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
@@ -402,4 +485,158 @@ html.dark .glass-chip {
   .founder-card, .founder-video-wrap { transition: none; }
   .founder-card-inactive { transform: none; filter: none; opacity: .85; }
   .founder-card-active { transform: none; }
+}
+
+/* Dashboard donut draw-in */
+.sanad-donut-seg{transition:stroke-dasharray 900ms var(--ease-spring),stroke-dashoffset 900ms var(--ease-spring);animation:sanad-donut-in 900ms var(--ease-spring) both}
+@keyframes sanad-donut-in{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.sanad-donut-seg{animation:none;transition:none}}
+
+/* ---- Student entry: 3D result-sheet card (hero upload) ----
+   Pure CSS transform animation; drag-over lifts the card, the scan line
+   sweeps while extracting. Reduced motion: static tilted pose, no sweep. */
+.result-3d-scene { perspective: 1100px; }
+.result-3d-card {
+  transform-style: preserve-3d;
+  animation: sanad-result-tilt 7s ease-in-out infinite alternate;
+  will-change: transform;
+  transition: filter 200ms ease;
+}
+@keyframes sanad-result-tilt {
+  from { transform: rotateX(10deg) rotateY(-16deg) translateY(2px); }
+  to { transform: rotateX(6deg) rotateY(12deg) translateY(-6px); }
+}
+.result-3d-layer { transform: translateZ(34px); }
+.result-3d-layer-sm { transform: translateZ(18px); }
+.result-3d-shadow {
+  animation: sanad-result-shadow 7s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+@keyframes sanad-result-shadow {
+  from { opacity: 0.5; transform: translateX(-50%) scaleX(1); }
+  to { opacity: 0.32; transform: translateX(-50%) scaleX(0.84); }
+}
+.result-3d-scene.is-dragging .result-3d-card {
+  animation-play-state: paused;
+  filter: brightness(1.08) saturate(1.1);
+}
+.result-scanline {
+  position: absolute;
+  inset-inline: 8%;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, #2bbdb4, transparent);
+  box-shadow: 0 0 18px 4px rgba(43, 189, 180, 0.55);
+  animation: sanad-result-scan 1.6s ease-in-out infinite alternate;
+}
+@keyframes sanad-result-scan {
+  from { top: 10%; }
+  to { top: 88%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .result-3d-card, .result-3d-shadow, .result-scanline {
+    animation: none !important;
+  }
+  .result-3d-card { transform: rotateX(8deg) rotateY(-12deg); }
+  .result-3d-shadow { transform: translateX(-50%); }
+  .result-scanline { display: none; }
+}
+
+/* ---- 3D charts (Charts3D.tsx): three-faced bar prisms + layered donut,
+   pointer-tilted inside a perspective scene. Depth = 14px. ---- */
+.sanad-scene3d { perspective: 1100px; }
+.sanad-tilt3d {
+  transform-style: preserve-3d;
+  transition: transform 260ms var(--ease-spring);
+  will-change: transform;
+}
+.sanad-bars3d {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-around;
+  gap: 0.75rem;
+  padding: 1.4rem 0.75rem 0;
+  transform-style: preserve-3d;
+}
+.sanad-bars3d-floor {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 30px;
+  height: 26px;
+  background: linear-gradient(180deg, rgba(24,166,160,0.16), rgba(16,43,85,0.05));
+  transform: rotateX(62deg);
+  transform-origin: bottom;
+  border-radius: 6px;
+  pointer-events: none;
+}
+.sanad-bar3d-col {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+  transform-style: preserve-3d;
+}
+.sanad-bar3d-value { font-weight: 800; font-size: 15px; transform: translateZ(22px); }
+.sanad-bar3d-label {
+  font-size: 13px; font-weight: 700; color: var(--text-secondary);
+  text-align: center; line-height: 1.35; min-height: 34px;
+  display: flex; align-items: flex-start;
+}
+.sanad-bar3d {
+  position: relative;
+  width: min(54px, 72%);
+  transform-style: preserve-3d;
+  transform: rotateY(-26deg);
+  transition: height 800ms var(--ease-spring);
+  animation: sanad-bar3d-rise 800ms var(--ease-spring) both;
+}
+@keyframes sanad-bar3d-rise {
+  from { transform: rotateY(-26deg) scaleY(0.05); }
+  to { transform: rotateY(-26deg) scaleY(1); }
+}
+.sanad-bar3d { transform-origin: bottom; }
+.sanad-bar3d-face { position: absolute; border-radius: 4px 4px 2px 2px; }
+.sanad-bar3d-front { inset: 0; transform: translateZ(10px); box-shadow: inset 0 1px 0 rgba(255,255,255,0.45); }
+.sanad-bar3d-side {
+  top: 0; bottom: 0; left: 100%; width: 20px;
+  transform-origin: left center;
+  transform: rotateY(90deg) translateZ(0);
+  filter: brightness(0.68);
+  border-radius: 0 4px 2px 0;
+}
+.sanad-bar3d-top {
+  left: 0; right: -20px; top: -10px; height: 20px;
+  transform-origin: center bottom;
+  transform: rotateX(90deg) translateY(-10px);
+  filter: brightness(1.28);
+  border-radius: 4px;
+}
+.sanad-bar3d-glint {
+  position: absolute; inset: 0; transform: translateZ(11px);
+  background: linear-gradient(105deg, transparent 30%, rgba(255,255,255,0.35) 48%, transparent 62%);
+  border-radius: 4px; pointer-events: none;
+}
+.sanad-donut3d { filter: drop-shadow(0 16px 22px rgba(16,43,85,0.22)); }
+
+/* Live indicator + profile avatar orbit */
+.sanad-live-dot { position: relative; }
+.sanad-live-dot::after {
+  content: ""; position: absolute; inset: -5px; border-radius: 999px;
+  border: 2px solid currentColor; opacity: 0.55;
+  animation: sanad-live-ring 1.8s ease-out infinite;
+}
+@keyframes sanad-live-ring {
+  from { transform: scale(0.55); opacity: 0.7; }
+  to { transform: scale(1.25); opacity: 0; }
+}
+.sanad-avatar-orbit { animation: sanad-orbit 22s linear infinite; }
+.sanad-avatar-float { animation: sanad-float 6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .sanad-bar3d, .sanad-live-dot::after, .sanad-avatar-orbit, .sanad-avatar-float { animation: none; }
+  .sanad-tilt3d { transition: none; }
 }
